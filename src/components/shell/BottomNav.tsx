@@ -1,0 +1,20 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon } from "@/components/ui/Icon";
+import { NAV_ITEMS } from "./nav-items";
+
+export function BottomNav() {
+  const pathname = usePathname();
+  return (
+    <nav className="bottom-nav" aria-label="Ana menü">
+      {NAV_ITEMS.map((item) => (
+        <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
+          <Icon name={item.icon} size={22} />
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

@@ -1,0 +1,21 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/server/modules/auth/current-user";
+import { Sidebar } from "@/components/shell/Sidebar";
+import { TopBar } from "@/components/shell/TopBar";
+import { BottomNav } from "@/components/shell/BottomNav";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  return (
+    <div className="shell">
+      <Sidebar />
+      <div className="shell-main">
+        <TopBar displayName={user.displayName} />
+        <main className="content">{children}</main>
+      </div>
+      <BottomNav />
+    </div>
+  );
+}
