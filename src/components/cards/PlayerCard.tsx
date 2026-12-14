@@ -1,0 +1,137 @@
+"use client";
+
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import "./player-card.css";
+import type { QuickballCardData } from "./card-types";
+
+export type { CardCategory, QuickballCardData } from "./card-types";
+
+function getPrimaryAndAltPos(positionsRaw: string): { primary: string; secondary?: string } {
+  const parts = positionsRaw
+    .split(/[\s,/]+/)
+    .map((p) => p.trim().toUpperCase())
+    .filter(Boolean);
+  return {
+    primary: parts[0] || "ST",
+    secondary: parts.slice(1).join(" · ") || undefined,
+  };
+}
+
+/** Presentational only: renders what it is given, decides nothing about the game. */
+export function PlayerCard({
+  card,
+  className = "",
+  onClick,
+}: {
+  card: QuickballCardData;
+  className?: string;
+  onClick?: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const { primary, secondary } = getPrimaryAndAltPos(card.positions_raw);
+  const showImage = Boolean(card.avatar_url) && failedUrl !== card.avatar_url;
+
+  // Tilt and holo light are written straight to CSS variables: no re-render per mouse move.
+  function setTilt(rx: number, ry: number, hx: number, hy: number) {
+    const el = ref.current;
+    if (!el) return;
+    el.style.setProperty("--pc-rx", `${rx}deg`);
+    el.style.setProperty("--pc-ry", `${ry}deg`);
+    el.style.setProperty("--pc-hx", `${hx}%`);
+    el.style.setProperty("--pc-hy", `${hy}%`);
+  }
+
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    if (e.pointerType !== "mouse") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    setTilt((0.5 - y) * 14, (x - 0.5) * 14, Math.round(x * 100), Math.round(y * 100));
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (!onClick) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick();
+    }
+  }
+
+  const classes = [
+    "pc",
+    `pc--${card.card_category.toLowerCase()}`,
+    card.is_holo ? "pc--holo" : "",
+    onClick ? "pc--interactive" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div
+      ref={ref}
+      className={classes}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+      onPointerMove={onPointerMove}
+      onPointerLeave={() => setTilt(0, 0, 50, 50)}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? `${card.player_name}, ${card.ovr}` : undefined}
+    >
+      {card.is_holo && <div className="pc-holo-layer" aria-hidden="true" />}
+      <div className="pc-inner-frame" aria-hidden="true" />
+      {card.is_holo && <span className="pc-holo-badge">HOLO</span>}
+
+      <div className="pc-top">
+        <div className="pc-side">
+          <span className="pc-ovr">{card.ovr}</span>
+          <span className="pc-pos">{primary}</span>
+          {secondary && <span className="pc-pos-alt">{secondary}</span>}
+          <div className="pc-divider" />
+          {card.country ? (
+            <div className="pc-chip" title={card.country}>
+              {card.country}
+            </div>
+          ) : null}
+          {card.club ? (
+            <div className="pc-chip" title={card.club}>
+              {card.club}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="pc-art">
+          {showImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              className="pc-avatar"
+              src={card.avatar_url as string}
+              alt={card.player_name}
+              loading="lazy"
+              onError={() => setFailedUrl(card.avatar_url ?? null)}
+            />
+          ) : (
+            <svg className="pc-silhouette" viewBox="0 0 120 150" fill="currentColor" aria-hidden="true">
+              <circle cx="60" cy="36" r="22" opacity="0.55" />
+              <path d="M18 145 C20 96, 40 72, 60 72 C80 72, 100 96, 102 145 Z" opacity="0.45" />
+            </svg>
+          )}
+        </div>
+      </div>
+
+      <div className="pc-bottom">
+        <div className="pc-name">{card.player_name}</div>
+        <div className="pc-meta">
+          {card.league ? (
+            <span className="pc-league" title={card.league}>
+              {card.league}
+            </span>
+          ) : null}
+          <span className="pc-category">{card.card_category}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
