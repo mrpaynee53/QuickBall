@@ -2,13 +2,13 @@
 // Collection screen can be seen before claims and packs exist. Remove in steps (c)/(d).
 // Pure logic only: no database, no framework imports, unit-tested with node:test.
 
-import type { CardCategoryValue } from "../cards/cards-csv.ts";
+import { CARD_CATEGORIES, type CardCategoryValue } from "../cards/cards-csv.ts";
 
 export type GrantPool = "claim" | "gold" | "special" | "icon";
 
-/** Same pools as GAME_DESIGN.md section 3: claim = Gold/Silver/Bronze, Special has no Icons. */
+/** Same pools as GAME_DESIGN.md section 3 (v1.7): claim = all cards, Special has no Icons. */
 export const GRANT_POOLS: Record<GrantPool, readonly CardCategoryValue[]> = {
-  claim: ["GOLD", "SILVER", "BRONZE"],
+  claim: CARD_CATEGORIES,
   gold: ["GOLD"],
   special: ["TOTW", "THUNDERSTRUCK", "UCL"],
   icon: ["ICON"],
