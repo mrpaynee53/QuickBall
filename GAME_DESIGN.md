@@ -2,6 +2,8 @@
 
 ## CHANGELOG
 
+- **v1.6** – Kart havuzu gerçek kart dosyasıyla (`quickball_cards_100pct.csv`) içe aktarıldı: 19.748 kart (Gold 1.974, Silver 9.339, Bronze 7.661, Icon 174, TOTW 478, UCL 30, Thunderstruck 92). Special havuz 623'ten 600 karta indi (23 Thunderstruck ve 1 Silver kart dosyada yok, sahibi önemsiz buldu), bu yüzden Special Pack ortalama kaybı %20,4'ten %26,1'e çıktı. **Special Pack fiyatı 168.000'den 155.000 coine düşürüldü** (ortalama kayıp %20 hedefine döndü). Gold Pack (27.000) ve Icons Pack (550.000) fiyatları değişmedi. Kart dosyasında ülke ve kulüp bilgisi var; lig sütunu 11.043 kartta yer tutucu ("League") olduğu için boş bırakıldı. Oyun mekanikleri değişmedi.
+- **v1.5** – Kart havuzu, paketler, claim'ler, günlük görevler ve ekonomi kararlaştırıldı (ayrıntılar bölüm 2, 3, 9, 12 ve 14). Üç paket (Gold, Special, Icons) coinle satın alınır; Special Pack ikon içermez. Hourly Claim 1, Bulk Claim 5 kart verir (yalnızca Gold, Silver, Bronze havuzu). Kart değeri yalnızca OVR'ye bağlıdır, kart satışında değerin %85'i ödenir. Her yeni oyuncu 100.000 coinle başlar. Beş günlük görevin tamamı bitince 1 Gold Pack verilir. **Geliştirme fazı değişikliği:** minimal coin sistemi (bakiye, kayıt defteri, paket satın alma, kart satışı) Phase 5'ten Phase 2'ye alındı. Paket fiyatları (27.000 / 168.000 / 550.000) temizlenmiş gerçek kart havuzlarıyla ve tam OVR değer tablosuyla kontrol edildi: ortalama kayıp %20,4 ile %21,4 arasında, fiyatlar değişmedi. OVR 76-89 değerleri tabloya işlendi (76-79 öneri olarak kabul edildi). Satış bedelinde küsurat çıkarsa aşağı yuvarlanır.
 - **v1.4** – Takım gücü şimdilik yalnızca kart OVR (rating) değerine dayanıyor. Altı outfield özelliği (PAC, SHO, PAS, DRI, DEF, PHY) ve kaleci özellikleri (DIV, HAN, KIC, REF, SPD, POS) bu aşamada hesaplamalara dahil edilmiyor, ileri bir sürüme ertelendi. Chemistry kuralları (ülke, kulüp, lig, pozisyon uygunluğu, menajer katkısı) değişmedi.
 - **v1.3** – Teknoloji yığını kararlaştırıldı: Next.js + TypeScript + PostgreSQL + Prisma, ücretsiz hosting ile başlangıç. Ayrıntılar ARCHITECTURE.md içinde. Oyun kuralları değişmedi.
 - **v1.2** – Kadın futbolcu eklenmesi geri alındı. Oyun yalnızca erkek futbolcularla devam ediyor (v1.0 kuralı geçerli).
@@ -26,34 +28,78 @@ The project should be developed in phases. Do not attempt to build every feature
 - Only male football players are included.
 - Standard and special cards are included.
 - Card categories include Bronze, Silver, Gold, TOTW, TOTY, TOTS, Icons, Heroes and other special editions.
-- Different versions of the same footballer count as separate cards.
+- Different versions of the same footballer count as separate cards. Holo versions of a card are separate cards too.
+- Standard card type is derived from OVR: Gold 75 and above, Silver 65-74, Bronze 64 and below.
+- The current card file contains 19,748 cards: 1,974 Gold, 9,339 Silver, 7,661 Bronze, 174 Icons, 478 TOTW, 30 UCL, 92 Thunderstruck.
+- Card type never changes a card's value or team strength. Only OVR does.
 - New cards should be addable as FC 27 content is released.
 - Custom cards may be introduced in the future.
 
 ### Card probabilities
 
-Every individual card has exactly the same probability of being obtained.
+Every individual card has exactly the same probability of being obtained from a given source (pack or claim).
 
-For example, if the card database contains 5,000 cards, each card has a probability of 1/5,000 per draw.
+Each source has its own eligible card pool (see section 3). Inside one pool, if it contains 5,000 cards, each card has a probability of 1/5,000 per draw.
 
 Do not apply rating-based probability weighting.
 
 Do not make high-rated cards more likely or less likely individually.
 
-The probability is calculated across the entire eligible card pool.
+The probability is calculated across the entire eligible pool of the source being used.
 
 ## 3. CARD ACQUISITION
 
-Planned acquisition methods:
+### Claims (give cards, never packs)
 
-- Hourly free card claim.
-- Pack system.
-- Daily rewards.
-- Tasks and missions.
+- **Hourly Claim:** can be used once per hour, gives 1 random card.
+- **Bulk Claim:** can be used once per 12 hours, gives 5 random cards.
+- Claim pool: Gold, Silver and Bronze cards only. Special cards and Icons are not in this pool.
+- Every card in the claim pool has the same probability.
+- Claimed cards can be kept in the collection or sold (see section 9).
+
+### Packs
+
+Only three packs exist. Each pack gives exactly 1 card.
+
+| Pack | Pool | Price |
+|---|---|---:|
+| Gold Pack | Gold and Gold Rare cards (75+ OVR) | 27,000 coins |
+| Special Pack | All special cards except Icons: TOTW, Thunderstruck, UCL and other special types | 155,000 coins |
+| Icons Pack | All Icon cards | 550,000 coins |
+
+Rules:
+
+- Cards are drawn from the pack's own pool with equal probability.
+- The same card can be drawn more than once.
+- No guaranteed rating, no guaranteed rarity, no pity system.
+- Icons only come from the Icons Pack. The Special Pack contains no Icons.
+- Packs are bought on the Packs page with coins. The server checks the balance; a purchase with insufficient coins is rejected.
+- Pack prices are fixed reference prices. They must be recalculated if a pool or the card values change (see section 9).
+
+### Daily tasks
+
+There are five daily tasks:
+
+1. Use one 12-hour Bulk Claim.
+2. Use three Hourly Claims.
+3. Win a match.
+4. Sell a card.
+5. Play a match.
+
+- Completing all five gives 1 unopened Gold Pack. Completing some tasks gives nothing.
+- Tasks reset every day at 00:00 Turkey time.
+- Tasks 3 and 5 stay inactive until the match system exists. The Gold Pack reward is not given until all five tasks are active and completable.
+
+### Free pack rewards (current rule)
+
+- The only free pack reward is the Gold Pack for completing all five daily tasks.
+- No pack for daily login, for Hourly or Bulk Claim, for winning a match or for playing a match.
+- No free way to get a Special Pack or an Icons Pack for now. New rewards or events will be decided separately.
+
+### Other planned methods
+
 - Match victory rewards.
 - Future events and special rewards.
-
-The old game had a 12-hour voting mechanic that rewarded a five-card pack. This mechanic can be redesigned, but its final implementation is not yet decided.
 
 ## 4. SQUAD BUILDING
 
@@ -230,29 +276,87 @@ Exact injury probabilities and recovery durations are not finalized.
 
 The game uses an in-game currency called coins.
 
-Planned coin sources:
+### Starting balance
 
-- Match victories.
-- Daily tasks.
-- Rewards.
+Every new player starts with 100,000 coins.
+
+### Card value
+
+A card's reference value depends only on its OVR. Card type (Icon, TOTW, UCL and so on) adds no multiplier.
+
+| OVR | Reference value (coins) |
+|---|---:|
+| 64 and below | 1,000 |
+| 65-70 | 1,000 |
+| 71 | 1,500 |
+| 72 | 2,000 |
+| 73 | 2,500 |
+| 74 | 3,000 |
+| 75 | 4,000 |
+| 76 | 5,700 |
+| 77 | 8,200 |
+| 78 | 11,700 |
+| 79 | 16,700 |
+| 80 | 25,000 |
+| 81 | 32,000 |
+| 82 | 42,000 |
+| 83 | 55,000 |
+| 84 | 72,000 |
+| 85 | 100,000 |
+| 86 | 140,000 |
+| 87 | 200,000 |
+| 88 | 290,000 |
+| 89 | 420,000 |
+| 90 | 600,000 |
+| 91 | 900,000 |
+| 92 | 1,350,000 |
+| 93 | 2,000,000 |
+| 94 | 3,000,000 |
+| 95 | 4,500,000 |
+
+OVR 76-79 values are accepted suggestions. No card above 95 OVR exists in the current pool.
+
+### Selling
+
+- When a card is sold, the player receives 85% of its reference value, rounded down to a whole coin if needed. With the current table every payout is already a whole number.
+- Selling is done to the system. Selling and buying between players belongs to the transfer market (Phase 5).
+
+### Coin sources and uses
+
+Coin sources:
+
+- Selling cards.
+- Match victories (when matches exist).
 - Other future activities.
 
-Planned coin uses:
+Daily tasks and claims do not give coins.
+
+Coin uses:
 
 - Buying packs.
-- Buying cards.
+- Buying cards (transfer market, Phase 5).
 - Position training.
 - Other future features.
 
-Players should be able to:
+### Pack price target
 
-- Sell cards.
-- Buy cards from other players.
-- Transfer cards through a controlled market.
+Pack prices target a long-term average loss of about 20%: the expected sell value of a pack's card should be about 80% of the pack price. With the 85% sell rule, a fair pack price is about 1.0625 times the average reference value of the pack's pool. Prices are fixed reference prices and must be recalculated if a card pool or the value table changes.
 
-The economy must be server-validated to prevent duplication, unauthorized transfers and coin manipulation.
+Check at v1.6 (card file quickball_cards_100pct.csv, 85% sell rule, equal probability inside each pool):
 
-Exact prices and reward amounts are not finalized.
+| Pack | Cards in pool | Average sell value | Pack price | Average loss | Price for exactly 20% loss |
+|---|---:|---:|---:|---:|---:|
+| Gold | 1,974 | 21,225 | 27,000 | 21.4% | 26,531 |
+| Special | 600 | 124,077 | 155,000 | 20.0% | 155,097 |
+| Icons | 174 | 436,109 | 550,000 | 20.7% | 545,136 |
+
+Gold and Icons prices stay as set. The Special Pack price was lowered from 168,000 to 155,000 in v1.6 because its pool shrank from 623 to 600 cards. The check must be repeated whenever the card pool changes.
+
+### Rules
+
+- Players should be able to sell cards, buy cards from other players and transfer cards through a controlled market.
+- The economy must be server-validated to prevent duplication, unauthorized transfers and coin manipulation.
+- All coin changes are recorded in an append-only ledger.
 
 ## 10. BETTING SYSTEM
 
@@ -324,12 +428,14 @@ Follow this order:
 - Basic navigation and website structure.
 
 ### Phase 2 – Cards and inventory
-- Footballer card database.
+- Footballer card database (import from the combined card file, `data/quickball_cards_100pct.csv`).
 - Card display.
 - Card collection and inventory.
-- Hourly claim.
-- Pack system.
-- Daily rewards.
+- Minimal coin system: starting balance, append-only ledger.
+- Hourly Claim and Bulk Claim.
+- Pack system: three packs bought with coins, unopened pack inventory.
+- Selling cards to the system at 85% of reference value.
+- Daily tasks (match tasks inactive until Phase 4; Gold Pack reward locked until all five tasks are completable).
 
 ### Phase 3 – Squad builder
 - 11 starters.
@@ -349,7 +455,6 @@ Follow this order:
 - Match result storage.
 
 ### Phase 5 – Economy and betting
-- Coins.
 - Match rewards.
 - Transfer market.
 - Friend matches.
@@ -383,7 +488,8 @@ Follow this order:
 
 The following details are intentionally not finalized:
 
-- Exact pack prices and rewards.
+- Source of league data. Country and club come with the card file; the league column is a placeholder ("League") on 11,043 cards, and the values on the other cards have not been checked. Needed for chemistry in Phase 3.
+- Exact reward amounts other than the daily-task Gold Pack.
 - Exact chemistry formula.
 - Position training prices and compatibility table.
 - Match engine formulas and event probabilities.
