@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.7** – Claim havuzu genişletildi (sahibinin kararı): Hourly Claim ve Bulk Claim artık tüm kart havuzundan (Gold, Silver, Bronze, Special ve Icon; şu an 19.748 kart) verir ve her kartın olasılığı aynıdır. Önceki kural (yalnızca Gold, Silver, Bronze) kaldırıldı. Paketlerin havuzları, fiyatları (Gold 27.000, Special 155.000, Icons 550.000) ve diğer kurallar değişmedi. Bilinen etki: claim'lerden gelen kartların ortalama satış değeri kart başına yaklaşık 3.108'den 10.599 coine çıkar; her gün 24 Hourly + 2 Bulk Claim (34 kart) kullanıp hepsini satan bir oyuncu için yaklaşık 106.000'den 360.000 coine; Icon claim'den yaklaşık 3 günde bir, Special günde yaklaşık 1 kez gelir. Paket fiyatlarının dengesi bu yüzden ayrıca gözden geçirilebilir.
 - **v1.6** – Kart havuzu gerçek kart dosyasıyla (`quickball_cards_100pct.csv`) içe aktarıldı: 19.748 kart (Gold 1.974, Silver 9.339, Bronze 7.661, Icon 174, TOTW 478, UCL 30, Thunderstruck 92). Special havuz 623'ten 600 karta indi (23 Thunderstruck ve 1 Silver kart dosyada yok, sahibi önemsiz buldu), bu yüzden Special Pack ortalama kaybı %20,4'ten %26,1'e çıktı. **Special Pack fiyatı 168.000'den 155.000 coine düşürüldü** (ortalama kayıp %20 hedefine döndü). Gold Pack (27.000) ve Icons Pack (550.000) fiyatları değişmedi. Kart dosyasında ülke ve kulüp bilgisi var; lig sütunu 11.043 kartta yer tutucu ("League") olduğu için boş bırakıldı. Oyun mekanikleri değişmedi.
 - **v1.5** – Kart havuzu, paketler, claim'ler, günlük görevler ve ekonomi kararlaştırıldı (ayrıntılar bölüm 2, 3, 9, 12 ve 14). Üç paket (Gold, Special, Icons) coinle satın alınır; Special Pack ikon içermez. Hourly Claim 1, Bulk Claim 5 kart verir (yalnızca Gold, Silver, Bronze havuzu). Kart değeri yalnızca OVR'ye bağlıdır, kart satışında değerin %85'i ödenir. Her yeni oyuncu 100.000 coinle başlar. Beş günlük görevin tamamı bitince 1 Gold Pack verilir. **Geliştirme fazı değişikliği:** minimal coin sistemi (bakiye, kayıt defteri, paket satın alma, kart satışı) Phase 5'ten Phase 2'ye alındı. Paket fiyatları (27.000 / 168.000 / 550.000) temizlenmiş gerçek kart havuzlarıyla ve tam OVR değer tablosuyla kontrol edildi: ortalama kayıp %20,4 ile %21,4 arasında, fiyatlar değişmedi. OVR 76-89 değerleri tabloya işlendi (76-79 öneri olarak kabul edildi). Satış bedelinde küsurat çıkarsa aşağı yuvarlanır.
 - **v1.4** – Takım gücü şimdilik yalnızca kart OVR (rating) değerine dayanıyor. Altı outfield özelliği (PAC, SHO, PAS, DRI, DEF, PHY) ve kaleci özellikleri (DIV, HAN, KIC, REF, SPD, POS) bu aşamada hesaplamalara dahil edilmiyor, ileri bir sürüme ertelendi. Chemistry kuralları (ülke, kulüp, lig, pozisyon uygunluğu, menajer katkısı) değişmedi.
@@ -53,7 +54,7 @@ The probability is calculated across the entire eligible pool of the source bein
 
 - **Hourly Claim:** can be used once per hour, gives 1 random card.
 - **Bulk Claim:** can be used once per 12 hours, gives 5 random cards.
-- Claim pool: Gold, Silver and Bronze cards only. Special cards and Icons are not in this pool.
+- Claim pool: all cards (Gold, Silver, Bronze, Special and Icons).
 - Every card in the claim pool has the same probability.
 - Claimed cards can be kept in the collection or sold (see section 9).
 
@@ -72,7 +73,7 @@ Rules:
 - Cards are drawn from the pack's own pool with equal probability.
 - The same card can be drawn more than once.
 - No guaranteed rating, no guaranteed rarity, no pity system.
-- Icons only come from the Icons Pack. The Special Pack contains no Icons.
+- The Special Pack contains no Icons. Icons come from the Icons Pack and, like every other card, from claims.
 - Packs are bought on the Packs page with coins. The server checks the balance; a purchase with insufficient coins is rejected.
 - Pack prices are fixed reference prices. They must be recalculated if a pool or the card values change (see section 9).
 

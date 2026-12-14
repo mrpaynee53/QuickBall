@@ -41,11 +41,13 @@ Step 2 done (a): schema and card import. Verified on production.
 
 Decision (v1.6, approved by the owner): Special Pack price lowered 168,000 -> 155,000 coins (pool is now 600 cards, average loss was 26.1%, now about 20%). Gold Pack 27,000 and Icons Pack 550,000 unchanged.
 
+Decision (v1.7, approved by the owner): Hourly and Bulk Claim draw from ALL cards (19,748), equal probability per card. Pack pools and prices unchanged. Effect: about 3.4x more free coin per day if every claim card is sold (see the v1.7 changelog entry).
+
 Step (b), owned cards and Collection: code is in the repo, NOT yet verified against the database or in a browser.
 - `UserCard` table: one row per owned copy, required `ownerId`, so a copy has exactly one owner. A player may own the same card several times and many players may own the same card (no unique key on the card). Only server code creates rows.
 - Collection page: 24 cards per page (server-side pagination), name search, filters for card type, position, country, club and OVR range, rendered with `PlayerCard`. Several copies of one card show as one card with a "x2" badge. Filters live in the URL.
 - Code: `src/server/modules/inventory/` (pure `collection-query.ts` + `service.ts`), `Select` and `Pagination` components.
-- TEMPORARY test tool (owner-approved): `POST /api/dev/grant-cards` and a "Test kartı ekle" panel on the Collection page. Gives the owner 1-24 random cards from the claim, Gold, Special or Icon pool. Works only for usernames listed in the `DEV_GRANT_USERNAME` environment variable (404 for everyone else; nothing is hard-coded in the public repo). Remove it in steps (c)/(d).
+- TEMPORARY test tool (owner-approved): `POST /api/dev/grant-cards` and a "Test kartı ekle" panel on the Collection page. Gives the owner 1-24 random cards from the claim (all cards, v1.7), Gold, Special or Icon pool. Works only for usernames listed in the `DEV_GRANT_USERNAME` environment variable (404 for everyone else; nothing is hard-coded in the public repo). Remove it in steps (c)/(d).
 - Verified: `npm test` (64 tests pass). Not verified: `prisma generate/validate`, typecheck, the database queries, the page in a browser.
 
 Card images (code written, not run against a database): one image per player in `public/cards/players/<slug>.webp` (slug = norm_name, e.g. kylian-mbappe). `scripts/link-card-images.ts` sets `Card.imageUrl` for cards with OVR >= 85 (adjustable); every other card keeps the silhouette. No images are in the repo yet. A "Link card images" GitHub workflow is mentioned in earlier notes but does not exist in the repo.
