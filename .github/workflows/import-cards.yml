@@ -1,0 +1,24 @@
+name: Import cards
+
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: "Veritabanına yaz (kapalıysa sadece dosyayı kontrol eder)"
+        type: boolean
+        default: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - name: Import cards
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: node scripts/import-cards.ts data/quickball_cards_100pct.csv ${{ inputs.write && '--write' || '' }}
