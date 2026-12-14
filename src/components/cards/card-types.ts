@@ -1,0 +1,24 @@
+// Display-only card types. No React, no server imports: safe for tests and for any screen.
+
+export type CardCategory =
+  | "BRONZE"
+  | "SILVER"
+  | "GOLD"
+  | "TOTW"
+  | "THUNDERSTRUCK"
+  | "UCL"
+  | "ICON";
+
+export interface QuickballCardData {
+  card_key: string;
+  player_name: string;
+  card_category: CardCategory;
+  is_holo: boolean;
+  ovr: number;
+  positions_raw: string;
+  /** Not in any imported file yet (GAME_DESIGN.md section 14). Hidden on the card when empty. */
+  country?: string | null;
+  club?: string | null;
+  league?: string | null;
+  avatar_url?: string | null;
+}
