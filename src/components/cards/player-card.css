@@ -1,0 +1,112 @@
+/* PlayerCard design system. Category palettes are card art, so they live here as per-category
+   variables; the app palette stays in globals.css. */
+
+.pc {
+  --pc-bg: linear-gradient(155deg, #3a2112 0%, #8c583a 52%, #2c170b 100%);
+  --pc-border: #b87333;
+  --pc-accent: #d99b66;
+  --pc-text: #fff3e6;
+  --pc-sub: #e6c5a8;
+  --pc-badge: rgba(58, 33, 18, 0.85);
+  --pc-glow: rgba(184, 115, 51, 0.25);
+
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 3 / 4.2;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 2px solid var(--pc-border);
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  box-shadow: 0 10px 22px var(--pc-glow);
+  user-select: none;
+  transform: perspective(900px) rotateX(var(--pc-rx, 0deg)) rotateY(var(--pc-ry, 0deg));
+  transition: transform 0.15s ease-out;
+}
+
+.pc--bronze { /* defaults above */ }
+.pc--silver {
+  --pc-bg: linear-gradient(155deg, #273038 0%, #8e9eab 52%, #2c353d 100%);
+  --pc-border: #cfd8dc; --pc-accent: #eceff1; --pc-text: #ffffff; --pc-sub: #cfd8dc;
+  --pc-badge: rgba(39, 48, 56, 0.85); --pc-glow: rgba(207, 216, 220, 0.25);
+}
+.pc--gold {
+  --pc-bg: linear-gradient(155deg, #4d3605 0%, #d4af37 50%, #634607 100%);
+  --pc-border: #ffd700; --pc-accent: #ffe57f; --pc-text: #fffbeb; --pc-sub: #fce588;
+  --pc-badge: rgba(77, 54, 5, 0.85); --pc-glow: rgba(255, 215, 0, 0.32);
+}
+.pc--totw {
+  --pc-bg: linear-gradient(160deg, #0d0f14 0%, #1d212b 55%, #3b2b08 100%);
+  --pc-border: #f5b041; --pc-accent: #ffd54f; --pc-text: #ffd54f; --pc-sub: #e0e0e0;
+  --pc-badge: rgba(13, 15, 20, 0.9); --pc-glow: rgba(245, 176, 65, 0.35);
+}
+.pc--thunderstruck {
+  --pc-bg: linear-gradient(155deg, #0c0524 0%, #2b135c 52%, #081e38 100%);
+  --pc-border: #00e5ff; --pc-accent: #b388ff; --pc-text: #e0f7fa; --pc-sub: #b388ff;
+  --pc-badge: rgba(12, 5, 36, 0.88); --pc-glow: rgba(0, 229, 255, 0.38);
+}
+.pc--ucl {
+  --pc-bg: linear-gradient(155deg, #040b24 0%, #0d2b6b 52%, #06143a 100%);
+  --pc-border: #4fc3f7; --pc-accent: #81d4fa; --pc-text: #ffffff; --pc-sub: #90caf9;
+  --pc-badge: rgba(4, 11, 36, 0.88); --pc-glow: rgba(79, 195, 247, 0.35);
+}
+.pc--icon {
+  --pc-bg: linear-gradient(155deg, #faf6ee 0%, #e5d8be 52%, #c9b58e 100%);
+  --pc-border: #c59b27; --pc-accent: #9e7716; --pc-text: #241b09; --pc-sub: #5c4619;
+  --pc-badge: rgba(250, 246, 238, 0.9); --pc-glow: rgba(197, 155, 39, 0.38);
+}
+
+.pc--holo { box-shadow: 0 12px 28px var(--pc-glow), 0 0 16px rgba(255, 255, 255, 0.22); }
+.pc--interactive { cursor: pointer; }
+
+.pc-holo-layer {
+  position: absolute; inset: 0; z-index: 20; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle at var(--pc-hx, 50%) var(--pc-hy, 50%),
+    rgba(255, 255, 255, 0.42), rgba(0, 229, 255, 0.18) 28%, rgba(255, 64, 129, 0.16) 52%, transparent 75%);
+}
+.pc-inner-frame {
+  position: absolute; inset: 6px; z-index: 10; pointer-events: none;
+  border-radius: 12px; border: 1px solid color-mix(in srgb, var(--pc-border) 40%, transparent);
+}
+.pc-holo-badge {
+  position: absolute; top: 10px; right: 10px; z-index: 30;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(0, 0, 0, 0.6); color: #a5f3fc; font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+}
+
+.pc-top { position: relative; z-index: 10; display: flex; height: 68%; padding: 14px 14px 0; }
+.pc-side { display: flex; flex-direction: column; align-items: center; width: 32%; padding-top: 2px; min-width: 0; }
+.pc-ovr { font-size: 1.875rem; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
+.pc-pos { margin-top: 4px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.03em; }
+.pc-pos-alt { margin-top: 2px; color: var(--pc-sub); font-size: 9px; font-weight: 600; line-height: 1.2; text-align: center; }
+.pc-divider { width: 28px; height: 1px; margin: 8px 0; background: color-mix(in srgb, var(--pc-border) 33%, transparent); }
+.pc-chip {
+  width: 100%; margin-bottom: 6px; padding: 2px 6px; overflow: hidden;
+  border-radius: 4px; border: 1px solid color-mix(in srgb, var(--pc-border) 33%, transparent);
+  background: var(--pc-badge); font-size: 9px; font-weight: 700; text-align: center;
+  text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap;
+}
+
+.pc-art { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 68%; overflow: hidden; }
+.pc-avatar {
+  width: 100%; height: 94%; object-fit: contain; object-position: bottom;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); transition: transform 0.2s;
+}
+.pc:hover .pc-avatar { transform: scale(1.05); }
+.pc-silhouette { width: auto; height: 86%; opacity: 0.85; }
+
+.pc-bottom {
+  position: relative; z-index: 10; display: flex; flex-direction: column; justify-content: center;
+  height: 32%; padding: 0 12px; text-align: center;
+  background: var(--pc-badge); border-top: 1px solid color-mix(in srgb, var(--pc-border) 53%, transparent);
+}
+.pc-name { overflow: hidden; font-size: 0.875rem; font-weight: 900; letter-spacing: 0.03em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.pc-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--pc-sub); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.pc-league { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-category { margin-left: auto; flex: none; color: var(--pc-accent); font-weight: 800; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pc { transform: none !important; }
+  .pc-avatar { transform: none !important; }
+}
