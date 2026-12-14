@@ -39,3 +39,43 @@ model RateLimit {
   count       Int
   windowStart DateTime
 }
+
+enum CardCategory {
+  BRONZE
+  SILVER
+  GOLD
+  TOTW
+  THUNDERSTRUCK
+  UCL
+  ICON
+}
+
+/// One row per card version (GAME_DESIGN.md section 2). Different versions and Holo versions
+/// of the same footballer are separate rows. Filled by scripts/import-cards.ts.
+model Card {
+  /// Stable key from the card file (card_key). Never reused for another card.
+  id              String       @id
+  playerName      String
+  /// Lowercase, accent-free name for searching.
+  normName        String
+  category        CardCategory
+  isHolo          Boolean      @default(false)
+  /// Card rating. The only value that drives card value and team strength (GAME_DESIGN.md).
+  ovr             Int
+  /// Primary position first.
+  positions       String[]
+  /// Positions the source hid behind "+N" (the data is incomplete for these cards).
+  hiddenPositions Int          @default(0)
+  country         String?
+  club            String?
+  league          String?
+  /// Optional custom card image: a same-site path such as /cards/x.png or an https URL.
+  /// The import never overwrites it.
+  imageUrl        String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([category])
+  @@index([ovr])
+  @@index([normName])
+}
