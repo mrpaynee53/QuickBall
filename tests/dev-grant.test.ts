@@ -20,8 +20,8 @@ test("parseGrantInput: rejects unknown pool, bad or out-of-range count, non-stri
   assert.equal(parseGrantInput("gold", null), null);
 });
 
-test("pools follow GAME_DESIGN: claim has no special or Icon cards, Special has no Icons", () => {
-  assert.deepEqual([...GRANT_POOLS.claim], ["GOLD", "SILVER", "BRONZE"]);
+test("pools follow GAME_DESIGN v1.7: claim has every category, Special has no Icons", () => {
+  assert.deepEqual([...GRANT_POOLS.claim].sort(), ["BRONZE", "GOLD", "ICON", "SILVER", "THUNDERSTRUCK", "TOTW", "UCL"]);
   assert.ok(!GRANT_POOLS.special.includes("ICON" as never));
   assert.deepEqual([...GRANT_POOLS.icon], ["ICON"]);
 });
