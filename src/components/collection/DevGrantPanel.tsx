@@ -17,7 +17,7 @@ export function DevGrantPanel() {
           placeholder="Seç"
           required
           options={[
-            { value: "claim", label: "Claim havuzu (Gold, Silver, Bronze)" },
+            { value: "claim", label: "Claim havuzu (tüm kartlar)" },
             { value: "gold", label: "Gold" },
             { value: "special", label: "Special (TOTW, UCL, Thunderstruck)" },
             { value: "icon", label: "Icon" },
