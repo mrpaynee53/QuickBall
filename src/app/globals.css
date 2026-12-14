@@ -143,3 +143,28 @@ p { margin: 0; }
   .topbar-brand { display: none; }
   .grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ---------- Collection ---------- */
+.field select {
+  min-height: 44px; padding: 0 var(--space-3);
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-s);
+  font: inherit; width: 100%;
+}
+.field select:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; border-color: var(--gold); }
+.filters { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+.filters-actions { display: flex; gap: var(--space-3); align-items: flex-end; }
+.card-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
+.card-slot { position: relative; width: 100%; max-width: 260px; }
+.card-count { position: absolute; top: -6px; right: -6px; z-index: 3; min-width: 32px; padding: 2px 8px; border-radius: 999px; text-align: center; font-size: 0.8rem; font-weight: 750; background: var(--bg); color: var(--gold); border: 1px solid var(--gold); }
+.pagination { display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
+.pagination-info { color: var(--text-2); font-size: 0.9rem; }
+
+@media (min-width: 640px) {
+  .filters { grid-template-columns: repeat(2, 1fr); }
+  .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 960px) {
+  .filters { grid-template-columns: repeat(4, 1fr); }
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+}

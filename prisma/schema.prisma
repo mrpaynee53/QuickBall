@@ -18,6 +18,7 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   sessions     Session[]
+  cards        UserCard[]
 }
 
 model Session {
@@ -74,8 +75,26 @@ model Card {
   imageUrl        String?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
+  owners          UserCard[]
 
   @@index([category])
   @@index([ovr])
   @@index([normName])
+}
+
+/// One row per owned copy of a card. ownerId is required, so a copy has exactly one owner and can
+/// never be duplicated (ARCHITECTURE.md section 3). There is deliberately NO unique key on cardId or
+/// (ownerId, cardId): a player may own the same card several times, and many players may own the
+/// same card. Rows are created only by server code (claim, packs: later phases).
+model UserCard {
+  id         String   @id @default(cuid())
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  cardId     String
+  card       Card     @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  acquiredAt DateTime @default(now())
+
+  @@index([ownerId])
+  @@index([ownerId, cardId])
+  @@index([cardId])
 }

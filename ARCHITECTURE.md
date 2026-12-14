@@ -40,7 +40,10 @@ Rules:
 ## 3. Security and economy integrity
 
 - Coins use an append-only ledger (CoinTransaction); balance changes happen only inside database transactions with row locking.
-- Card ownership is a single row per card instance with a unique owner, so a card cannot exist twice.
+- Card ownership: `Card` is the shared catalogue. Every owned copy is one `UserCard` row with exactly one owner.
+  A player may own several copies of the same card, and many players may own the same card.
+  What must never happen: one copy having two owners, or a transfer duplicating a copy.
+  So market and pack operations move or create `UserCard` rows inside one transaction, and never copy one.
 - Market purchases, pack opening and bet placement use idempotency keys and run in one transaction.
 - Bets lock when the match starts. Settlement runs in the same transaction as result storage.
 - Passwords hashed (argon2 or bcrypt), httpOnly session cookies, input validation on every endpoint, rate limiting on login and claim endpoints.

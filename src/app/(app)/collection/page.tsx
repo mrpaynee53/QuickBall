@@ -1,22 +1,140 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/server/modules/auth/current-user";
+import { getCollectionFilterOptions, listCollection } from "@/server/modules/inventory/service";
+import {
+  COLLECTION_CATEGORIES,
+  COLLECTION_POSITIONS,
+  hasActiveFilters,
+  parseCollectionQuery,
+  toQueryString,
+  type RawParams,
+} from "@/server/modules/inventory/collection-query";
+import { PlayerCard } from "@/components/cards/PlayerCard";
+import { toCardViewData } from "@/components/cards/card-adapter";
+import { Pagination } from "@/components/collection/Pagination";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Field } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Select";
 
 export const metadata: Metadata = { title: "Collection" };
 
-export default function Page() {
+const CATEGORY_LABELS: Record<string, string> = {
+  BRONZE: "Bronze",
+  SILVER: "Silver",
+  GOLD: "Gold",
+  TOTW: "TOTW",
+  THUNDERSTRUCK: "Thunderstruck",
+  UCL: "UCL",
+  ICON: "Icon",
+};
+
+export default async function CollectionPage({ searchParams }: { searchParams: Promise<RawParams> }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const filters = parseCollectionQuery(await searchParams);
+  const filtered = hasActiveFilters(filters);
+  const [result, options] = await Promise.all([
+    listCollection(user.id, filters),
+    getCollectionFilterOptions(user.id),
+  ]);
+  const { items, total, copies, page, pageCount } = result;
+  const ownsNothing = total === 0 && !filtered;
+
   return (
     <>
       <div className="page-head">
         <h1>Collection</h1>
-        <p>Sahip olduğun tüm kartlar burada görünecek.</p>
+        <p>{ownsNothing ? "Sahip olduğun tüm kartlar burada görünecek." : `${total} farklı kart${copies > total ? ` · toplam ${copies} adet` : ""}`}</p>
       </div>
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Collection</h2>
-          <span className="badge">Phase 2</span>
-        </div>
-        <EmptyState icon="collection" title="Henüz kartın yok" description="Kart koleksiyonu Phase 2'de eklenecek." />
-      </section>
+
+      {ownsNothing ? (
+        <section className="panel">
+          <EmptyState
+            icon="collection"
+            title="Henüz kartın yok"
+            description="Kartları saatlik claim ve paketlerle kazanacaksın. Bunlar sonraki adımlarda eklenecek."
+          />
+        </section>
+      ) : (
+        <>
+          <section className="panel">
+            <form className="filters" method="get">
+              <Field id="q" label="Oyuncu ara" defaultValue={filters.q} autoComplete="off" maxLength={40} />
+              <Select
+                id="category"
+                label="Kart türü"
+                placeholder="Hepsi"
+                defaultValue={filters.category ?? ""}
+                options={COLLECTION_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] ?? c }))}
+              />
+              <Select
+                id="position"
+                label="Pozisyon"
+                placeholder="Hepsi"
+                defaultValue={filters.position ?? ""}
+                options={COLLECTION_POSITIONS.map((p) => ({ value: p, label: p }))}
+              />
+              <Select
+                id="country"
+                label="Ülke"
+                placeholder="Hepsi"
+                defaultValue={filters.country ?? ""}
+                options={options.countries.map((c) => ({ value: c, label: c }))}
+              />
+              <Select
+                id="club"
+                label="Kulüp"
+                placeholder="Hepsi"
+                defaultValue={filters.club ?? ""}
+                options={options.clubs.map((c) => ({ value: c, label: c }))}
+              />
+              <Field id="ovrMin" label="En düşük OVR" type="number" inputMode="numeric" min={1} max={99} defaultValue={filters.ovrMin ?? ""} />
+              <Field id="ovrMax" label="En yüksek OVR" type="number" inputMode="numeric" min={1} max={99} defaultValue={filters.ovrMax ?? ""} />
+              <div className="filters-actions">
+                <Button variant="primary" type="submit">
+                  Filtrele
+                </Button>
+                {filtered ? (
+                  <Link className="btn btn-secondary" href="/collection">
+                    Temizle
+                  </Link>
+                ) : null}
+              </div>
+            </form>
+          </section>
+
+          {items.length === 0 ? (
+            <section className="panel">
+              <EmptyState icon="collection" title="Eşleşen kart yok" description="Filtreleri değiştirip tekrar dene." />
+            </section>
+          ) : (
+            <>
+              <div className="card-grid">
+                {items.map(({ card, count }) => (
+                  <div key={card.id} className="card-slot">
+                    <PlayerCard card={toCardViewData(card)} />
+                    {count > 1 ? (
+                      <span className="card-count" title={`${count} adet`}>
+                        ×{count}
+                      </span>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+              <Pagination
+                page={page}
+                pageCount={pageCount}
+                prevHref={`/collection${toQueryString(filters, page - 1)}`}
+                nextHref={`/collection${toQueryString(filters, page + 1)}`}
+              />
+            </>
+          )}
+        </>
+      )}
     </>
   );
 }

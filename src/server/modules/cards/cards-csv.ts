@@ -26,7 +26,7 @@ export const REQUIRED_COLUMNS = [
   "positions_raw", "country", "club", "league", "pool", "card_key",
 ] as const;
 
-const POSITIONS = new Set([
+export const POSITIONS = new Set([
   "GK", "CB", "LB", "RB", "LWB", "RWB", "CDM", "CM", "CAM", "LM", "RM", "LW", "RW", "CF", "ST",
 ]);
 

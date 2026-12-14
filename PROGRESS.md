@@ -22,3 +22,18 @@ Deliberately not in Phase 1: cards, inventory, coins and coin display, claims, p
 Open items: password change, account recovery (no email is stored), ESLint config, engine import restriction (Phase 4).
 
 Deploy note: build script uses `prisma db push` so tables exist on Vercel without a local migration. Untested.
+
+## Phase 2 – Cards and inventory (in progress)
+
+Step (a), card data: `Card` table, `scripts/import-cards.ts`, `PlayerCard` component, card CSV (see git history).
+
+Step (b), owned cards and Collection (code written, NOT yet run against a database):
+- `UserCard` table: one row per owned copy, required `ownerId`, so a copy has exactly one owner. A player may own
+  the same card several times (two rows) and many players may own the same card (no unique key on the card). Nothing creates rows yet (claim and packs come in steps c and d).
+- Collection page: 24 cards per page (server-side pagination, never all cards in the DOM), name search,
+  filters for card type, position, country, club and OVR range, rendered with `PlayerCard`. Several copies of one card show as a single card with an "x2" badge. Filters live in the URL.
+- Code: `src/server/modules/inventory/` (pure `collection-query.ts` + `service.ts`), `Select` and `Pagination` components.
+
+Verified: `npm test` (55 tests pass, 7 of them new for the filter parsing).
+Not verified: `prisma generate/validate`, typecheck, the database queries, the page in a browser.
+Still open for step (b): temporary way to see real cards before claim/packs exist.
