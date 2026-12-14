@@ -3,38 +3,47 @@ import assert from "node:assert/strict";
 import { toCardViewData, safeImageUrl, type CardLike } from "../src/components/cards/card-adapter.ts";
 
 const base: CardLike = {
-  id: "std_abc",
-  name: "Erling Haaland",
+  id: "gold_erling_haaland_91_false",
+  playerName: "Erling Haaland",
+  category: "GOLD",
+  isHolo: false,
   ovr: 91,
   positions: ["ST", "CF"],
-  cardType: "gold",
-  isHolo: false,
+  country: "Norway",
+  club: "Manchester City",
+  league: null,
 };
 
-test("maps a record to display data without changing ovr or name", () => {
+test("maps a Card row to display data without changing ovr or name", () => {
   const v = toCardViewData(base);
-  assert.equal(v.card_key, "std_abc");
+  assert.equal(v.card_key, "gold_erling_haaland_91_false");
   assert.equal(v.player_name, "Erling Haaland");
   assert.equal(v.ovr, 91);
   assert.equal(v.card_category, "GOLD");
   assert.equal(v.positions_raw, "ST CF");
   assert.equal(v.is_holo, false);
+  assert.equal(v.country, "Norway");
+  assert.equal(v.club, "Manchester City");
+  assert.equal(v.league, null);
 });
 
-test("every card type maps to its category", () => {
-  const map = { bronze: "BRONZE", silver: "SILVER", gold: "GOLD", icon: "ICON", totw: "TOTW", ucl: "UCL", thunderstruck: "THUNDERSTRUCK" } as const;
-  for (const [type, cat] of Object.entries(map)) {
-    assert.equal(toCardViewData({ ...base, cardType: type as CardLike["cardType"] }).card_category, cat);
+test("every category is passed through", () => {
+  for (const c of ["BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "ICON"] as const) {
+    assert.equal(toCardViewData({ ...base, category: c }).card_category, c);
   }
 });
 
-test("holo flag is passed through; missing country/club/league/image become null", () => {
+test("holo flag is passed through; missing image becomes null", () => {
   const v = toCardViewData({ ...base, isHolo: true });
   assert.equal(v.is_holo, true);
-  assert.equal(v.country, null);
+  assert.equal(v.avatar_url, null);
+});
+
+test("Icons: club and league that just repeat ICON are hidden, country stays", () => {
+  const v = toCardViewData({ ...base, category: "ICON", country: "Brazil", club: "ICON", league: "ICON" });
+  assert.equal(v.country, "Brazil");
   assert.equal(v.club, null);
   assert.equal(v.league, null);
-  assert.equal(v.avatar_url, null);
 });
 
 test("custom image: same-site path and https accepted, everything else dropped", () => {
@@ -46,10 +55,10 @@ test("custom image: same-site path and https accepted, everything else dropped",
   assert.equal(safeImageUrl("data:image/png;base64,AAAA"), null);
   assert.equal(safeImageUrl(""), null);
   assert.equal(safeImageUrl(undefined), null);
-  assert.equal(toCardViewData({ ...base, avatarUrl: "/cards/x.png" }).avatar_url, "/cards/x.png");
+  assert.equal(toCardViewData({ ...base, imageUrl: "/cards/x.png" }).avatar_url, "/cards/x.png");
 });
 
-test("unknown card type falls back to BRONZE instead of crashing a grid", () => {
-  const v = toCardViewData({ ...base, cardType: "weird" as unknown as CardLike["cardType"] });
+test("unknown category falls back to BRONZE instead of crashing a grid", () => {
+  const v = toCardViewData({ ...base, category: "WEIRD" as unknown as CardLike["category"] });
   assert.equal(v.card_category, "BRONZE");
 });
