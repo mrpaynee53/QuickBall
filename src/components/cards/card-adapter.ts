@@ -1,35 +1,27 @@
-// Maps a card record (the shape of ParsedCard / the future Card table row) to the
-// display data PlayerCard needs. Pure function: no game logic, no database, no React.
+// Maps a Card record (the shape of the Card table row) to the display data PlayerCard needs.
+// Pure function: no game logic, no database, no React.
 
 import type { CardCategory, QuickballCardData } from "./card-types.ts";
 
-/** Same values as CardType in src/server/modules/cards/csv-import.ts. */
-type CardTypeKey = "bronze" | "silver" | "gold" | "icon" | "totw" | "ucl" | "thunderstruck";
-
-/** The fields of a card record that the display layer reads. */
+/** The fields of a Card row that the display layer reads. */
 export type CardLike = {
   id: string;
-  name: string;
-  ovr: number;
-  positions: readonly string[];
-  cardType: CardTypeKey;
+  playerName: string;
+  category: CardCategory;
   isHolo: boolean;
+  ovr: number;
+  /** Primary position first. */
+  positions: readonly string[];
   country?: string | null;
   club?: string | null;
   league?: string | null;
-  /** Custom card image. The column name is decided with the Phase 2 schema. */
-  avatarUrl?: string | null;
+  /** Custom card image (Card.imageUrl). */
+  imageUrl?: string | null;
 };
 
-const CATEGORY_BY_TYPE: Record<CardTypeKey, CardCategory> = {
-  bronze: "BRONZE",
-  silver: "SILVER",
-  gold: "GOLD",
-  icon: "ICON",
-  totw: "TOTW",
-  ucl: "UCL",
-  thunderstruck: "THUNDERSTRUCK",
-};
+const KNOWN: ReadonlySet<string> = new Set<CardCategory>([
+  "BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "ICON",
+]);
 
 /** Only same-site paths ("/cards/x.png") and https URLs are accepted as an image source. */
 export function safeImageUrl(url: string | null | undefined): string | null {
@@ -40,17 +32,25 @@ export function safeImageUrl(url: string | null | undefined): string | null {
   return null;
 }
 
+/** Empty text, or text that just repeats the category (Icons have club/league "ICON"), is not shown. */
+function textOrNull(value: string | null | undefined, category: CardCategory): string | null {
+  const t = typeof value === "string" ? value.trim() : "";
+  if (!t || t.toUpperCase() === category) return null;
+  return t;
+}
+
 export function toCardViewData(card: CardLike): QuickballCardData {
+  const category: CardCategory = KNOWN.has(card.category) ? card.category : "BRONZE";
   return {
     card_key: card.id,
-    player_name: card.name,
-    card_category: CATEGORY_BY_TYPE[card.cardType] ?? "BRONZE",
+    player_name: card.playerName,
+    card_category: category,
     is_holo: card.isHolo,
     ovr: card.ovr,
     positions_raw: card.positions.join(" "),
-    country: card.country ?? null,
-    club: card.club ?? null,
-    league: card.league ?? null,
-    avatar_url: safeImageUrl(card.avatarUrl),
+    country: textOrNull(card.country, category),
+    club: textOrNull(card.club, category),
+    league: textOrNull(card.league, category),
+    avatar_url: safeImageUrl(card.imageUrl),
   };
 }
