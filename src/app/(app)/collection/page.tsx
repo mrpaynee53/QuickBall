@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
+import { isDevGrantUser } from "@/server/modules/inventory/dev-grant-logic";
 import { getCollectionFilterOptions, listCollection } from "@/server/modules/inventory/service";
 import {
   COLLECTION_CATEGORIES,
@@ -13,6 +14,7 @@ import {
 } from "@/server/modules/inventory/collection-query";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/components/cards/card-adapter";
+import { DevGrantPanel } from "@/components/collection/DevGrantPanel";
 import { Pagination } from "@/components/collection/Pagination";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -43,6 +45,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
   ]);
   const { items, total, copies, page, pageCount } = result;
   const ownsNothing = total === 0 && !filtered;
+  const showDevGrant = isDevGrantUser(user.username, process.env.DEV_GRANT_USERNAME); // TEMPORARY test tool
 
   return (
     <>
@@ -50,6 +53,8 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
         <h1>Collection</h1>
         <p>{ownsNothing ? "Sahip olduğun tüm kartlar burada görünecek." : `${total} farklı kart${copies > total ? ` · toplam ${copies} adet` : ""}`}</p>
       </div>
+
+      {showDevGrant ? <DevGrantPanel /> : null}
 
       {ownsNothing ? (
         <section className="panel">
