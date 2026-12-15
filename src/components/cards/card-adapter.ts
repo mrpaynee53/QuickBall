@@ -32,10 +32,13 @@ export function safeImageUrl(url: string | null | undefined): string | null {
   return null;
 }
 
-/** Empty text, or text that just repeats the category (Icons have club/league "ICON"), is not shown. */
+/** Placeholders the data uses for "not known". */
+const NOT_KNOWN: ReadonlySet<string> = new Set(["UNKNOWN", "UNLISTED"]);
+
+/** Empty text, placeholders, or text that just repeats the category (Icons have club/league "ICON"), is not shown. */
 function textOrNull(value: string | null | undefined, category: CardCategory): string | null {
   const t = typeof value === "string" ? value.trim() : "";
-  if (!t || t.toUpperCase() === category) return null;
+  if (!t || NOT_KNOWN.has(t.toUpperCase()) || t.toUpperCase() === category) return null;
   return t;
 }
 

@@ -88,6 +88,9 @@
   text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap;
 }
 
+.pc-flag { width: 30px; height: auto; margin-bottom: 6px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3); }
+.pc-emblem { width: 38px; height: 41px; flex: none; }
+
 .pc-art { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 68%; overflow: hidden; }
 .pc-avatar {
   width: 100%; height: 94%; object-fit: contain; object-position: bottom;

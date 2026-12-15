@@ -51,7 +51,7 @@ export async function getCollectionFilterOptions(ownerId: string) {
     prisma.card.groupBy({ by: ["club"], where: { ...owned, club: { not: null } }, orderBy: { club: "asc" } }),
   ]);
   return {
-    countries: countries.map((c) => c.country).filter((c): c is string => c !== null),
-    clubs: clubs.map((c) => c.club).filter((c): c is string => c !== null),
+    countries: countries.map((c) => c.country).filter((c): c is string => c !== null && !["Unknown", "Unlisted"].includes(c)),
+    clubs: clubs.map((c) => c.club).filter((c): c is string => c !== null && !["Unknown", "Unlisted"].includes(c)),
   };
 }

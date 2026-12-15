@@ -2,6 +2,10 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import "./player-card.css";
+import { ClubEmblem } from "./ClubEmblem";
+import { PlayerAvatar } from "./PlayerAvatar";
+import { clubEmblem } from "./club-emblems";
+import { flagUrl } from "./country-flags";
 import type { QuickballCardData } from "./card-types";
 
 export type { CardCategory, QuickballCardData } from "./card-types";
@@ -31,6 +35,11 @@ export function PlayerCard({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const { primary, secondary } = getPrimaryAndAltPos(card.positions_raw);
   const showImage = Boolean(card.avatar_url) && failedUrl !== card.avatar_url;
+
+  const flag = flagUrl(card.country);
+  const plain = card.card_category === "BRONZE" || card.card_category === "SILVER";
+  const kitClub = clubEmblem(card.club);
+  const emblem = plain ? null : kitClub;
 
   // Tilt and holo light are written straight to CSS variables: no re-render per mouse move.
   function setTilt(rx: number, ry: number, hx: number, hy: number) {
@@ -90,12 +99,17 @@ export function PlayerCard({
           <span className="pc-pos">{primary}</span>
           {secondary && <span className="pc-pos-alt">{secondary}</span>}
           <div className="pc-divider" />
-          {card.country ? (
+          {flag ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="pc-flag" src={flag} alt={card.country as string} title={card.country as string} loading="lazy" />
+          ) : card.country ? (
             <div className="pc-chip" title={card.country}>
               {card.country}
             </div>
           ) : null}
-          {card.club ? (
+          {emblem ? (
+            <ClubEmblem emblem={emblem} title={card.club as string} />
+          ) : card.club ? (
             <div className="pc-chip" title={card.club}>
               {card.club}
             </div>
@@ -112,6 +126,8 @@ export function PlayerCard({
               loading="lazy"
               onError={() => setFailedUrl(card.avatar_url ?? null)}
             />
+          ) : kitClub ? (
+            <PlayerAvatar name={card.player_name} club={card.club as string} emblem={kitClub} />
           ) : (
             <svg className="pc-silhouette" viewBox="0 0 120 150" fill="currentColor" aria-hidden="true">
               <circle cx="60" cy="36" r="22" opacity="0.55" />
