@@ -315,6 +315,8 @@ A card's reference value depends only on its OVR. Card type (Icon, TOTW, UCL and
 | 94 | 3,000,000 |
 | 95 | 4,500,000 |
 
+A 99 card (Michael Owen and Hernán Crespo Icons, owner decision) is worth 10,000,000 (sells for 8,500,000). Because of these two cards the Icons Pack loses only about 3.5% on average instead of 20%.
+
 OVR 76-79 values are accepted suggestions. No card above 95 OVR exists in the current pool.
 
 ### Selling
