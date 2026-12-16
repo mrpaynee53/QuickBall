@@ -16,6 +16,7 @@ import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { DevGrantPanel } from "@/components/collection/DevGrantPanel";
 import { SellCardButton } from "@/components/collection/SellCardButton";
+import { BulkSell } from "@/components/collection/BulkSell";
 import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
 import { Pagination } from "@/components/collection/Pagination";
 import { Button } from "@/components/ui/Button";
@@ -120,21 +121,18 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
             </section>
           ) : (
             <>
-              <div className="card-grid">
-                {items.map(({ card, count }) => (
-                  <div key={card.id} className="card-slot">
-                    <PlayerCard card={toCardViewData(card)} />
-                    {count > 1 ? (
-                      <span className="card-count" title={`${count} adet`}>
-                        ×{count}
-                      </span>
-                    ) : null}
-                    {sellValueOrNull(card.ovr) !== null ? (
-                      <SellCardButton cardId={card.id} payout={sellValueOrNull(card.ovr) as number} copies={count} />
-                    ) : null}
-                  </div>
-                ))}
-              </div>
+              <BulkSell
+                items={items.map(({ card, count }) => {
+                  const value = sellValueOrNull(card.ovr);
+                  return {
+                    id: card.id,
+                    count,
+                    value,
+                    card: <PlayerCard card={toCardViewData(card)} />,
+                    action: value !== null ? <SellCardButton cardId={card.id} payout={value} copies={count} /> : null,
+                  };
+                })}
+              />
               <Pagination
                 page={page}
                 pageCount={pageCount}

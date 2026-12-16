@@ -206,3 +206,13 @@ p { margin: 0; }
 @media (min-width: 720px) {
   .pack-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ---------- Bulk sell, sell on hover ---------- */
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.card-slot { position: relative; }
+.card-slot.is-selected { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: var(--radius-l); }
+.card-pick { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-start; justify-content: flex-end; padding: var(--space-2); background: transparent; border: 0; color: var(--gold); font-size: 2rem; font-weight: 800; cursor: pointer; text-shadow: 0 0 6px #000; }
+@media (hover: hover) {
+  .card-slot > .card-actions { position: absolute; left: var(--space-2); right: var(--space-2); bottom: var(--space-2); z-index: 4; padding: var(--space-2); border-radius: var(--radius-s); background: rgba(16, 18, 22, 0.94); opacity: 0; transition: opacity 0.15s; }
+  .card-slot:hover > .card-actions, .card-slot:focus-within > .card-actions, .card-slot > .card-actions.is-open { opacity: 1; }
+}

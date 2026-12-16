@@ -35,6 +35,7 @@ const VALUE_FROM_71: Readonly<Record<number, number>> = {
   93: 2_000_000,
   94: 3_000_000,
   95: 4_500_000,
+  99: 10_000_000, // owner decision
 };
 
 export const MAX_VALUED_OVR = 95;
@@ -46,7 +47,7 @@ const FLOOR_VALUE = 1_000;
  * ("No card above 95 OVR exists in the current pool"), so a higher card needs a design decision.
  */
 export function cardReferenceValue(ovr: number): number {
-  if (!Number.isInteger(ovr) || ovr < 1 || ovr > MAX_VALUED_OVR) {
+  if (!Number.isInteger(ovr) || ovr < 1 || (ovr > MAX_VALUED_OVR && ovr !== 99)) {
     throw new RangeError(`No reference value defined for OVR ${ovr}`);
   }
   if (ovr <= 70) return FLOOR_VALUE;
@@ -60,5 +61,5 @@ export function cardSellValue(ovr: number): number {
 
 /** Same as cardSellValue, but null instead of an error for an OVR without a defined value (display code). */
 export function sellValueOrNull(ovr: number): number | null {
-  return Number.isInteger(ovr) && ovr >= 1 && ovr <= MAX_VALUED_OVR ? cardSellValue(ovr) : null;
+  return Number.isInteger(ovr) && ovr >= 1 && (ovr <= MAX_VALUED_OVR || ovr === 99) ? cardSellValue(ovr) : null;
 }

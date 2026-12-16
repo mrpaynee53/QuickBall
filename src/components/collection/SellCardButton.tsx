@@ -34,7 +34,7 @@ export function SellCardButton({ cardId, payout, copies }: { cardId: string; pay
     );
   }
   return (
-    <div className="card-actions">
+    <div className="card-actions is-open">
       <p>{copies > 1 ? "1 adet satılsın mı?" : "Kart satılsın mı?"}</p>
       <div className="row">
         <Button variant="primary" className="btn-small" disabled={busy} onClick={sell}>
