@@ -10,11 +10,11 @@ export async function sellOwnedCard(userId: string, cardId: string): Promise<Res
   return prisma.$transaction(
     async (tx): Promise<Result<{ payout: number; balance: number }>> => {
       await lockUser(tx, userId);
-      const copy = await tx.userCard.findFirst({
-        where: { ownerId: userId, cardId },
-        orderBy: { acquiredAt: "asc" },
-        select: { id: true, card: { select: { ovr: true } } },
-      });
+      // Prefer a copy that is not in the squad; only sell the squad copy when no other copy is left.
+      const select = { id: true, card: { select: { ovr: true } } } as const;
+      const copy =
+        (await tx.userCard.findFirst({ where: { ownerId: userId, cardId, squadSlot: null }, orderBy: { acquiredAt: "asc" }, select })) ??
+        (await tx.userCard.findFirst({ where: { ownerId: userId, cardId }, orderBy: { acquiredAt: "asc" }, select }));
       if (!copy) return { ok: false, error: "Bu karta sahip değilsin.", status: 404 };
 
       // Delete first: if the copy is already gone, nothing is paid.

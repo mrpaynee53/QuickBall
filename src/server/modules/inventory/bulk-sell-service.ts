@@ -17,8 +17,11 @@ export async function bulkSell(userId: string, input: BulkSellInput) {
       const rows = await tx.userCard.findMany({
         where: { ownerId: userId, ...(input.mode === "selected" ? { cardId: { in: input.cardIds } } : {}) },
         orderBy: [{ acquiredAt: "asc" }, { id: "asc" }],
-        select: { id: true, cardId: true, card: { select: { ovr: true } } },
+        select: { id: true, cardId: true, card: { select: { ovr: true } }, squadSlot: { select: { id: true } } },
       });
+      // Copies in the squad go first (stable sort keeps oldest-first inside each group), so "sell duplicates"
+      // keeps the squad copy of a card and sells the spare ones.
+      rows.sort((a, b) => Number(b.squadSlot !== null) - Number(a.squadSlot !== null));
       const plan = planBulkSell(
         rows.map((r) => ({ id: r.id, cardId: r.cardId, ovr: r.card.ovr })),
         input.mode,

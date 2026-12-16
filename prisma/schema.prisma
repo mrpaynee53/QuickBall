@@ -24,6 +24,7 @@ model User {
   coinTransactions CoinTransaction[]
   packOpenings PackOpening[]
   claimEvents  ClaimEvent[]
+  squad        Squad?
 }
 
 model Session {
@@ -99,6 +100,8 @@ model UserCard {
   cardId     String
   card       Card     @relation(fields: [cardId], references: [id], onDelete: Restrict)
   acquiredAt DateTime @default(now())
+  /// Set while this copy sits in the owner's squad. Deleting the copy (selling) removes the slot too.
+  squadSlot  SquadSlot?
 
   @@index([ownerId])
   @@index([ownerId, cardId])
@@ -182,4 +185,32 @@ model ClaimEvent {
   createdAt DateTime  @default(now())
 
   @@index([userId, kind, createdAt])
+}
+
+/// One squad per player (owner decision). Slots 0-10 are the starters of the chosen formation
+/// (slot 0 = goalkeeper), slots 11-15 the five substitutes.
+model Squad {
+  id        String      @id @default(cuid())
+  userId    String      @unique
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Formation id from src/server/modules/squad/formations.ts, e.g. "4-3-3".
+  formation String      @default("4-3-3")
+  slots     SquadSlot[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+/// A filled squad slot. Empty slots have no row. cardId repeats UserCard.cardId so the database itself
+/// refuses the same card twice in one squad. Selling the copy deletes this row (onDelete: Cascade).
+model SquadSlot {
+  id         String   @id @default(cuid())
+  squadId    String
+  squad      Squad    @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  slotIndex  Int
+  userCardId String   @unique
+  userCard   UserCard @relation(fields: [userCardId], references: [id], onDelete: Cascade)
+  cardId     String
+
+  @@unique([squadId, slotIndex])
+  @@unique([squadId, cardId])
 }
