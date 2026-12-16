@@ -24,7 +24,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 
-export const metadata: Metadata = { title: "Collection" };
+export const metadata: Metadata = { title: "Koleksiyon" };
 
 const CATEGORY_LABELS: Record<string, string> = {
   BRONZE: "Bronze",
@@ -53,7 +53,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
   return (
     <>
       <div className="page-head">
-        <h1>Collection</h1>
+        <h1>Koleksiyon</h1>
         <p>{ownsNothing ? "Sahip olduğun tüm kartlar burada görünecek." : `${total} farklı kart${copies > total ? ` · toplam ${copies} adet` : ""}`}</p>
       </div>
 

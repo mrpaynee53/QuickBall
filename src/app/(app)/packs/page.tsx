@@ -7,7 +7,7 @@ import { getPendingOpening } from "@/server/modules/packs/service";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { PackArea, type PackInfo } from "@/components/packs/PackArea";
 
-export const metadata: Metadata = { title: "Packs" };
+export const metadata: Metadata = { title: "Paketler" };
 
 // Always fresh: the balance and a waiting card change with every purchase.
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export default async function PacksPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Packs</h1>
+        <h1>Paketler</h1>
         <p>Paket aç, yeni kartlar kazan. Her paket 1 kart verir.</p>
       </div>
       <PackArea packs={packs} balance={user.coins} pending={pending} />

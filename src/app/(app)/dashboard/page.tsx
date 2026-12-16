@@ -1,33 +1,34 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { prisma } from "@/server/db/client";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
-import { EmptyState } from "@/components/ui/EmptyState";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-const SECTIONS = [
-  { title: "Saatlik claim", phase: "Phase 2", icon: "box", text: "Ücretsiz kart claim'i Phase 2'de eklenecek." },
-  { title: "Son kazanılan kartlar", phase: "Phase 2", icon: "collection", text: "Kazandığın kartlar burada listelenecek." },
-  { title: "Takım özeti", phase: "Phase 3", icon: "team", text: "Takım ratingin ve dizilişin burada görünecek." },
-  { title: "Son maçlar", phase: "Phase 4", icon: "matches", text: "Oynadığın maçların sonuçları burada görünecek." },
-] as const;
-
 export default async function DashboardPage() {
   const user = await getCurrentUser();
+  const cards = user ? await prisma.userCard.count({ where: { ownerId: user.id } }) : 0;
+  const tiles = [
+    { href: "/packs", title: "Paket aç", text: "Gold, özel ve Icon paketleri" },
+    { href: "/collection", title: "Koleksiyon", text: `${cards} kart` },
+    { href: "/team", title: "Takımım", text: "İlk 11'ini kur" },
+  ];
+
   return (
     <>
-      <div className="page-head">
+      <section className="hero">
         <h1>Hoş geldin, {user?.displayName}</h1>
-        <p>Oyunun ilk aşaması hazır: hesap ve menü. Kartlar ve takım sonraki aşamalarda geliyor.</p>
-      </div>
+        <p>Paket aç, yeni kartlar kazan, takımını güçlendir.</p>
+        <Link href="/packs" className="btn btn-primary">
+          Paketlere git
+        </Link>
+      </section>
       <div className="grid">
-        {SECTIONS.map((s) => (
-          <section key={s.title} className="panel">
-            <div className="panel-head">
-              <h2>{s.title}</h2>
-              <span className="badge">{s.phase}</span>
-            </div>
-            <EmptyState icon={s.icon} title="Henüz hazır değil" description={s.text} />
-          </section>
+        {tiles.map((t) => (
+          <Link key={t.href} href={t.href} className="panel tile">
+            <h2>{t.title}</h2>
+            <p>{t.text}</p>
+          </Link>
         ))}
       </div>
     </>
