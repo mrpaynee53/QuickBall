@@ -22,6 +22,7 @@ import { Pagination } from "@/components/collection/Pagination";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
+import { formatCoins } from "@/lib/format";
 import { Select } from "@/components/ui/Select";
 
 export const metadata: Metadata = { title: "Koleksiyon" };
@@ -69,7 +70,8 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
         </section>
       ) : (
         <>
-          <section className="panel">
+          <details className="panel filter-bar">
+            <summary>Filtreler{filtered ? " · açık" : ""}</summary>
             <form className="filters" method="get">
               <Field id="q" label="Oyuncu ara" defaultValue={filters.q} autoComplete="off" maxLength={40} />
               <Select
@@ -113,7 +115,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                 ) : null}
               </div>
             </form>
-          </section>
+          </details>
 
           {items.length === 0 ? (
             <section className="panel">
@@ -128,6 +130,17 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                     id: card.id,
                     count,
                     value,
+                    details: [
+                      ["Oyuncu", card.playerName],
+                      ["Kart türü", CATEGORY_LABELS[card.category] ?? card.category],
+                      ["OVR", String(card.ovr)],
+                      ["Pozisyon", toCardViewData(card).positions_raw ?? "-"],
+                      ["Ülke", toCardViewData(card).country ?? "-"],
+                      ["Kulüp", toCardViewData(card).club ?? "-"],
+                      ["Lig", toCardViewData(card).league ?? "-"],
+                      ["Adet", String(count)],
+                      ["Satış değeri", value !== null ? formatCoins(value) : "Satılamaz"],
+                    ] as [string, string][],
                     card: <PlayerCard card={toCardViewData(card)} />,
                     action: value !== null ? <SellCardButton cardId={card.id} payout={value} copies={count} /> : null,
                   };

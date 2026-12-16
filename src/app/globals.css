@@ -248,3 +248,32 @@ h2 { font-size: 1.3rem; font-weight: 700; }
 @media (min-width: 1100px) and (max-width: 1279px) {
   .profile-chip span.name { display: none; }
 }
+
+/* ---------- Filter bar, card detail, sign-in showcase ---------- */
+.filter-bar { padding: var(--space-3) var(--space-4); }
+.filter-bar summary { min-height: 36px; display: flex; align-items: center; gap: var(--space-2); cursor: pointer; font-family: var(--font-head); text-transform: uppercase; font-style: italic; font-size: 1.15rem; font-weight: 700; }
+.filter-bar summary::after { content: "▾"; margin-left: auto; color: var(--accent); }
+.filter-bar[open] summary::after { content: "▴"; }
+.filter-bar .filters { margin-top: var(--space-4); }
+.card-open { cursor: pointer; }
+.card-dialog { width: min(560px, calc(100% - 32px)); max-height: 90dvh; padding: var(--space-5); color: var(--text); background: var(--panel); border: 1px solid var(--border); border-bottom: 3px solid var(--accent); border-radius: 4px 20px 4px 20px; }
+.card-dialog::backdrop { background: rgba(3, 5, 16, 0.8); }
+.card-dialog-body { display: grid; gap: var(--space-4); justify-items: center; }
+.card-dialog-card { width: min(240px, 100%); }
+.card-dialog .profile-list { grid-template-columns: repeat(2, 1fr); width: 100%; }
+@media (min-width: 560px) {
+  .card-dialog-body { grid-template-columns: 240px 1fr; align-items: center; }
+  .card-dialog-body > .btn { grid-column: 1 / -1; }
+}
+.auth-page { align-content: center; gap: var(--space-5); }
+.auth-showcase { display: flex; justify-content: center; align-items: center; width: 100%; max-width: 420px; }
+.auth-showcase > * { width: 110px; flex: none; }
+.auth-showcase > :first-child { transform: rotate(-8deg) translateX(10px); }
+.auth-showcase > :nth-child(2) { z-index: 1; width: 128px; }
+.auth-showcase > :last-child { transform: rotate(8deg) translateX(-10px); }
+@media (min-width: 960px) {
+  .auth-page { grid-template-columns: auto 400px; justify-content: center; align-items: center; column-gap: 96px; }
+  .auth-showcase { max-width: none; width: 520px; }
+  .auth-showcase > * { width: 180px; }
+  .auth-showcase > :nth-child(2) { width: 210px; }
+}
