@@ -8,7 +8,7 @@ const BODY = "M10 150C12 108 24 92 42 86L50 82Q60 92 70 82L78 86C96 92 108 108 1
 export function PlayerAvatar({ name, club, emblem }: { name: string; club: string; emblem: Emblem }) {
   const clip = useId();
   const { bg, fg } = emblem;
-  const kit = kitPattern(club);
+  const kit = emblem.kit ?? kitPattern(club);
   const words = name.split(/\s+/).filter(Boolean);
   const initials = [words[0], words.length > 1 ? words[words.length - 1] : ""]
     .map((w) => Array.from(w ?? "")[0] ?? "")

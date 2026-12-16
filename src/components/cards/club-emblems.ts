@@ -1,6 +1,8 @@
 // Original QUICKBALL emblems (not real club crests). Keyed by the club names found in the card data.
 // To draw a new symbol: add a 48x52 path to SYMBOLS and name it on the club row.
 
+import type { KitPattern } from "./club-kits";
+
 export const SYMBOLS = {
   eagle: "M24 15c2 0 3 1 3 3l-2 1v3c5-2 11-5 17-8-1 5-3 8-6 10h4c-2 4-5 6-8 7h3c-3 3-6 3-10 3l3 8-7-4-7 4 3-8c-4 0-7 0-10-3h3c-3-1-6-3-8-7h4c-3-2-5-5-6-10 6 3 12 6 17 8v-3c0-2 1-4 3-4z",
   lion: "M24 9l4 5 6-2-1 7 6 3-5 5 3 6-7 1-1 7-5-4-5 4-1-7-7-1 3-6-5-5 6-3-1-7 6 2zM18 21l2 9 4 5 4-5 2-9-6 4z",
@@ -22,7 +24,7 @@ export const SYMBOLS = {
 } as const;
 
 export type SymbolName = keyof typeof SYMBOLS;
-export type Emblem = { bg: string; fg: string; symbol?: SymbolName; initials: string };
+export type Emblem = { bg: string; fg: string; symbol?: SymbolName; initials: string; kit?: KitPattern };
 
 // name | other spellings | background | foreground | initials | symbol
 const ROWS: [string, string[], string, string, string, SymbolName?][] = [
@@ -156,6 +158,33 @@ for (const [name, aliases, bg, fg, initials, symbol] of ROWS) {
 /** Icon cards have no club: they share one QUICKBALL shirt and emblem. */
 export const ICON_EMBLEM: Emblem = { bg: "#17171c", fg: "#d4af37", symbol: "star", initials: "ICON" };
 
+const NOT_A_CLUB: ReadonlySet<string> = new Set(["UNKNOWN", "UNLISTED", "ICON"]);
+
+const COLOURS: [string, string][] = [
+  ["#c8102e", "#ffffff"], ["#0b4f9c", "#ffffff"], ["#00753a", "#ffffff"], ["#111111", "#f4d000"],
+  ["#ffffff", "#14284b"], ["#f4d000", "#14284b"], ["#5b2a86", "#ffffff"], ["#f47b20", "#111111"],
+  ["#6cabdd", "#1c2c5b"], ["#7a1f3d", "#f0d9a0"], ["#14284b", "#6cc5ea"], ["#ffffff", "#c8102e"],
+  ["#0f766e", "#ffffff"], ["#111111", "#ffffff"],
+];
+const KITS: KitPattern[] = ["plain", "stripes", "halves", "hoops", "sash"];
+
+/** Clubs without a hand-picked row: the same name always gets the same colours, symbol and shirt. */
+function generated(name: string): Emblem {
+  let h = 2166136261;
+  for (const ch of name) h = Math.imul(h ^ (ch.codePointAt(0) as number), 16777619) >>> 0;
+  const symbols = Object.keys(SYMBOLS) as SymbolName[];
+  const [bg, fg] = COLOURS[h % COLOURS.length];
+  return {
+    bg,
+    fg,
+    symbol: symbols[(h >>> 8) % symbols.length],
+    initials: Array.from(name).slice(0, 3).join("").toLocaleUpperCase("tr"),
+    kit: KITS[(h >>> 16) % KITS.length],
+  };
+}
+
 export function clubEmblem(club: string | null | undefined): Emblem | null {
-  return (club && BY_NAME.get(club.trim())) || null;
+  const name = club?.trim();
+  if (!name || NOT_A_CLUB.has(name.toUpperCase())) return null;
+  return BY_NAME.get(name) ?? generated(name);
 }
