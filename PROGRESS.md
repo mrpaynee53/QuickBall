@@ -54,8 +54,23 @@ Card images (code written, not run against a database): one image per player in 
 
 Documentation note: the repo copies of GAME_DESIGN.md and PROGRESS.md were older than the project's (no v1.5/v1.6 content) and were replaced with the current versions.
 
-Next, in this order:
-- (c) Coin ledger, starting balance, pack purchase and the Packs page, selling cards at 85%. Switch from `prisma db push` to migrations first (before real player data exists).
-- (d) Hourly and Bulk Claim, daily tasks (match tasks inactive until Phase 4).
+Migrations (done, verified on production): the baseline migration `0_init` was created and marked as applied with the "Baseline migration" GitHub workflow; the build now runs `prisma migrate deploy` instead of `prisma db push`. From now on every schema change is a migration file under `prisma/migrations`.
 
-Not done / open: league data quality; password change; ESLint config.
+Step (c), coins, packs and selling: code written. Owner decisions (this session): every account gets 100,000 coins, including the accounts that already existed (migration `1_coins_packs`); buying a pack opens it at once, the card appears on screen with "Tut" (keep) and "Sat" (sell, pays 85%).
+- Schema (migration `1_coins_packs`): `User.coins`, append-only `CoinTransaction` ledger, `PackOpening` (one bought pack and its card). Existing users are given 100,000 coins and a ledger row inside the migration.
+- `src/server/modules/economy/`: pure `economy-logic.ts` (starting balance, OVR value table, 85% sell value) and `service.ts` (row lock, guarded coin change + ledger row in one transaction).
+- `src/server/modules/packs/`: pure `pack-logic.ts` (three packs, prices 27,000 / 155,000 / 550,000, pools) and `service.ts` (`buyPack`, `resolveOpening`).
+- Flow decided by the developer (not in GAME_DESIGN.md, change on request): a card from a pack is NOT in the collection until the player chooses Keep or Sell; it waits as a PENDING opening and is shown again after a page reload. A player can have only one PENDING opening, so a new pack cannot be bought before the choice. A repeated click (same idempotency key) never buys twice.
+- Selling from Collection: "Sat" button under every card sells ONE copy after a confirm step (`inventory/sell-service.ts`). A card with an OVR outside 1-95 has no defined value and cannot be sold (the design table stops at 95).
+- API: `POST /api/packs/buy`, `POST /api/packs/resolve`, `POST /api/collection/sell` (origin check, login required, per-user rate limit).
+- UI: coin balance in the top bar, Packs page (three packs, confirm step, result with Keep/Sell, simple reveal animation), Sell button on the Collection. The full pack-opening animation from UI_DESIGN.md is not built yet.
+- Verified: `npm test` (75 tests pass, including a check that the average loss of every pack is still 19-22% with the real card file), `tsc --noEmit` (0 errors, Prisma client generated), the migration SQL on a real PostgreSQL 16 (backfill of existing users), and 15 database scenarios against a real PostgreSQL (registration, buying, same-key repeat, pending block, not enough coins, Special/Icons pools, Keep, Sell, repeat Keep/Sell, other player's opening, parallel purchases and sells, ledger). The database scenarios ran in a temporary copy with the `pg` driver adapter, not with the production Prisma engine.
+- NOT verified: the pages in a browser and on production (Vercel + Neon).
+- Known small gap: an account created on the OLD deployment between the migration and the new deployment going live would have 0 coins and no ledger row. Check the user list once after deploying.
+- The temporary test tool ("Test kartı ekle") stays until step (d).
+
+Next, in this order:
+- Owner check of step (c) on the live site (see the checklist in the chat).
+- (d) Hourly and Bulk Claim, daily tasks (match tasks inactive until Phase 4). Remove the temporary test tool.
+
+Not done / open: league data quality; password change; ESLint config; full pack-opening animation; coin card on the Dashboard.
