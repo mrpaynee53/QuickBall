@@ -1,5 +1,6 @@
 "use client";
 
+import { SoundToggle } from "./SoundToggle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,6 +30,7 @@ export function TopBar({ displayName, coins }: { displayName: string; coins: num
           <Icon name="coin" size={18} />
           {formatCoins(coins)}
         </span>
+        <SoundToggle />
         <Link href="/profile" className="profile-chip" aria-label="Profilim">
           <span className="avatar" aria-hidden="true">
             {displayName.charAt(0).toUpperCase()}

@@ -1,5 +1,6 @@
 "use client";
 
+import { playSound, unlockSound } from "@/lib/sound";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PlayerCard } from "@/components/cards/PlayerCard";
@@ -66,6 +67,7 @@ export function ClaimPanel({ claims }: { claims: ClaimInfo[] }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [received, setReceived] = useState<Received[]>([]);
   async function claim(kind: ClaimKind) {
+    unlockSound();
     setBusy(kind);
     setError(null);
     setNotice(null);
@@ -76,6 +78,7 @@ export function ClaimPanel({ claims }: { claims: ClaimInfo[] }) {
       router.refresh();
       return;
     }
+    playSound("reveal");
     setReceived(res.body.cards.map((c) => ({ ...c, decision: "open" as const })));
     router.refresh();
   }
@@ -92,6 +95,7 @@ export function ClaimPanel({ claims }: { claims: ClaimInfo[] }) {
       return;
     }
     setReceived((list) => list.map((c, i) => (i === index ? { ...c, decision: "sold" } : c)));
+    playSound("coin");
     setNotice(`Kart satıldı: +${formatCoins(res.body.payout)} coin.`);
     router.refresh();
   }

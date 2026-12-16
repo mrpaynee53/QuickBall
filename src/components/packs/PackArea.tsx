@@ -1,5 +1,6 @@
 "use client";
 
+import { playSound, unlockSound } from "@/lib/sound";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PlayerCard } from "@/components/cards/PlayerCard";
@@ -27,6 +28,7 @@ export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balan
   const [fresh, setFresh] = useState<string | null>(null);
 
   async function buy(pack: PackInfo) {
+    unlockSound();
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -34,6 +36,7 @@ export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balan
     setBusy(false);
     setConfirming(null);
     if (!res.ok) {
+      playSound("error");
       setError(res.error);
       router.refresh();
       return;
@@ -53,6 +56,7 @@ export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balan
       router.refresh();
       return;
     }
+    playSound(res.body.status === "KEPT" ? "place" : "coin");
     setNotice(res.body.status === "KEPT" ? "Kart koleksiyonuna eklendi." : `Kart satıldı: +${formatCoins(res.body.payout)} coin.`);
     router.refresh();
   }

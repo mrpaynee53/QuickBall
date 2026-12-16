@@ -1,8 +1,10 @@
 "use client";
 
+import { playSound, unlockSound } from "@/lib/sound";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, type DOMAttributes, type PointerEvent } from "react";
 import type { QuickballCardData } from "@/components/cards/card-types";
+import { CardThumb } from "@/components/cards/CardThumb";
 import { Button } from "@/components/ui/Button";
 import { postJson } from "@/lib/post-json";
 import type { Position } from "@/server/modules/squad/formations";
@@ -21,12 +23,9 @@ export type SlotView = {
 
 const FIT_TEXT: Record<Fit, string> = { exact: "Doğru pozisyon", close: "Yakın pozisyon", wrong: "Yanlış pozisyon" };
 
-function shortName(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return parts.length > 1 ? parts[parts.length - 1] : name;
-}
+type DragHandlers = Pick<DOMAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">;
 
-function Slot({ slot, selected, swapping, onClick, pitch }: { slot: SlotView; selected: boolean; swapping: boolean; onClick: () => void; pitch: boolean }) {
+function Slot({ slot, selected, swapping, onClick, pitch, drag }: { drag: DragHandlers; slot: SlotView; selected: boolean; swapping: boolean; onClick: () => void; pitch: boolean }) {
   const e = slot.entry;
   const style = pitch ? { left: `${slot.x}%`, top: `${slot.y}%` } : undefined;
   const cls = ["slot", pitch ? "slot-pitch" : "slot-bench", selected ? "is-selected" : "", swapping ? "is-swap-from" : "", e?.fit ? `fit-${e.fit}` : ""]
@@ -38,14 +37,14 @@ function Slot({ slot, selected, swapping, onClick, pitch }: { slot: SlotView; se
       className={cls}
       style={style}
       onClick={onClick}
+      data-slot={slot.index}
+      {...(e ? drag : {})}
       aria-pressed={selected}
       aria-label={e ? `${slot.label}: ${e.card.player_name}, ${e.card.ovr}${e.fit ? `, ${FIT_TEXT[e.fit]}` : ""}` : `${slot.label}: boş`}
     >
       {e ? (
-        <span className={`pc pc--${e.card.card_category.toLowerCase()} slot-card`}>
-          <b className="slot-ovr">{e.card.ovr}</b>
-          <span className="slot-pos">{slot.position ?? e.card.positions_raw.split(" ")[0]}</span>
-          <span className="slot-name">{shortName(e.card.player_name)}</span>
+        <span className="slot-card">
+          <CardThumb card={e.card} />
         </span>
       ) : (
         <span className="slot-empty">
@@ -84,16 +83,67 @@ export function TeamBoard({
   const current = selected === null ? null : (all.find((s) => s.index === selected) ?? null);
 
   async function send(payload: Record<string, unknown>): Promise<boolean> {
+    unlockSound();
     setBusy(true);
     setError(null);
     const res = await postJson<unknown>("/api/team", payload);
     setBusy(false);
+    playSound(res.ok ? "place" : "error");
     if (!res.ok) setError(res.error);
     router.refresh();
     return res.ok;
   }
 
+  const start = useRef<{ from: number; x: number; y: number; moved: boolean } | null>(null);
+  const skipClick = useRef(false);
+  const [drag, setDrag] = useState<{ from: number; x: number; y: number; width: number } | null>(null);
+
+  function dragHandlers(from: number): DragHandlers {
+    return {
+      onPointerDown: (ev: PointerEvent<HTMLButtonElement>) => {
+        skipClick.current = false;
+        if (busy || ev.button !== 0) return;
+        unlockSound();
+        start.current = { from, x: ev.clientX, y: ev.clientY, moved: false };
+        ev.currentTarget.setPointerCapture(ev.pointerId);
+      },
+      onPointerMove: (ev) => {
+        const s = start.current;
+        if (!s) return;
+        if (!s.moved) {
+          if (Math.hypot(ev.clientX - s.x, ev.clientY - s.y) < 8) return;
+          s.moved = true;
+          playSound("pick");
+        }
+        setDrag({ from, x: ev.clientX, y: ev.clientY, width: ev.currentTarget.offsetWidth });
+      },
+      onPointerUp: (ev) => {
+        const s = start.current;
+        start.current = null;
+        setDrag(null);
+        if (!s?.moved) return;
+        skipClick.current = true;
+        const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-slot]");
+        if (!target) return;
+        const to = Number(target.dataset.slot);
+        setSelected(null);
+        setSwapFrom(null);
+        if (to !== from) void send({ action: "swap", a: from, b: to });
+      },
+      onPointerCancel: () => {
+        start.current = null;
+        setDrag(null);
+      },
+    };
+  }
+
+  const dragged = drag ? all.find((s) => s.index === drag.from)?.entry : null;
+
   function onSlot(index: number) {
+    if (skipClick.current) {
+      skipClick.current = false;
+      return;
+    }
     if (swapFrom !== null) {
       const from = swapFrom;
       setSwapFrom(null);
@@ -162,13 +212,13 @@ export function TeamBoard({
         <div className="pitch" role="group" aria-label="Saha">
           <div className="pitch-lines" aria-hidden="true" />
           {pitch.map((s) => (
-            <Slot key={s.index} slot={s} pitch selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} />
+            <Slot key={s.index} slot={s} pitch selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} drag={dragHandlers(s.index)} />
           ))}
         </div>
 
         <div className="bench" role="group" aria-label="Yedekler">
           {bench.map((s) => (
-            <Slot key={s.index} slot={s} pitch={false} selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} />
+            <Slot key={s.index} slot={s} pitch={false} selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} drag={dragHandlers(s.index)} />
           ))}
         </div>
 
@@ -178,6 +228,12 @@ export function TeamBoard({
           <li className="fit-wrong">Kırmızı: yanlış pozisyon</li>
         </ul>
       </div>
+
+      {drag && dragged ? (
+        <span className="drag-ghost" style={{ left: drag.x, top: drag.y, width: drag.width }}>
+          <CardThumb card={dragged.card} />
+        </span>
+      ) : null}
 
       <section className="panel team-panel" ref={panelRef} aria-label="Yuva">
         {current ? (

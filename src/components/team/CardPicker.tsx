@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { QuickballCardData } from "@/components/cards/card-types";
+import { CardThumb } from "@/components/cards/CardThumb";
 import { Button } from "@/components/ui/Button";
 import { positionFit, type Fit } from "@/server/modules/squad/position-fit";
 import type { Position } from "@/server/modules/squad/formations";
@@ -98,9 +99,11 @@ export function CardPicker({ slotPosition, busy, onPick }: { slotPosition: Posit
                 disabled={busy || it.inSquad}
                 onClick={() => onPick(it.userCardId)}
               >
-                <span className={`pc pc--${it.card.card_category.toLowerCase()} mini-ovr`}>{it.card.ovr}</span>
+                <span className="picker-thumb">
+                  <CardThumb card={it.card} />
+                </span>
                 <span className="picker-name">
-                  {it.card.player_name}
+                  {it.card.player_name} · {it.card.ovr}
                   <small>
                     {it.card.positions_raw}
                     {it.card.club ? ` · ${it.card.club}` : ""}

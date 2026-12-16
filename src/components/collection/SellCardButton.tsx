@@ -1,5 +1,6 @@
 "use client";
 
+import { playSound, unlockSound } from "@/lib/sound";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -14,11 +15,13 @@ export function SellCardButton({ cardId, payout, copies }: { cardId: string; pay
   const [error, setError] = useState<string | null>(null);
 
   async function sell() {
+    unlockSound();
     setBusy(true);
     setError(null);
     const res = await postJson<{ payout: number }>("/api/collection/sell", { cardId });
     setBusy(false);
     setConfirming(false);
+    playSound(res.ok ? "coin" : "error");
     if (!res.ok) setError(res.error);
     router.refresh();
   }

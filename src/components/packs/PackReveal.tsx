@@ -1,5 +1,6 @@
 "use client";
 
+import { playSound } from "@/lib/sound";
 import { useEffect, useState } from "react";
 import { ClubEmblem } from "@/components/cards/ClubEmblem";
 import { clubEmblem, ICON_EMBLEM } from "@/components/cards/club-emblems";
@@ -20,6 +21,10 @@ export function PackReveal({ card, onDone }: { card: QuickballCardData; onDone: 
   const icon = card.card_category === "ICON";
   const emblem = icon ? ICON_EMBLEM : clubEmblem(card.club);
   const flag = flagUrl(card.country);
+
+  useEffect(() => {
+    playSound(step < FINAL ? "suspense" : big ? "fanfare" : "reveal");
+  }, [step, big]);
 
   useEffect(() => {
     if (step >= FINAL) return;
