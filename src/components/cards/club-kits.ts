@@ -11,7 +11,7 @@ const PATTERNS: Record<Exclude<KitPattern, "plain">, string[]> = {
   ],
   halves: ["Galatasaray", "FC Barcelona", "Genoa", "Bologna", "Cagliari", "FC Augsburg"],
   hoops: ["R. Racing Club", "Kocaelispor", "FC Lorient"],
-  sash: ["Rayo Vallecano", "Göztepe", "Gençlerbirliği"],
+  sash: ["ICON", "Rayo Vallecano", "Göztepe", "Gençlerbirliği"],
 };
 
 export function kitPattern(club: string): KitPattern {

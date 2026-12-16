@@ -153,6 +153,9 @@ for (const [name, aliases, bg, fg, initials, symbol] of ROWS) {
   for (const n of [name, ...aliases]) BY_NAME.set(n, { bg, fg, initials, symbol });
 }
 
+/** Icon cards have no club: they share one QUICKBALL shirt and emblem. */
+export const ICON_EMBLEM: Emblem = { bg: "#17171c", fg: "#d4af37", symbol: "star", initials: "ICON" };
+
 export function clubEmblem(club: string | null | undefined): Emblem | null {
   return (club && BY_NAME.get(club.trim())) || null;
 }

@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import "./player-card.css";
 import { ClubEmblem } from "./ClubEmblem";
 import { PlayerAvatar } from "./PlayerAvatar";
-import { clubEmblem } from "./club-emblems";
+import { clubEmblem, ICON_EMBLEM } from "./club-emblems";
 import { flagUrl } from "./country-flags";
 import type { QuickballCardData } from "./card-types";
 
@@ -38,7 +38,8 @@ export function PlayerCard({
 
   const flag = flagUrl(card.country);
   const plain = card.card_category === "BRONZE" || card.card_category === "SILVER";
-  const kitClub = clubEmblem(card.club);
+  const isIcon = card.card_category === "ICON";
+  const kitClub = isIcon ? ICON_EMBLEM : clubEmblem(card.club);
   const emblem = plain ? null : kitClub;
 
   // Tilt and holo light are written straight to CSS variables: no re-render per mouse move.
@@ -108,7 +109,7 @@ export function PlayerCard({
             </div>
           ) : null}
           {emblem ? (
-            <ClubEmblem emblem={emblem} title={card.club as string} />
+            <ClubEmblem emblem={emblem} title={isIcon ? "Icon" : (card.club as string)} />
           ) : card.club ? (
             <div className="pc-chip" title={card.club}>
               {card.club}
@@ -127,7 +128,7 @@ export function PlayerCard({
               onError={() => setFailedUrl(card.avatar_url ?? null)}
             />
           ) : kitClub ? (
-            <PlayerAvatar name={card.player_name} club={card.club as string} emblem={kitClub} />
+            <PlayerAvatar name={card.player_name} club={isIcon ? "ICON" : (card.club as string)} emblem={kitClub} />
           ) : (
             <svg className="pc-silhouette" viewBox="0 0 120 150" fill="currentColor" aria-hidden="true">
               <circle cx="60" cy="36" r="22" opacity="0.55" />
