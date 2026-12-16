@@ -4,6 +4,8 @@ import { prisma } from "@/server/db/client";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { getClaimStatuses } from "@/server/modules/claims/service";
 import { CLAIM_CONFIG } from "@/server/modules/claims/claim-rules";
+import { getDailyTasks } from "@/server/modules/tasks/service";
+import { DailyTasks } from "@/components/tasks/DailyTasks";
 import { ClaimPanel, type ClaimInfo } from "@/components/claims/ClaimPanel";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -21,6 +23,7 @@ export default async function DashboardPage() {
         { kind: "bulk", title: "12 Saatlik Claim", text: `12 saatte bir ${CLAIM_CONFIG.bulk.cardCount} kart`, remainingMs: status.bulk.ready ? 0 : status.bulk.remainingMs },
       ]
     : [];
+  const tasks = user ? await getDailyTasks(user.id) : null;
   const tiles = [
     { href: "/packs", title: "Paket aç", text: "Gold, özel ve Icon paketleri" },
     { href: "/collection", title: "Koleksiyon", text: `${cards} kart` },
@@ -37,6 +40,7 @@ export default async function DashboardPage() {
         </Link>
       </section>
       {claims.length > 0 ? <ClaimPanel claims={claims} /> : null}
+      {tasks ? <DailyTasks data={tasks} /> : null}
       <div className="grid">
         {tiles.map((t) => (
           <Link key={t.href} href={t.href} className="panel tile">
