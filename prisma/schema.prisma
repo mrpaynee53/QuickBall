@@ -25,6 +25,11 @@ model User {
   packOpenings PackOpening[]
   claimEvents  ClaimEvent[]
   squad        Squad?
+  clubName     String?
+  /// Lowercased club name, so two players cannot share one.
+  clubKey      String?   @unique
+  /// "preset:<id>" or a small data: image.
+  clubLogo     String?
 }
 
 model Session {

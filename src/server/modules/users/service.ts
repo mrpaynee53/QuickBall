@@ -10,3 +10,14 @@ export async function updateDisplayName(
   await prisma.user.update({ where: { id: userId }, data: { displayName: r.value } });
   return { ok: true, displayName: r.value };
 }
+
+/** Returns false when another player already uses the name. */
+export async function saveClub(userId: string, clubName: string, clubKey: string, clubLogo: string): Promise<boolean> {
+  try {
+    await prisma.user.update({ where: { id: userId }, data: { clubName, clubKey, clubLogo } });
+    return true;
+  } catch (e) {
+    if ((e as { code?: string }).code === "P2002") return false;
+    throw e;
+  }
+}

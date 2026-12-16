@@ -383,3 +383,12 @@ h2 { font-size: 1.3rem; font-weight: 700; }
 .drag-ghost { position: fixed; z-index: 100; transform: translate(-50%, -55%) scale(1.12) rotate(3deg); pointer-events: none; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55)); }
 .slot-card { position: relative; }
 .slot-label { position: absolute; left: -3%; right: -3%; bottom: 3%; padding: 2px 1px; overflow: hidden; border-radius: 4px; background: rgba(8, 10, 16, 0.92); color: #fff; font-size: clamp(10px, 2.9vw, 13px); font-weight: 800; line-height: 1.25; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Club */
+.club-head { display: flex; align-items: center; gap: var(--space-4); }
+.club-badge { flex: none; border-radius: 8px; object-fit: cover; }
+.crest-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.crest-option { display: grid; place-items: center; padding: var(--space-2); background: var(--bg-2); border: 2px solid var(--border); border-radius: var(--radius-s); cursor: pointer; }
+.crest-option[aria-pressed="true"] { border-color: var(--gold); }
+.crest-upload { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); color: var(--text-2); }
+.crest-upload input { max-width: 100%; }

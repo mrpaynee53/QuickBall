@@ -7,6 +7,7 @@ import { BottomNav } from "@/components/shell/BottomNav";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (!user.clubName) redirect("/club");
 
   return (
     <div className="shell">

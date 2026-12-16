@@ -14,6 +14,8 @@ export type SessionUser = {
   username: string;
   displayName: string;
   createdAt: Date;
+  clubName: string | null;
+  clubLogo: string | null;
   coins: number;
 };
 
@@ -134,7 +136,7 @@ export async function getUserByToken(token: string): Promise<SessionUser | null>
     select: {
       id: true,
       expiresAt: true,
-      user: { select: { id: true, username: true, displayName: true, createdAt: true, coins: true } },
+      user: { select: { id: true, username: true, displayName: true, createdAt: true, coins: true, clubName: true, clubLogo: true } },
     },
   });
   if (!session) return null;
