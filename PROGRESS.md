@@ -27,7 +27,7 @@ Open items / not done:
 - Schema is managed with `prisma db push`; switch to migrations once real data matters (from Phase 2)
 - Neon's managed Better Auth was NOT enabled; the app uses its own auth
 
-## Phase 2 – Cards and inventory: IN PROGRESS
+## Phase 2 – Cards and inventory: COMPLETE (owner checked on the live site)
 
 Step 1 done: card CSV parser for the five original files (`src/server/modules/cards/csv-import.ts`, 17 tests). It is no longer used for the import (replaced by `cards-csv.ts`); removal needs owner approval.
 
@@ -69,8 +69,18 @@ Step (c), coins, packs and selling: code written. Owner decisions (this session)
 - Known small gap: an account created on the OLD deployment between the migration and the new deployment going live would have 0 coins and no ledger row. Check the user list once after deploying.
 - The temporary test tool ("Test kartı ekle") stays until step (d).
 
-Next, in this order:
-- Owner check of step (c) on the live site (see the checklist in the chat).
-- (d) Hourly and Bulk Claim, daily tasks (match tasks inactive until Phase 4). Remove the temporary test tool.
+Step (c) checked by the owner on the live site: pack buying, Keep/Sell, coin balance and selling work.
 
-Not done / open: league data quality; password change; ESLint config; full pack-opening animation; coin card on the Dashboard.
+Step (d), Hourly and Bulk Claim and daily tasks: done, owner confirmed everything works on the live site.
+- Migration `2_claims`: `ClaimEvent` table (append-only: userId, kind HOURLY/BULK, cardCount, createdAt). The cooldown is read from the newest row of a kind, so no extra columns on `User`.
+- Rules (owner approved): cooldown counts from the last claim of that kind; Hourly 60 minutes / 1 card, Bulk 12 hours / 5 cards; pool = all cards with equal probability (v1.7); the same card may repeat inside one Bulk Claim.
+- Flow (owner approved): a claimed card is written to the collection at claim time; "Tut" only closes the choice on screen, "Sat" sells that card with the normal sell service (oldest copy of that card, same value). NOTE: pack cards work differently (PENDING until Keep/Sell). The two flows are different on purpose for now; revisit only on request.
+- Code: `src/server/modules/claims/` (pure `claim-rules.ts`, `service.ts`), `POST /api/claims/claim` (origin check, login, per-user rate limit), `ClaimPanel` on the Dashboard with countdown, 8 tests.
+- Daily tasks: nothing is stored; progress is counted from today's records (Turkey day = UTC+3, resets at 00:00). Bulk Claim = BULK rows today, 3 Hourly = HOURLY rows today, "sell a card" = any `CARD_SALE` ledger row today (owner approved: Collection, bulk sale, claim card and pack card sales all count). Match tasks are inactive ("Yakında"). `src/server/modules/tasks/`, `DailyTasks` component, 8 tests.
+- The Gold Pack reward for finishing all five tasks is NOT given (locked until match tasks exist, per GAME_DESIGN.md). It also needs an "unopened pack" inventory and an "open" flow, which do not exist yet (owner agreed to decide this near Phase 4).
+- The temporary "Test kartı ekle" tool stays for now (owner decision).
+- Verified: `npm test` (96 tests), owner check on the live site. Not verified by the developer: typecheck and database queries in this environment (the Prisma engine could not be downloaded).
+
+Next: Phase 3 (squad builder). Open design questions are listed in the chat and must be decided first.
+
+Not done / open: league data quality; password change; ESLint config; full pack-opening animation; coin card on the Dashboard; unopened pack inventory (needed for the daily-task reward).
