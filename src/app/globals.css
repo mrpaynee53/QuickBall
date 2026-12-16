@@ -277,3 +277,19 @@ h2 { font-size: 1.3rem; font-weight: 700; }
   .auth-showcase > * { width: 180px; }
   .auth-showcase > :nth-child(2) { width: 210px; }
 }
+
+/* ---------- Claims (Dashboard) ---------- */
+.claim-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+.claim-box { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--bg-2); }
+.claim-box.is-ready { border-color: var(--gold); }
+.claim-box p { color: var(--text-2); font-size: 0.875rem; }
+.claim-time { font-variant-numeric: tabular-nums; font-size: 1.4rem; font-weight: 700; color: var(--text); }
+.claim-box .btn { width: 100%; max-width: 220px; }
+.claim-results { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-5); align-items: center; }
+.claim-hint { color: var(--text-2); font-size: 0.9rem; text-align: center; }
+.claim-cards { display: grid; width: 100%; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.claim-card { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.claim-card-actions { display: flex; gap: var(--space-2); }
+.claim-card-actions .btn { flex: 1; padding: 0 var(--space-2); }
+.claim-decided { text-align: center; color: var(--text-2); font-size: 0.85rem; }
+@media (min-width: 640px) { .claim-grid { grid-template-columns: repeat(2, 1fr); } }

@@ -23,6 +23,7 @@ model User {
   cards        UserCard[]
   coinTransactions CoinTransaction[]
   packOpenings PackOpening[]
+  claimEvents  ClaimEvent[]
 }
 
 model Session {
@@ -162,4 +163,23 @@ model PackOpening {
 
   @@unique([userId, idempotencyKey])
   @@index([userId, status])
+}
+
+enum ClaimKind {
+  HOURLY
+  BULK
+}
+
+/// Append-only record of every Hourly / Bulk Claim (GAME_DESIGN.md section 3). The cooldown is read
+/// from the newest row of a kind; daily tasks count rows. Rows are only inserted by server code.
+model ClaimEvent {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      ClaimKind
+  /// How many cards this claim gave (1 hourly, 5 bulk).
+  cardCount Int
+  createdAt DateTime  @default(now())
+
+  @@index([userId, kind, createdAt])
 }
