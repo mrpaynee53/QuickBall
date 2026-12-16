@@ -2,7 +2,7 @@
 // locked (the same lock the sell and claim services use), so a sale and a squad change never overlap.
 import { prisma } from "@/server/db/client";
 import { lockUser, type Tx } from "@/server/modules/economy/service";
-import { DEFAULT_FORMATION, SLOT_COUNT, getFormation } from "./formations";
+import { DEFAULT_FORMATION, SLOT_COUNT, STARTER_COUNT, BENCH_COUNT, getFormation } from "./formations";
 import { PICKER_PAGE_SIZE, type PickerQuery } from "./copies-query";
 import { isValidSquad, placeCard, removeCard, swapSlots, type EditResult, type SquadState, type TeamAction } from "./squad-logic";
 
@@ -61,6 +61,20 @@ export async function editSquad(userId: string, action: TeamAction): Promise<Res
         const owned = await tx.userCard.findFirst({ where: { id: action.userCardId, ownerId: userId }, select: { id: true, cardId: true } });
         if (!owned) return { ok: false, error: "Bu karta sahip değilsin.", status: 404 };
         edit = placeCard(state, action.slotIndex, { userCardId: owned.id, cardId: owned.cardId });
+      } else if (action.action === "autobench") {
+        // The bench becomes the highest rated owned cards that are not in the starting 11.
+        const starters = state.slice(0, STARTER_COUNT);
+        const best = await tx.card.findMany({
+          where: { owners: { some: { ownerId: userId } }, id: { notIn: starters.flatMap((s) => (s ? [s.cardId] : [])) } },
+          orderBy: [{ ovr: "desc" }, { playerName: "asc" }, { id: "asc" }],
+          take: BENCH_COUNT,
+          select: { id: true, owners: { where: { ownerId: userId }, orderBy: { acquiredAt: "asc" }, take: 1, select: { id: true } } },
+        });
+        const bench = Array.from({ length: BENCH_COUNT }, (_, i) => {
+          const card = best[i];
+          return card?.owners[0] ? { userCardId: card.owners[0].id, cardId: card.id } : null;
+        });
+        edit = { ok: true, state: [...starters, ...bench] };
       } else if (action.action === "remove") {
         edit = removeCard(state, action.slotIndex);
       } else {

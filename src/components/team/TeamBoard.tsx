@@ -2,13 +2,13 @@
 
 import { playSound, unlockSound } from "@/lib/sound";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type DOMAttributes, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type DOMAttributes, type PointerEvent } from "react";
 import type { QuickballCardData } from "@/components/cards/card-types";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { Button } from "@/components/ui/Button";
 import { postJson } from "@/lib/post-json";
 import type { Position } from "@/server/modules/squad/formations";
-import type { Fit } from "@/server/modules/squad/position-fit";
+import { positionFit, type Fit } from "@/server/modules/squad/position-fit";
 import { CardPicker } from "./CardPicker";
 
 export type SlotView = {
@@ -24,6 +24,20 @@ export type SlotView = {
 const FIT_TEXT: Record<Fit, string> = { exact: "Doğru pozisyon", close: "Yakın pozisyon", wrong: "Yanlış pozisyon" };
 
 type DragHandlers = Pick<DOMAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">;
+
+/** Last name, keeping particles such as "de Jong" or "van Dijk". */
+function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const particle = parts.length > 2 && /^(de|da|di|del|der|van|von|le)$/i.test(parts[parts.length - 2]);
+  return parts.slice(particle ? -2 : -1).join(" ");
+}
+
+/** Puts a card in a slot on screen, before the server has answered. */
+function withEntry(slot: SlotView, entry: SlotView["entry"]): SlotView {
+  if (!entry) return { ...slot, entry: null };
+  const fit = slot.position ? positionFit(entry.card.positions_raw.split(" "), [], slot.position) : null;
+  return { ...slot, entry: { ...entry, fit } };
+}
 
 function Slot({ slot, selected, swapping, onClick, pitch, drag }: { drag: DragHandlers; slot: SlotView; selected: boolean; swapping: boolean; onClick: () => void; pitch: boolean }) {
   const e = slot.entry;
@@ -45,6 +59,7 @@ function Slot({ slot, selected, swapping, onClick, pitch, drag }: { drag: DragHa
       {e ? (
         <span className="slot-card">
           <CardThumb card={e.card} />
+          <span className="slot-label">{shortName(e.card.player_name)}</span>
         </span>
       ) : (
         <span className="slot-empty">
@@ -79,16 +94,33 @@ export function TeamBoard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const all = [...pitch, ...bench];
+  // Optimistic edits; dropped as soon as fresh data arrives from the server.
+  const [edits, setEdits] = useState<Record<number, SlotView["entry"]>>({});
+  useEffect(() => setEdits({}), [pitch, bench]);
+  const shown = (s: SlotView) => (s.index in edits ? withEntry(s, edits[s.index]) : s);
+  const shownPitch = pitch.map(shown);
+  const shownBench = bench.map(shown);
+  const all = [...shownPitch, ...shownBench];
+  const entryAt = (i: number) => all.find((s) => s.index === i)?.entry ?? null;
   const current = selected === null ? null : (all.find((s) => s.index === selected) ?? null);
 
   async function send(payload: Record<string, unknown>): Promise<boolean> {
     unlockSound();
     setBusy(true);
     setError(null);
+    if (payload.action === "swap") {
+      const a = Number(payload.a);
+      const b = Number(payload.b);
+      setEdits((old) => ({ ...old, [a]: entryAt(b), [b]: entryAt(a) }));
+      playSound("place");
+    } else if (payload.action === "remove") {
+      setEdits((old) => ({ ...old, [Number(payload.slotIndex)]: null }));
+    }
     const res = await postJson<unknown>("/api/team", payload);
     setBusy(false);
-    playSound(res.ok ? "place" : "error");
+    if (!res.ok) setEdits({});
+    if (!res.ok) playSound("error");
+    else if (payload.action !== "swap") playSound("place");
     if (!res.ok) setError(res.error);
     router.refresh();
     return res.ok;
@@ -155,9 +187,12 @@ export function TeamBoard({
     requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   }
 
-  async function place(userCardId: string) {
+  async function place(userCardId: string, card: QuickballCardData) {
     if (selected === null) return;
-    if (await send({ action: "place", slotIndex: selected, userCardId })) setSelected(null);
+    const slotIndex = selected;
+    setEdits((old) => ({ ...old, [slotIndex]: { userCardId, card, fit: null } }));
+    setSelected(null);
+    await send({ action: "place", slotIndex, userCardId });
   }
 
   async function remove() {
@@ -211,13 +246,17 @@ export function TeamBoard({
 
         <div className="pitch" role="group" aria-label="Saha">
           <div className="pitch-lines" aria-hidden="true" />
-          {pitch.map((s) => (
+          {shownPitch.map((s) => (
             <Slot key={s.index} slot={s} pitch selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} drag={dragHandlers(s.index)} />
           ))}
         </div>
 
+        <Button variant="secondary" disabled={busy} onClick={() => void send({ action: "autobench" })}>
+          {busy ? "Bekle…" : "Yedekleri otomatik doldur"}
+        </Button>
+
         <div className="bench" role="group" aria-label="Yedekler">
-          {bench.map((s) => (
+          {shownBench.map((s) => (
             <Slot key={s.index} slot={s} pitch={false} selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} drag={dragHandlers(s.index)} />
           ))}
         </div>

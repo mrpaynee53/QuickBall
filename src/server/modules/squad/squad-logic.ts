@@ -70,7 +70,8 @@ export type TeamAction =
   | { action: "formation"; formation: string }
   | { action: "place"; slotIndex: number; userCardId: string }
   | { action: "remove"; slotIndex: number }
-  | { action: "swap"; a: number; b: number };
+  | { action: "swap"; a: number; b: number }
+  | { action: "autobench" };
 
 export function parseTeamAction(body: Record<string, unknown> | null): TeamAction | null {
   if (!body) return null;
@@ -88,6 +89,8 @@ export function parseTeamAction(body: Record<string, unknown> | null): TeamActio
       return isSlotIndex(body.slotIndex) ? { action: "remove", slotIndex: body.slotIndex } : null;
     case "swap":
       return isSlotIndex(body.a) && isSlotIndex(body.b) ? { action: "swap", a: body.a, b: body.b } : null;
+    case "autobench":
+      return { action: "autobench" };
     default:
       return null;
   }

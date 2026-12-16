@@ -13,7 +13,7 @@ type Page = { items: Item[]; total: number; page: number; pageCount: number };
 const POSITION_FILTERS = ["GK", "CB", "LB", "RB", "LWB", "RWB", "CDM", "CM", "CAM", "LM", "RM", "LW", "RW", "CF", "ST"];
 
 /** Lists the player's own cards; the server decides what is allowed when one is placed. */
-export function CardPicker({ slotPosition, busy, onPick }: { slotPosition: Position | null; busy: boolean; onPick: (userCardId: string) => void }) {
+export function CardPicker({ slotPosition, busy, onPick }: { slotPosition: Position | null; busy: boolean; onPick: (userCardId: string, card: QuickballCardData) => void }) {
   const [q, setQ] = useState("");
   const [position, setPosition] = useState(slotPosition ?? "");
   const [page, setPage] = useState(1);
@@ -97,7 +97,7 @@ export function CardPicker({ slotPosition, busy, onPick }: { slotPosition: Posit
                 type="button"
                 className={`picker-row${fit ? ` fit-${fit}` : ""}`}
                 disabled={busy || it.inSquad}
-                onClick={() => onPick(it.userCardId)}
+                onClick={() => onPick(it.userCardId, it.card)}
               >
                 <span className="picker-thumb">
                   <CardThumb card={it.card} />
