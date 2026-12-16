@@ -3,6 +3,7 @@
 import { prisma } from "@/server/db/client";
 import { lockUser, type Tx } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, SLOT_COUNT, getFormation } from "./formations";
+import { PICKER_PAGE_SIZE, type PickerQuery } from "./copies-query";
 import { isValidSquad, placeCard, removeCard, swapSlots, type EditResult, type SquadState, type TeamAction } from "./squad-logic";
 
 type Fail = { ok: false; error: string; status: number };
@@ -76,4 +77,35 @@ export async function editSquad(userId: string, action: TeamAction): Promise<Res
     },
     { timeout: 15_000 },
   );
+}
+
+/**
+ * One page of the distinct cards the player owns (for the Team page card picker). Each card comes with one of
+ * the player's copies (the oldest) and whether that card is already in the squad. Read only.
+ */
+export async function listPickerCards(userId: string, f: PickerQuery) {
+  const squad = await prisma.squad.findUnique({ where: { userId }, select: { slots: { select: { cardId: true } } } });
+  const inSquad = new Set((squad?.slots ?? []).map((s) => s.cardId));
+  const where = {
+    owners: { some: { ownerId: userId } },
+    ...(f.q ? { normName: { contains: f.q } } : {}),
+    ...(f.position ? { positions: { has: f.position } } : {}),
+  };
+  const total = await prisma.card.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / PICKER_PAGE_SIZE));
+  const page = Math.min(f.page, pageCount);
+  const rows = await prisma.card.findMany({
+    where,
+    orderBy: [{ ovr: "desc" }, { playerName: "asc" }, { id: "asc" }],
+    skip: (page - 1) * PICKER_PAGE_SIZE,
+    take: PICKER_PAGE_SIZE,
+    select: {
+      ...CARD_SELECT,
+      owners: { where: { ownerId: userId }, orderBy: { acquiredAt: "asc" }, take: 1, select: { id: true } },
+    },
+  });
+  const items = rows.flatMap(({ owners, ...card }) =>
+    owners[0] ? [{ userCardId: owners[0].id, inSquad: inSquad.has(card.id), card }] : [],
+  );
+  return { items, total, page, pageCount };
 }

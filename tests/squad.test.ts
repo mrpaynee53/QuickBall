@@ -163,3 +163,16 @@ test("parseTeamAction: accepts the four actions, rejects junk", () => {
     assert.equal(parseTeamAction(bad as never), null);
   }
 });
+
+import { parsePickerQuery, PICKER_PAGE_SIZE } from "../src/server/modules/squad/copies-query.ts";
+
+test("picker query: defaults, search is normalised, position and page are validated", () => {
+  assert.deepEqual(parsePickerQuery(new URLSearchParams("")), { q: "", position: null, page: 1 });
+  assert.equal(parsePickerQuery(new URLSearchParams("q=Mbapp%C3%A9")).q, "mbappe");
+  assert.equal(parsePickerQuery(new URLSearchParams("position=st")).position, "ST");
+  assert.equal(parsePickerQuery(new URLSearchParams("position=XX")).position, null);
+  for (const bad of ["0", "-3", "abc", "1.5", "99999"]) assert.equal(parsePickerQuery(new URLSearchParams(`page=${bad}`)).page, 1);
+  assert.equal(parsePickerQuery(new URLSearchParams("page=7")).page, 7);
+  assert.equal(parsePickerQuery(new URLSearchParams(`q=${"a".repeat(500)}`)).q.length, 40);
+  assert.ok(PICKER_PAGE_SIZE > 0);
+});
