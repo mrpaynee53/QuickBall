@@ -10,6 +10,8 @@ export const RATE_LIMITS = {
   loginUser: { max: 8, windowMs: 15 * 60 * 1000 },
   // per IP
   registerIp: { max: 5, windowMs: 60 * 60 * 1000 },
+  // per user: pack buying, Keep/Sell and card selling
+  economyUser: { max: 60, windowMs: 60 * 1000 },
 } as const;
 
 export const BCRYPT_ROUNDS = 12;

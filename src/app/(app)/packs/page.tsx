@@ -1,22 +1,44 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/server/modules/auth/current-user";
+import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
+import { PACKS, PACK_TYPES } from "@/server/modules/packs/pack-logic";
+import { getPendingOpening } from "@/server/modules/packs/service";
+import { toCardViewData } from "@/components/cards/card-adapter";
+import { PackArea, type PackInfo } from "@/components/packs/PackArea";
 
 export const metadata: Metadata = { title: "Packs" };
 
-export default function Page() {
+// Always fresh: the balance and a waiting card change with every purchase.
+export const dynamic = "force-dynamic";
+
+export default async function PacksPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const opening = await getPendingOpening(user.id);
+  const packs: PackInfo[] = PACK_TYPES.map((id) => ({
+    id,
+    name: PACKS[id].name,
+    price: PACKS[id].price,
+    description: PACKS[id].description,
+  }));
+  const pending = opening
+    ? {
+        id: opening.id,
+        packName: PACKS[opening.pack].name,
+        sellValue: sellValueOrNull(opening.card.ovr),
+        card: toCardViewData(opening.card),
+      }
+    : null;
+
   return (
     <>
       <div className="page-head">
         <h1>Packs</h1>
-        <p>Paket aç, yeni kartlar kazan.</p>
+        <p>Paket aç, yeni kartlar kazan. Her paket 1 kart verir.</p>
       </div>
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Packs</h2>
-          <span className="badge">Phase 2</span>
-        </div>
-        <EmptyState icon="packs" title="Paketler henüz hazır değil" description="Paket sistemi Phase 2'de eklenecek." />
-      </section>
+      <PackArea packs={packs} balance={user.coins} pending={pending} />
     </>
   );
 }

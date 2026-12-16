@@ -9,6 +9,9 @@
   --gold: #d6b15e;
   --positive: #55c98a;
   --negative: #e45b64;
+  /* Pack accents (Packs page only) */
+  --accent-special: #9b7cf6;
+  --accent-icon: #f1e4bd;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -167,4 +170,39 @@ p { margin: 0; }
 @media (min-width: 960px) {
   .filters { grid-template-columns: repeat(4, 1fr); }
   .card-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+}
+
+/* ---------- Coins, packs, selling ---------- */
+.coin-badge { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); border-radius: 999px; border: 1px solid var(--gold); background: var(--bg-2); color: var(--gold); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.btn-small { min-height: 40px; padding: 0 var(--space-4); font-size: 0.875rem; }
+.card-actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
+.card-actions p { font-size: 0.8rem; color: var(--text-2); text-align: center; }
+.card-actions .row { display: flex; gap: var(--space-2); }
+.card-actions .row .btn { flex: 1; }
+.inline-error { font-size: 0.8rem; color: var(--negative); text-align: center; }
+
+.pack-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+.pack-card { --pack-accent: var(--gold); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-l); border: 1px solid var(--pack-accent); background: linear-gradient(160deg, color-mix(in srgb, var(--pack-accent) 22%, var(--panel)), var(--bg-2) 80%); box-shadow: 0 0 24px color-mix(in srgb, var(--pack-accent) 18%, transparent); }
+.pack-card-special { --pack-accent: var(--accent-special); }
+.pack-card-icons { --pack-accent: var(--accent-icon); }
+.pack-card h2 { color: var(--pack-accent); }
+.pack-card p { color: var(--text-2); flex: 1; }
+.pack-art { color: var(--pack-accent); display: flex; justify-content: center; padding: var(--space-3) 0; }
+.pack-price { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.pack-actions { display: flex; gap: var(--space-2); }
+.pack-actions .btn { flex: 1; }
+.pack-note { font-size: 0.8rem; color: var(--negative); }
+.pack-result { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; }
+.pack-result .pack-reveal { width: min(260px, 100%); }
+.pack-result-actions { display: flex; gap: var(--space-3); width: 100%; max-width: 420px; }
+.pack-result-actions .btn { flex: 1; }
+.pack-reveal { animation: pack-reveal 0.6s ease-out both; }
+@keyframes pack-reveal { from { opacity: 0; transform: scale(0.8) translateY(12px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 479px) {
+  .profile-chip span.name { display: none; }
+  .profile-chip { padding: 0 var(--space-2); }
+}
+@media (min-width: 720px) {
+  .pack-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

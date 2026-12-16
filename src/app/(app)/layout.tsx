@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="shell">
       <Sidebar />
       <div className="shell-main">
-        <TopBar displayName={user.displayName} />
+        <TopBar displayName={user.displayName} coins={user.coins} />
         <main className="content">{children}</main>
       </div>
       <BottomNav />

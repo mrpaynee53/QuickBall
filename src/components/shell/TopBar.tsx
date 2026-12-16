@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { formatCoins } from "@/lib/format";
 
-export function TopBar({ displayName }: { displayName: string }) {
+export function TopBar({ displayName, coins }: { displayName: string; coins: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -24,6 +25,10 @@ export function TopBar({ displayName }: { displayName: string }) {
     <header className="topbar">
       <span className="wordmark topbar-brand">QUICKBALL</span>
       <div className="topbar-right">
+        <span className="coin-badge" role="status" aria-label={`Coin bakiyesi: ${formatCoins(coins)}`}>
+          <Icon name="coin" size={18} />
+          {formatCoins(coins)}
+        </span>
         <Link href="/profile" className="profile-chip" aria-label="Profilim">
           <span className="avatar" aria-hidden="true">
             {displayName.charAt(0).toUpperCase()}

@@ -1,0 +1,124 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { PlayerCard } from "@/components/cards/PlayerCard";
+import type { QuickballCardData } from "@/components/cards/card-types";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { formatCoins } from "@/lib/format";
+import { postJson } from "@/lib/post-json";
+
+export type PackInfo = { id: string; name: string; price: number; description: string };
+export type PendingInfo = { id: string; packName: string; sellValue: number | null; card: QuickballCardData };
+
+const ACCENT: Record<string, string> = { GOLD: "pack-card", SPECIAL: "pack-card pack-card-special", ICONS: "pack-card pack-card-icons" };
+
+/** Buying (with a confirm step) and the Keep / Sell choice. It only shows and sends; the server decides everything. */
+export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balance: number; pending: PendingInfo | null }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  async function buy(pack: PackInfo) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const res = await postJson<{ openingId: string }>("/api/packs/buy", { pack: pack.id, key: crypto.randomUUID() });
+    setBusy(false);
+    setConfirming(null);
+    if (!res.ok) {
+      setError(res.error);
+      router.refresh();
+      return;
+    }
+    router.refresh();
+  }
+
+  async function resolve(action: "keep" | "sell") {
+    if (!pending) return;
+    setBusy(true);
+    setError(null);
+    const res = await postJson<{ status: string; payout: number }>("/api/packs/resolve", { openingId: pending.id, action });
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      router.refresh();
+      return;
+    }
+    setNotice(res.body.status === "KEPT" ? "Kart koleksiyonuna eklendi." : `Kart satıldı: +${formatCoins(res.body.payout)} coin.`);
+    router.refresh();
+  }
+
+  return (
+    <>
+      {notice ? (
+        <div className="form-success" role="status">
+          {notice}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="form-error" role="alert">
+          {error}
+        </div>
+      ) : null}
+
+      {pending ? (
+        <section className="panel pack-result">
+          <h2>{pending.packName} açıldı</h2>
+          <div className="pack-reveal">
+            <div className="card-slot">
+              <PlayerCard card={pending.card} />
+            </div>
+          </div>
+          <p>Kartı koleksiyonunda tutabilir ya da satabilirsin.</p>
+          <div className="pack-result-actions">
+            <Button variant="primary" disabled={busy} onClick={() => resolve("keep")}>
+              Tut
+            </Button>
+            <Button variant="secondary" disabled={busy || pending.sellValue === null} onClick={() => resolve("sell")}>
+              {pending.sellValue === null ? "Satılamaz" : `Sat (+${formatCoins(pending.sellValue)})`}
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <div className="pack-grid">
+          {packs.map((pack) => {
+            const canAfford = balance >= pack.price;
+            const isConfirming = confirming === pack.id;
+            return (
+              <section key={pack.id} className={ACCENT[pack.id] ?? "pack-card"}>
+                <div className="pack-art">
+                  <Icon name="packs" size={72} />
+                </div>
+                <h2>{pack.name}</h2>
+                <p>{pack.description}</p>
+                <span className="pack-price">
+                  <Icon name="coin" size={20} />
+                  {formatCoins(pack.price)}
+                </span>
+                {!canAfford ? <span className="pack-note">Yeterli coinin yok.</span> : null}
+                {isConfirming ? (
+                  <div className="pack-actions">
+                    <Button variant="primary" disabled={busy} onClick={() => buy(pack)}>
+                      {busy ? "Açılıyor…" : "Onayla"}
+                    </Button>
+                    <Button variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
+                      Vazgeç
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="primary" disabled={busy || !canAfford} onClick={() => setConfirming(pack.id)}>
+                    Satın al ve aç
+                  </Button>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

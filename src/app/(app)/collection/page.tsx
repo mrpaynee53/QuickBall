@@ -15,6 +15,8 @@ import {
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { DevGrantPanel } from "@/components/collection/DevGrantPanel";
+import { SellCardButton } from "@/components/collection/SellCardButton";
+import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
 import { Pagination } from "@/components/collection/Pagination";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -61,7 +63,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
           <EmptyState
             icon="collection"
             title="Henüz kartın yok"
-            description="Kartları saatlik claim ve paketlerle kazanacaksın. Bunlar sonraki adımlarda eklenecek."
+            description="Packs sayfasından paket açarak kart kazanabilirsin."
           />
         </section>
       ) : (
@@ -126,6 +128,9 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                       <span className="card-count" title={`${count} adet`}>
                         ×{count}
                       </span>
+                    ) : null}
+                    {sellValueOrNull(card.ovr) !== null ? (
+                      <SellCardButton cardId={card.id} payout={sellValueOrNull(card.ovr) as number} copies={count} />
                     ) : null}
                   </div>
                 ))}

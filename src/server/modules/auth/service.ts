@@ -4,6 +4,7 @@ import { prisma } from "@/server/db/client";
 import { BCRYPT_ROUNDS, RATE_LIMITS, SESSION_TTL_MS } from "@/lib/config";
 import { generateSessionToken, hashSessionToken } from "@/lib/session-token";
 import { normalizeUsername, validatePassword, validateUsername } from "@/lib/validation";
+import { STARTING_BALANCE } from "@/server/modules/economy/economy-logic";
 import { consumeRateLimit, resetRateLimit } from "./rate-limit";
 
 export type ServiceResult<T> = { ok: true; value: T } | { ok: false; error: string; status: number };
@@ -13,6 +14,7 @@ export type SessionUser = {
   username: string;
   displayName: string;
   createdAt: Date;
+  coins: number;
 };
 
 const TOO_MANY = "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar dene.";
@@ -72,7 +74,16 @@ export async function registerUser(input: {
 
   try {
     const user = await prisma.user.create({
-      data: { username: u.value, displayName, passwordHash },
+      data: {
+        username: u.value,
+        displayName,
+        passwordHash,
+        // Starting balance (GAME_DESIGN.md section 9), written to the ledger in the same create.
+        coins: STARTING_BALANCE,
+        coinTransactions: {
+          create: { amount: STARTING_BALANCE, balanceAfter: STARTING_BALANCE, type: "STARTING_BALANCE", reference: "registration" },
+        },
+      },
       select: { id: true },
     });
     const token = await createSession(user.id);
@@ -123,7 +134,7 @@ export async function getUserByToken(token: string): Promise<SessionUser | null>
     select: {
       id: true,
       expiresAt: true,
-      user: { select: { id: true, username: true, displayName: true, createdAt: true } },
+      user: { select: { id: true, username: true, displayName: true, createdAt: true, coins: true } },
     },
   });
   if (!session) return null;
