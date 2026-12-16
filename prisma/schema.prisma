@@ -17,8 +17,12 @@ model User {
   passwordHash String
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  /// Current coin balance. Changed only together with a CoinTransaction row, inside one transaction.
+  coins        Int       @default(0)
   sessions     Session[]
   cards        UserCard[]
+  coinTransactions CoinTransaction[]
+  packOpenings PackOpening[]
 }
 
 model Session {
@@ -76,6 +80,7 @@ model Card {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   owners          UserCard[]
+  packOpenings    PackOpening[]
 
   @@index([category])
   @@index([ovr])
@@ -97,4 +102,64 @@ model UserCard {
   @@index([ownerId])
   @@index([ownerId, cardId])
   @@index([cardId])
+}
+
+enum CoinTransactionType {
+  STARTING_BALANCE
+  PACK_PURCHASE
+  CARD_SALE
+}
+
+/// Append-only coin ledger (GAME_DESIGN.md section 9). Rows are only ever inserted, never updated
+/// or deleted. amount is signed (negative = spent). balanceAfter is the balance right after the change.
+model CoinTransaction {
+  id           String              @id @default(cuid())
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  amount       Int
+  balanceAfter Int
+  type         CoinTransactionType
+  /// What caused it, e.g. "opening:<id>" or "usercard:<id>".
+  reference    String?
+  createdAt    DateTime            @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum PackType {
+  GOLD
+  SPECIAL
+  ICONS
+}
+
+enum PackOpeningStatus {
+  PENDING
+  KEPT
+  SOLD
+}
+
+/// One bought pack and the card it gave (GAME_DESIGN.md section 3). While status is PENDING the card
+/// is NOT in the player's collection: the player must choose Keep (a UserCard row is created) or
+/// Sell (85% of the value is paid) first. A player has at most one PENDING opening at a time.
+model PackOpening {
+  id             String            @id @default(cuid())
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pack           PackType
+  cardId         String
+  card           Card              @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  /// Price paid, copied at purchase time.
+  price          Int
+  status         PackOpeningStatus @default(PENDING)
+  /// Random key from the client; the same key returns the same opening instead of buying again.
+  idempotencyKey String
+  /// Set when the player kept the card.
+  userCardId     String?
+  /// Set when the player sold the card.
+  sellPayout     Int?
+  createdAt      DateTime          @default(now())
+  resolvedAt     DateTime?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, status])
 }
