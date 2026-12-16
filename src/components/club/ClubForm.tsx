@@ -8,15 +8,18 @@ import { CRESTS } from "@/lib/club";
 import { postJson } from "@/lib/post-json";
 import { ClubBadge } from "./ClubBadge";
 
-/** Crops the chosen picture to a small square in the browser, so only a few KB are sent. */
+/** Fits the whole picture (nothing cut off) into a small square in the browser, so only a few KB are sent. */
 async function toSquare(file: File): Promise<string> {
   const image = await createImageBitmap(file);
-  const side = Math.min(image.width, image.height);
+  const scale = 192 / Math.max(image.width, image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 192;
-  canvas.getContext("2d")!.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 192, 192);
+  canvas.getContext("2d")!.drawImage(image, (192 - width) / 2, (192 - height) / 2, width, height);
+  // Both formats keep the empty margins transparent.
   const webp = canvas.toDataURL("image/webp", 0.85);
-  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85);
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
 }
 
 export function ClubForm({ initialName = "", initialLogo = null, submitLabel, next }: { initialName?: string; initialLogo?: string | null; submitLabel: string; next?: string }) {

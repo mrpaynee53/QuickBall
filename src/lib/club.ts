@@ -15,7 +15,7 @@ export const CRESTS: Record<string, { name: string; bg: string; fg: string; d: s
   kale: { name: "Kale", bg: "#374151", fg: "#fbbf24", d: "M4 3h3v3h3V3h4v3h3V3h3v7l-2 2v9h-4v-5h-4v5H6v-9l-2-2z" },
 };
 
-export const MAX_LOGO_LENGTH = 100_000;
+export const MAX_LOGO_LENGTH = 200_000;
 
 export function clubKey(name: string): string {
   return name.toLocaleLowerCase("tr-TR");
