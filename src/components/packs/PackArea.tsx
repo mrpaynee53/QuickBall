@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
+import { PackReveal } from "./PackReveal";
 
 export type PackInfo = { id: string; name: string; price: number; description: string };
 export type PendingInfo = { id: string; packName: string; sellValue: number | null; card: QuickballCardData };
@@ -22,6 +23,9 @@ export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balan
   const [notice, setNotice] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
 
+  // Only a pack bought just now is animated; a waiting card is not replayed on a later visit.
+  const [fresh, setFresh] = useState<string | null>(null);
+
   async function buy(pack: PackInfo) {
     setBusy(true);
     setError(null);
@@ -34,6 +38,7 @@ export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balan
       router.refresh();
       return;
     }
+    setFresh(res.body.openingId);
     router.refresh();
   }
 
@@ -64,6 +69,8 @@ export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balan
           {error}
         </div>
       ) : null}
+
+      {pending && pending.id === fresh ? <PackReveal key={pending.id} card={pending.card} onDone={() => setFresh(null)} /> : null}
 
       {pending ? (
         <section className="panel pack-result">

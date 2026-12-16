@@ -1,0 +1,36 @@
+.reveal { --glow: #e8c766; --glow-2: #fff1b8; position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; overflow: hidden; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--glow) 30%, #070b1f), #02040d 70%); }
+.reveal-special { --glow: #9b5cff; --glow-2: #26e0ff; }
+.reveal-icons { --glow: #f1e4bd; --glow-2: #ffffff; }
+.reveal-stage { position: relative; z-index: 2; display: grid; place-items: center; width: 100%; min-height: 370px; perspective: 900px; }
+.reveal-card { width: min(250px, 70vw); filter: drop-shadow(0 0 28px var(--glow)); animation: reveal-flip 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.reveal-clue { display: grid; place-items: center; filter: drop-shadow(0 0 24px var(--glow)); animation: reveal-clue 1.2s ease-out both; }
+.reveal-clue img { width: 180px; border-radius: 10px; }
+.reveal-clue strong { font: italic 700 4.5rem var(--font-head); color: var(--glow-2); text-align: center; }
+.reveal-clue .pc-emblem { width: 150px; height: 162px; }
+.reveal-button { position: relative; z-index: 3; min-width: 160px; }
+.reveal-fx { position: absolute; inset: 0; pointer-events: none; }
+
+/* Gold: turning light rays and falling confetti */
+.reveal-gold.reveal-big::before { content: ""; position: absolute; width: 180vmax; height: 180vmax; top: 50%; left: 50%; margin: -90vmax; background: repeating-conic-gradient(from 0deg, rgba(232, 199, 102, 0.22) 0 8deg, transparent 8deg 20deg); animation: reveal-spin 14s linear infinite; }
+.reveal-gold i { position: absolute; top: -20px; left: calc(var(--i) * 2.78%); width: 8px; height: 16px; background: var(--glow); opacity: 0; animation: reveal-fall 2.6s linear calc(var(--i) * -0.29s) infinite; }
+.reveal-gold i:nth-child(3n) { background: #fff; }
+
+/* Special: lightning flashes, a shaking stage and sparks */
+.reveal-flash { position: absolute; inset: 0; background: var(--glow-2); opacity: 0; animation: reveal-flash 1.2s steps(1) infinite; }
+.reveal-done .reveal-flash { animation-iteration-count: 1; }
+.reveal-special.reveal-big .reveal-stage { animation: reveal-shake 0.4s ease-in-out 3; }
+.reveal-special i { position: absolute; top: 50%; left: 50%; width: 3px; height: 26px; background: var(--glow-2); opacity: 0; transform: rotate(calc(var(--i) * 10deg)); animation: reveal-burst 1.4s ease-out calc(var(--i) * 0.07s) infinite; }
+
+/* Icons: a single spotlight, then fireworks */
+.reveal-icons.reveal-big { background: #010207; }
+.reveal-icons.reveal-big::before { content: ""; position: absolute; inset: 0; background: conic-gradient(from 160deg at 50% -5%, transparent, rgba(241, 228, 189, 0.3) 20deg, transparent 40deg); }
+.reveal-icons i { position: absolute; top: calc(18% + mod(var(--i), 3) * 14%); left: calc(20% + mod(var(--i), 3) * 30%); width: 6px; height: 6px; border-radius: 50%; background: var(--glow); opacity: 0; transform: rotate(calc(var(--i) * 30deg)); animation: reveal-burst 1.6s ease-out calc(mod(var(--i), 3) * 0.5s) infinite; }
+.reveal-icons i:nth-child(2n) { background: #26e0ff; }
+
+@keyframes reveal-flip { from { opacity: 0; transform: rotateY(180deg) scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes reveal-clue { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes reveal-spin { to { transform: rotate(1turn); } }
+@keyframes reveal-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 1; transform: translateY(105vh) rotate(720deg); } }
+@keyframes reveal-flash { 0% { opacity: 0.7; } 6% { opacity: 0; } 12% { opacity: 0.45; } 18% { opacity: 0; } }
+@keyframes reveal-shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+@keyframes reveal-burst { 0% { opacity: 1; translate: 0 0; transform: rotate(calc(var(--i) * 30deg)) translateY(0); } 100% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-170px); } }
