@@ -351,6 +351,3 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     </div>
   );
 }
-```[cite: 5]
-
-Bunu projendeki `TeamBoard.tsx` dosyasının üzerine yazıp push'layabilirsin; önceki build hatasının kaynağını da istersen Vercel logundaki satırı atarak birlikte netleştirebiliriz.
