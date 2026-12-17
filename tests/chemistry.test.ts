@@ -1,0 +1,19 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { linkValue, teamChemistry, type ChemSlot } from "../src/lib/chemistry.ts";
+import type { QuickballCardData } from "../src/components/cards/card-types.ts";
+
+const card = (extra: Partial<QuickballCardData> = {}): QuickballCardData => ({ card_key: "k", player_name: "P", card_category: "GOLD", is_holo: false, ovr: 80, positions_raw: "ST", ...extra });
+
+test("links: colors, including the icon rule", () => {
+  assert.equal(linkValue(card(), card()), 0);
+  assert.equal(linkValue(card({ league: "L" }), card({ league: "L" })), 1);
+  assert.equal(linkValue(card({ club: "C" }), card({ club: "C" })), 2);
+  assert.equal(linkValue(card({ card_category: "ICON" }), card()), 1);
+  assert.equal(linkValue(card({ card_category: "ICON", country: "TR" }), card({ country: "TR" })), 2);
+});
+
+test("team chemistry is capped at 100", () => {
+  const slots: ChemSlot[] = Array.from({ length: 11 }, (_, i) => ({ index: i, x: i * 9, y: 50, entry: { card: card({ club: "C" }), fit: "exact" } }));
+  assert.equal(teamChemistry(slots).total, 100);
+});

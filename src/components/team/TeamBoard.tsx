@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type DOMAttributes, type PointerEvent } fr
 import type { QuickballCardData } from "@/components/cards/card-types";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { Button } from "@/components/ui/Button";
+import { teamChemistry } from "@/lib/chemistry";
 import { postJson } from "@/lib/post-json";
 import type { Position } from "@/server/modules/squad/formations";
 import { positionFit, type Fit } from "@/server/modules/squad/position-fit";
@@ -200,6 +201,9 @@ export function TeamBoard({
     if (await send({ action: "remove", slotIndex: selected })) setSelected(null);
   }
 
+  const chemistry = teamChemistry(shownPitch);
+  const power = average === null ? null : (Number(average) + chemistry.total / 10).toFixed(1);
+
   return (
     <div className="team">
       <div className="team-main">
@@ -227,6 +231,8 @@ export function TeamBoard({
             <span>İlk 11 ortalama OVR</span>
             <strong>{average === null ? "–" : average}</strong>
             <small>{filled}/11 oyuncu</small>
+            <span>Kimya: <b className="chem-score">{chemistry.total}/100</b></span>
+            <small>Takım gücü: {power ?? "–"}</small>
           </div>
         </div>
 
@@ -246,6 +252,11 @@ export function TeamBoard({
 
         <div className="pitch" role="group" aria-label="Saha">
           <div className="pitch-lines" aria-hidden="true" />
+          <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {chemistry.links.map((l) => (
+              <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} vectorEffect="non-scaling-stroke" />
+            ))}
+          </svg>
           {shownPitch.map((s) => (
             <Slot key={s.index} slot={s} pitch selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} drag={dragHandlers(s.index)} />
           ))}
@@ -261,11 +272,12 @@ export function TeamBoard({
           ))}
         </div>
 
-        <ul className="fit-legend" aria-label="Çerçeve renkleri">
-          <li className="fit-exact">Yeşil: doğru pozisyon</li>
-          <li className="fit-close">Sarı: yakın pozisyon</li>
-          <li className="fit-wrong">Kırmızı: yanlış pozisyon</li>
+        <ul className="fit-legend" aria-label="Renkler">
+          <li className="fit-exact">Yeşil çizgi: güçlü bağ</li>
+          <li className="fit-close">Sarı çizgi: zayıf bağ</li>
+          <li className="fit-wrong">Kırmızı çizgi: bağ yok</li>
         </ul>
+        <p className="field-hint">İsim sarıysa oyuncu yakın pozisyonda, kırmızıysa yanlış pozisyonda.</p>
       </div>
 
       {drag && dragged ? (

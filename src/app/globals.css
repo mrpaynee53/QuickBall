@@ -339,9 +339,6 @@ h2 { font-size: 1.3rem; font-weight: 700; }
 .slot-bench .slot-empty { background: var(--bg-2); border-color: var(--border); color: var(--text-2); }
 
 /* Frame colours: green = right position, yellow = close, red = wrong (owner decision). */
-.slot.fit-exact .slot-card { box-shadow: 0 0 0 3px var(--positive); }
-.slot.fit-close .slot-card { box-shadow: 0 0 0 3px var(--warning); }
-.slot.fit-wrong .slot-card { box-shadow: 0 0 0 3px var(--negative); }
 .fit-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: 0.8rem; color: var(--text-2); }
 .fit-legend li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 .fit-legend .fit-exact::before, .fit-tag.fit-exact { color: var(--positive); }
@@ -392,3 +389,14 @@ h2 { font-size: 1.3rem; font-weight: 700; }
 .crest-option[aria-pressed="true"] { border-color: var(--gold); }
 .crest-upload { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); color: var(--text-2); }
 .crest-upload input { max-width: 100%; }
+
+/* Chemistry */
+.chem-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.chem-lines line { stroke-width: 4px; stroke-linecap: round; }
+.chem-0 { stroke: var(--negative); }
+.chem-1 { stroke: var(--warning); }
+.chem-2 { stroke: var(--positive); }
+.chem-none { stroke: rgba(255, 255, 255, 0.25); }
+.chem-score { font-size: 1.25rem; color: var(--gold); }
+.slot.fit-close .slot-label { color: var(--warning); }
+.slot.fit-wrong .slot-label { color: var(--negative); }
