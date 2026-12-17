@@ -400,3 +400,5 @@ h2 { font-size: 1.3rem; font-weight: 700; }
 .chem-score { font-size: 1.25rem; color: var(--gold); }
 .slot.fit-close .slot-label { color: var(--warning); }
 .slot.fit-wrong .slot-label { color: var(--negative); }
+/* Tall enough to hide the small card name behind it. */
+.slot-label { bottom: 2%; padding: 5px 1px 6px; }

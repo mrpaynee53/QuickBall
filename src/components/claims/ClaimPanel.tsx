@@ -14,6 +14,7 @@ import { formatCountdown, type ClaimKind } from "@/server/modules/claims/claim-r
 export type ClaimInfo = { kind: ClaimKind; title: string; text: string; remainingMs: number };
 
 type Received = {
+  kind: ClaimKind;
   userCardId: string;
   cardId: string;
   sellValue: number | null;
@@ -60,18 +61,33 @@ function ClaimBox({ info, busy, onClaim }: { info: ClaimInfo; busy: string | nul
   );
 }
 
-export function ClaimPanel({ claims }: { claims: ClaimInfo[] }) {
+export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [received, setReceived] = useState<Received[]>([]);
+  const [restored, setRestored] = useState(false);
+  const storageKey = `qb_claims_${userId}`;
+
+  // The claimed cards stay on screen across page changes and reloads.
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+      if (Array.isArray(saved)) setReceived(saved as Received[]);
+    } catch {}
+    setRestored(true);
+  }, [storageKey]);
+  useEffect(() => {
+    if (!restored) return;
+    try { localStorage.setItem(storageKey, JSON.stringify(received)); } catch {}
+  }, [restored, received, storageKey]);
   async function claim(kind: ClaimKind) {
     unlockSound();
     setBusy(kind);
     setError(null);
     setNotice(null);
-    const res = await postJson<{ cards: Omit<Received, "decision">[] }>("/api/claims/claim", { kind });
+    const res = await postJson<{ cards: Omit<Received, "decision" | "kind">[] }>("/api/claims/claim", { kind });
     setBusy(null);
     if (!res.ok) {
       setError(res.error);
@@ -79,7 +95,9 @@ export function ClaimPanel({ claims }: { claims: ClaimInfo[] }) {
       return;
     }
     playSound("reveal");
-    setReceived(res.body.cards.map((c) => ({ ...c, decision: "open" as const })));
+    const fresh: Received[] = res.body.cards.map((c) => ({ ...c, kind, decision: "open" }));
+    // The other claim's cards stay. Claiming the same one again starts a new list.
+    setReceived((list) => (list.some((c) => c.kind === kind) ? fresh : [...list, ...fresh]));
     router.refresh();
   }
 

@@ -17,3 +17,9 @@ test("team chemistry is capped at 100", () => {
   const slots: ChemSlot[] = Array.from({ length: 11 }, (_, i) => ({ index: i, x: i * 9, y: 50, entry: { card: card({ club: "C" }), fit: "exact" } }));
   assert.equal(teamChemistry(slots).total, 100);
 });
+
+test("yellow is a little behind green", () => {
+  const team = (extra: Partial<QuickballCardData>): ChemSlot[] => Array.from({ length: 11 }, (_, i) => ({ index: i, x: i * 9, y: 50, entry: { card: card(extra), fit: "exact" } }));
+  assert.equal(teamChemistry(team({ league: "L" })).total, 95);
+  assert.equal(teamChemistry(team({ club: "C" })).total, 100);
+});

@@ -39,7 +39,7 @@ export default async function DashboardPage() {
           Paketlere git
         </Link>
       </section>
-      {claims.length > 0 ? <ClaimPanel claims={claims} /> : null}
+      {claims.length > 0 ? <ClaimPanel claims={claims} userId={user!.id} /> : null}
       {tasks ? <DailyTasks data={tasks} /> : null}
       <div className="grid">
         {tiles.map((t) => (

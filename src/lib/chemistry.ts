@@ -8,7 +8,10 @@ export type ChemLink = { a: ChemSlot; b: ChemSlot; value: 0 | 1 | 2 | null };
 export function linkValue(a: QuickballCardData, b: QuickballCardData): 0 | 1 | 2 {
   const same = (x?: string | null, y?: string | null) => Boolean(x) && x === y;
   const nation = same(a.country, b.country);
-  if (a.card_category === "ICON" || b.card_category === "ICON") return nation ? 2 : 1;
+  const icons = Number(a.card_category === "ICON") + Number(b.card_category === "ICON");
+  // Icons count as one team with each other; with anyone else they link at least yellow.
+  if (icons === 2) return 2;
+  if (icons === 1) return nation ? 2 : 1;
   const league = same(a.league, b.league);
   if (same(a.club, b.club) || (nation && league)) return 2;
   return nation || league ? 1 : 0;
@@ -28,6 +31,11 @@ function neighbours(slots: readonly ChemSlot[]): [ChemSlot, ChemSlot][] {
   return out;
 }
 
+/** Up to 6 points from the average link: all yellow is only a little behind all green. */
+function linkPoints(average: number): number {
+  return average <= 1 ? average * 4.6 : 4.6 + (average - 1) * 1.4;
+}
+
 export function teamChemistry(starters: readonly ChemSlot[]): { total: number; links: ChemLink[] } {
   const links: ChemLink[] = neighbours(starters).map(([a, b]) => ({ a, b, value: a.entry && b.entry ? linkValue(a.entry.card, b.entry.card) : null }));
   let sum = 0;
@@ -36,7 +44,7 @@ export function teamChemistry(starters: readonly ChemSlot[]): { total: number; l
     const own = links.filter((l) => l.a === s || l.b === s);
     const average = own.length ? own.reduce((n, l) => n + (l.value ?? 0), 0) / own.length : 0;
     const position = s.entry.fit === "exact" ? 4 : s.entry.fit === "close" ? 2 : 0;
-    sum += position + Math.min(6, Math.round(average * 4));
+    sum += position + linkPoints(average);
   }
-  return { total: Math.min(100, sum), links };
+  return { total: Math.min(100, Math.round(sum)), links };
 }
