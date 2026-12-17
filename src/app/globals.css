@@ -402,3 +402,33 @@ h2 { font-size: 1.3rem; font-weight: 700; }
 .slot.fit-wrong .slot-label { color: var(--negative); }
 /* Tall enough to hide the small card name behind it. */
 .slot-label { bottom: 2%; padding: 5px 1px 6px; }
+
+/* Card menu on the team screen */
+.slot-menu-backdrop { position: fixed; inset: 0; z-index: 50; }
+.slot-menu { position: fixed; z-index: 51; display: flex; flex-direction: column; gap: 6px; width: 160px; padding: 8px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-m); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6); }
+.slot-menu .btn-secondary { background: var(--bg-2); }
+
+/* Squad screen: night stadium look */
+.squad-hud { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-4); border: 1px solid rgba(214, 177, 94, 0.35); border-radius: var(--radius-l); background: linear-gradient(120deg, #171b2e, #0d1020 60%, #241d0d); }
+.hud-name { flex: 1; min-width: 140px; }
+.hud-name h1 { text-transform: uppercase; font-style: italic; }
+.hud-stars { color: var(--gold); letter-spacing: 3px; }
+.hud-stars em { font-style: normal; opacity: 0.2; }
+.hud-stats { display: flex; gap: var(--space-5); margin: 0; }
+.hud-stats dt { font-size: 0.7rem; text-transform: uppercase; color: var(--text-2); }
+.hud-stats dd { margin: 0; font-size: 1.7rem; font-weight: 800; font-style: italic; font-variant-numeric: tabular-nums; }
+.hud-chem { flex: 1 1 100%; display: flex; align-items: center; gap: var(--space-3); white-space: nowrap; }
+.hud-chem b { color: var(--positive); font-size: 1.15rem; }
+.hud-chem progress { flex: 1; height: 8px; accent-color: var(--positive); }
+.pitch { border: 0; border-radius: var(--radius-l); aspect-ratio: 68 / 108; background: radial-gradient(ellipse 45% 18% at 0% 0%, rgba(190, 210, 255, 0.28), transparent 100%), radial-gradient(ellipse 45% 18% at 100% 0%, rgba(190, 210, 255, 0.28), transparent 100%), radial-gradient(ellipse at 50% 55%, transparent 35%, rgba(3, 6, 16, 0.85) 100%), repeating-linear-gradient(180deg, #113524 0 10%, #153d2a 10% 20%); }
+.pitch-formation { position: absolute; left: 4%; bottom: 2%; font-size: clamp(1.4rem, 6vw, 2.4rem); font-weight: 900; font-style: italic; color: rgba(255, 255, 255, 0.3); pointer-events: none; }
+.chem-lines line { stroke-width: 3px; opacity: 0.85; filter: drop-shadow(0 0 4px currentColor); }
+.slot-pitch .slot-card { filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.6)); }
+.slot-foot { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px; background: rgba(5, 8, 18, 0.9); pointer-events: none; }
+.slot-foot b { font-size: 0.62rem; margin-right: 2px; color: #fff; }
+.slot-foot i { width: 6px; height: 6px; transform: rotate(45deg); background: rgba(255, 255, 255, 0.22); }
+.slot-foot i.on { background: var(--positive); box-shadow: 0 0 5px var(--positive); }
+.spotlight { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); text-align: center; }
+.spotlight-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gold); }
+.spotlight-card { width: 170px; }
+.spotlight small { color: var(--text-2); }

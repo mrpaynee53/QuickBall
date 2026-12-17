@@ -2,10 +2,11 @@
 
 import { playSound, unlockSound } from "@/lib/sound";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type DOMAttributes, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type DOMAttributes, type MouseEvent, type PointerEvent } from "react";
 import type { QuickballCardData } from "@/components/cards/card-types";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { Button } from "@/components/ui/Button";
+import { ClubBadge } from "@/components/club/ClubBadge";
 import { teamChemistry } from "@/lib/chemistry";
 import { postJson } from "@/lib/post-json";
 import type { Position } from "@/server/modules/squad/formations";
@@ -40,7 +41,7 @@ function withEntry(slot: SlotView, entry: SlotView["entry"]): SlotView {
   return { ...slot, entry: { ...entry, fit } };
 }
 
-function Slot({ slot, selected, swapping, onClick, pitch, drag }: { drag: DragHandlers; slot: SlotView; selected: boolean; swapping: boolean; onClick: () => void; pitch: boolean }) {
+function Slot({ chem, slot, selected, swapping, onClick, pitch, drag }: { chem?: number; drag: DragHandlers; slot: SlotView; selected: boolean; swapping: boolean; onClick: (ev: MouseEvent<HTMLButtonElement>) => void; pitch: boolean }) {
   const e = slot.entry;
   const style = pitch ? { left: `${slot.x}%`, top: `${slot.y}%` } : undefined;
   const cls = ["slot", pitch ? "slot-pitch" : "slot-bench", selected ? "is-selected" : "", swapping ? "is-swap-from" : "", e?.fit ? `fit-${e.fit}` : ""]
@@ -68,6 +69,14 @@ function Slot({ slot, selected, swapping, onClick, pitch, drag }: { drag: DragHa
           <small>{slot.label}</small>
         </span>
       )}
+      {pitch ? (
+        <span className="slot-foot" aria-hidden="true">
+          <b>{slot.position}</b>
+          {[2, 5, 8].map((min) => (
+            <i key={min} className={(chem ?? 0) >= min ? "on" : ""} />
+          ))}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -80,6 +89,8 @@ export function TeamBoard({
   bench,
   average,
   filled,
+  clubName,
+  clubLogo,
 }: {
   formation: string;
   formations: string[];
@@ -87,6 +98,8 @@ export function TeamBoard({
   bench: SlotView[];
   average: number | null;
   filled: number;
+  clubName: string;
+  clubLogo: string | null;
 }) {
   const router = useRouter();
   const panelRef = useRef<HTMLElement>(null);
@@ -172,7 +185,32 @@ export function TeamBoard({
 
   const dragged = drag ? all.find((s) => s.index === drag.from)?.entry : null;
 
-  function onSlot(index: number) {
+  // Small menu that opens right next to the tapped card.
+  const [menu, setMenu] = useState<{ index: number; x: number; y: number } | null>(null);
+  const tapped = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("scroll", close, { passive: true });
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", close);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  function openPicker(index: number) {
+    setMenu(null);
+    setSelected(index);
+    setError(null);
+    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  }
+
+  function onSlot(index: number, element: HTMLElement) {
     if (skipClick.current) {
       skipClick.current = false;
       return;
@@ -183,9 +221,16 @@ export function TeamBoard({
       if (from !== index) void send({ action: "swap", a: from, b: index }).then(() => setSelected(null));
       return;
     }
-    setSelected(index);
-    setError(null);
-    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    tapped.current = element;
+    if (!entryAt(index)) return openPicker(index);
+    const box = element.getBoundingClientRect();
+    const half = 80;
+    const height = 150;
+    const x = Math.min(Math.max(box.left + box.width / 2, half + 8), window.innerWidth - half - 8);
+    // Below the card, or above it when the bottom of the screen is too close.
+    const y = box.bottom + height + 80 < window.innerHeight ? box.bottom + 4 : Math.max(8, box.top - height - 4);
+    setSelected(null);
+    setMenu({ index, x, y });
   }
 
   async function place(userCardId: string, card: QuickballCardData) {
@@ -193,6 +238,8 @@ export function TeamBoard({
     const slotIndex = selected;
     setEdits((old) => ({ ...old, [slotIndex]: { userCardId, card, fit: null } }));
     setSelected(null);
+    // On phones the list is below the pitch; go back to the slot that was just filled.
+    if (window.innerWidth < 960) tapped.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     await send({ action: "place", slotIndex, userCardId });
   }
 
@@ -204,9 +251,31 @@ export function TeamBoard({
   const chemistry = teamChemistry(shownPitch);
   const power = average === null ? null : (Number(average) + chemistry.total / 10).toFixed(1);
 
+  const stars = average === null ? 0 : Math.max(1, Math.min(5, Math.floor((Number(average) - 60) / 6)));
+  // Right panel shows the tapped player, otherwise the best one in the starting 11.
+  const best = shownPitch.reduce<SlotView["entry"]>((top, s) => (s.entry && (!top || s.entry.card.ovr > top.card.ovr) ? s.entry : top), null);
+  const spotlight = current?.entry ?? best;
+
   return (
     <div className="team">
       <div className="team-main">
+        <header className="squad-hud">
+          <ClubBadge logo={clubLogo} size={64} />
+          <div className="hud-name">
+            <h1>{clubName}</h1>
+            <span className="hud-stars" aria-label={`${stars} yıldız`}>{"★".repeat(stars)}<em>{"★".repeat(5 - stars)}</em></span>
+          </div>
+          <dl className="hud-stats">
+            <div><dt>Rating</dt><dd>{average === null ? "–" : average}</dd></div>
+            <div><dt>Güç</dt><dd>{power ?? "–"}</dd></div>
+            <div><dt>Kadro</dt><dd>{filled}/11</dd></div>
+          </dl>
+          <div className="hud-chem">
+            <span>Kimya <b>{chemistry.total}/100</b></span>
+            <progress max={100} value={chemistry.total} />
+          </div>
+        </header>
+
         <div className="team-bar">
           <div className="field">
             <label htmlFor="formation">Formasyon</label>
@@ -227,13 +296,6 @@ export function TeamBoard({
               ))}
             </select>
           </div>
-          <div className="team-stat">
-            <span>İlk 11 ortalama OVR</span>
-            <strong>{average === null ? "–" : average}</strong>
-            <small>{filled}/11 oyuncu</small>
-            <span>Kimya: <b className="chem-score">{chemistry.total}/100</b></span>
-            <small>Takım gücü: {power ?? "–"}</small>
-          </div>
         </div>
 
         {error ? (
@@ -251,6 +313,7 @@ export function TeamBoard({
         ) : null}
 
         <div className="pitch" role="group" aria-label="Saha">
+          <span className="pitch-formation" aria-hidden="true">{formation}</span>
           <div className="pitch-lines" aria-hidden="true" />
           <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             {chemistry.links.map((l) => (
@@ -258,7 +321,7 @@ export function TeamBoard({
             ))}
           </svg>
           {shownPitch.map((s) => (
-            <Slot key={s.index} slot={s} pitch selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} drag={dragHandlers(s.index)} />
+            <Slot key={s.index} slot={s} chem={chemistry.players[s.index]} pitch selected={selected === s.index} swapping={swapFrom === s.index} onClick={(ev) => onSlot(s.index, ev.currentTarget)} drag={dragHandlers(s.index)} />
           ))}
         </div>
 
@@ -268,7 +331,7 @@ export function TeamBoard({
 
         <div className="bench" role="group" aria-label="Yedekler">
           {shownBench.map((s) => (
-            <Slot key={s.index} slot={s} pitch={false} selected={selected === s.index} swapping={swapFrom === s.index} onClick={() => onSlot(s.index)} drag={dragHandlers(s.index)} />
+            <Slot key={s.index} slot={s} pitch={false} selected={selected === s.index} swapping={swapFrom === s.index} onClick={(ev) => onSlot(s.index, ev.currentTarget)} drag={dragHandlers(s.index)} />
           ))}
         </div>
 
@@ -286,7 +349,51 @@ export function TeamBoard({
         </span>
       ) : null}
 
+      {menu ? (
+        <>
+          <div className="slot-menu-backdrop" onClick={() => setMenu(null)} />
+          <div className="slot-menu" style={{ left: menu.x, top: menu.y }} role="group" aria-label={entryAt(menu.index)?.card.player_name}>
+            <Button variant="primary" className="btn-small" disabled={busy} onClick={() => openPicker(menu.index)}>
+              Değiştir
+            </Button>
+            <Button
+              variant="secondary"
+              className="btn-small"
+              disabled={busy}
+              onClick={() => {
+                setSwapFrom(menu.index);
+                setMenu(null);
+              }}
+            >
+              Yer değiştir
+            </Button>
+            <Button
+              variant="secondary"
+              className="btn-small"
+              disabled={busy}
+              onClick={() => {
+                const slotIndex = menu.index;
+                setMenu(null);
+                void send({ action: "remove", slotIndex });
+              }}
+            >
+              Çıkar
+            </Button>
+          </div>
+        </>
+      ) : null}
+
       <section className="panel team-panel" ref={panelRef} aria-label="Yuva">
+        {spotlight ? (
+          <div className="spotlight">
+            <span className="spotlight-title">{current?.entry ? "Seçili oyuncu" : "Yıldız oyuncu"}</span>
+            <div className="spotlight-card">
+              <CardThumb card={spotlight.card} />
+            </div>
+            <strong>{spotlight.card.player_name}</strong>
+            <small>{[spotlight.card.country, spotlight.card.club, spotlight.card.league].filter(Boolean).join(" · ")}</small>
+          </div>
+        ) : null}
         {current ? (
           <>
             <div className="panel-head">

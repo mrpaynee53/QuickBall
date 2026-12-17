@@ -36,7 +36,8 @@ function linkPoints(average: number): number {
   return average <= 1 ? average * 4.6 : 4.6 + (average - 1) * 1.4;
 }
 
-export function teamChemistry(starters: readonly ChemSlot[]): { total: number; links: ChemLink[] } {
+export function teamChemistry(starters: readonly ChemSlot[]): { total: number; links: ChemLink[]; players: Record<number, number> } {
+  const players: Record<number, number> = {};
   const links: ChemLink[] = neighbours(starters).map(([a, b]) => ({ a, b, value: a.entry && b.entry ? linkValue(a.entry.card, b.entry.card) : null }));
   let sum = 0;
   for (const s of starters) {
@@ -44,7 +45,8 @@ export function teamChemistry(starters: readonly ChemSlot[]): { total: number; l
     const own = links.filter((l) => l.a === s || l.b === s);
     const average = own.length ? own.reduce((n, l) => n + (l.value ?? 0), 0) / own.length : 0;
     const position = s.entry.fit === "exact" ? 4 : s.entry.fit === "close" ? 2 : 0;
+    players[s.index] = Math.round(position + linkPoints(average));
     sum += position + linkPoints(average);
   }
-  return { total: Math.min(100, Math.round(sum)), links };
+  return { total: Math.min(100, Math.round(sum)), links, players };
 }

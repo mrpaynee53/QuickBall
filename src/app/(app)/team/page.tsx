@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { toCardViewData } from "@/components/cards/card-adapter";
-import { ClubBadge } from "@/components/club/ClubBadge";
 import { TeamBoard, type SlotView } from "@/components/team/TeamBoard";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { BENCH_COUNT, FORMATIONS, STARTER_COUNT, formationLayout, getFormation, DEFAULT_FORMATION } from "@/server/modules/squad/formations";
@@ -54,14 +53,9 @@ export default async function TeamPage() {
   const starterOvrs = pitch.flatMap((p) => (p.entry ? [p.entry.card.ovr] : []));
   return (
     <>
-      <div className="club-head">
-        <ClubBadge logo={user.clubLogo} size={64} />
-        <div className="page-head">
-          <h1>{user.clubName}</h1>
-          <p>İlk 11'ini ve 5 yedeğini kur. Bir yuvaya dokun, kartını seç.</p>
-        </div>
-      </div>
       <TeamBoard
+        clubName={user.clubName ?? "Takım"}
+        clubLogo={user.clubLogo}
         formation={formation.id}
         formations={FORMATIONS.map((f) => f.id)}
         pitch={pitch}
