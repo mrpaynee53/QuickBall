@@ -1,16 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { QuickballCardData } from "@/components/cards/card-types";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
 import { teamChemistry } from "@/lib/chemistry";
+import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
 import { playSound, unlockSound } from "@/lib/sound";
+import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
 import type { Position } from "@/server/modules/squad/formations";
 import { positionFit, type Fit } from "@/server/modules/squad/position-fit";
+import "./team-board.css";
 
 export type SlotView = {
   index: number;
@@ -23,8 +26,16 @@ export type SlotView = {
 };
 
 type Item = { userCardId: string; card: QuickballCardData };
-/** What is being dragged: a squad slot, or a card from the collection. */
-type Source = { slot: number; card: QuickballCardData } | { userCardId: string; card: QuickballCardData };
+type CardsPage = { items: Item[]; pageCount: number };
+/** A squad slot (filled or empty), or a card from the collection. */
+type Source = { slot: number; card: QuickballCardData | null } | { userCardId: string; card: QuickballCardData };
+type Menu = { source: Source & { card: QuickballCardData }; x: number; y: number; confirmSell: boolean };
+
+async function fetchCards(q: string, page: number, signal?: AbortSignal): Promise<CardsPage> {
+  const res = await fetch(`/api/team/cards?${new URLSearchParams({ q, position: "", page: String(page) })}`, { signal });
+  if (!res.ok) throw new Error("Kartlar yüklenemedi.");
+  return (await res.json()) as CardsPage;
+}
 
 export function TeamBoard({ formation, formations, pitch, bench, average, filled, clubName, clubLogo }: {
   formation: string; formations: string[]; pitch: SlotView[]; bench: SlotView[];
@@ -50,7 +61,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const chemistry = teamChemistry(starters);
   const power = average === null ? null : (Number(average) + chemistry.total / 10).toFixed(1);
 
-  // Collection cards for the tray, loaded page by page.
+  // Collection cards shown after the bench, loaded page by page.
   const [items, setItems] = useState<Item[]>([]);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -59,19 +70,30 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/team/cards?${new URLSearchParams({ q, position: "", page: String(page) })}`, { signal: controller.signal });
-        if (!res.ok) return setError("Kartlar yüklenemedi.");
-        const body = (await res.json()) as { items: Item[]; pageCount: number };
+        const body = await fetchCards(q, page, controller.signal);
         setItems((list) => (page === 1 ? body.items : [...list, ...body.items]));
         setPageCount(body.pageCount);
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setError("Sunucuya ulaşılamadı.");
+        if ((e as Error).name !== "AbortError") setError("Kartlar yüklenemedi.");
       }
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [q, page]);
   const inSquad = new Set(all.map((s) => s.entry?.userCardId));
-  const rest = items.filter((it) => !inSquad.has(it.userCardId));
+  const rest = [...new Map(items.map((it) => [it.userCardId, it])).values()].filter((it) => !inSquad.has(it.userCardId));
+
+  // Arrow buttons move the row by exactly one card.
+  const row = useRef<HTMLDivElement>(null);
+  const loadMore = () => {
+    const el = row.current;
+    if (el && page < pageCount && items.length >= page * 12 && el.scrollLeft + el.clientWidth > el.scrollWidth - 360) setPage(page + 1);
+  };
+  const step = (direction: 1 | -1) => {
+    const el = row.current;
+    const card = el?.querySelector<HTMLElement>(".qb-card");
+    if (el && card) el.scrollBy({ left: direction * (card.offsetWidth + 8), behavior: "smooth" });
+    loadMore();
+  };
 
   async function send(payload: Record<string, unknown>) {
     unlockSound();
@@ -83,49 +105,132 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     router.refresh();
   }
 
-  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const [drag, setDrag] = useState<{ x: number; y: number; card: QuickballCardData } | null>(null);
-  const stop = () => { start.current = null; setDrag(null); };
-
-  function drop(source: Source, element: Element | null) {
-    const slotEl = element?.closest<HTMLElement>("[data-slot]");
-    if (slotEl) {
-      const to = Number(slotEl.dataset.slot);
-      if ("slot" in source) {
-        if (to === source.slot) return;
-        setEdits((o) => ({ ...o, [source.slot]: entryAt(to), [to]: entryAt(source.slot) }));
-        void send({ action: "swap", a: source.slot, b: to });
-      } else {
-        setEdits((o) => ({ ...o, [to]: { userCardId: source.userCardId, card: source.card, fit: null } }));
-        void send({ action: "place", slotIndex: to, userCardId: source.userCardId });
-      }
-    } else if ("slot" in source && element?.closest("[data-tray]")) {
-      setEdits((o) => ({ ...o, [source.slot]: null }));
-      void send({ action: "remove", slotIndex: source.slot });
+  /** Puts `from` into the slot `to` (swapping with whatever is there). */
+  function move(from: Source, to: number) {
+    if ("slot" in from) {
+      if (to === from.slot) return;
+      setEdits((o) => ({ ...o, [from.slot]: entryAt(to), [to]: entryAt(from.slot) }));
+      void send({ action: "swap", a: from.slot, b: to });
+    } else {
+      setEdits((o) => ({ ...o, [to]: { userCardId: from.userCardId, card: from.card, fit: null } }));
+      void send({ action: "place", slotIndex: to, userCardId: from.userCardId });
     }
   }
 
-  const dragProps = (source: Source) => ({
+  function remove(slot: number) {
+    setEdits((o) => ({ ...o, [slot]: null }));
+    void send({ action: "remove", slotIndex: slot });
+  }
+
+  async function sell(cardId: string) {
+    setMenu(null);
+    setBusy(true);
+    setError(null);
+    const res = await postJson<{ payout: number }>("/api/collection/sell", { cardId });
+    if (res.ok) {
+      playSound("coin");
+      try {
+        const pages = await Promise.all(Array.from({ length: page }, (_, i) => fetchCards(q, i + 1)));
+        setItems(pages.flatMap((p) => p.items));
+        setPageCount(pages[pages.length - 1].pageCount);
+      } catch {
+        setError("Kartlar yüklenemedi.");
+      }
+    } else {
+      setError(res.error);
+      playSound("error");
+    }
+    setBusy(false);
+    router.refresh();
+  }
+
+  // Click on a card opens its menu; "pick" means we are waiting for the second card.
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const [pick, setPick] = useState<Source | null>(null);
+  const showBench = () => row.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  function startPick(source: Source) {
+    setMenu(null);
+    setPick(source);
+    if ("slot" in source) {
+      row.current?.scrollTo({ left: 0, behavior: "smooth" });
+      showBench();
+    }
+  }
+
+  function tap(target: Source, element: HTMLElement) {
+    if (busy) return;
+    unlockSound();
+    if (pick) {
+      if ("slot" in target) move(pick, target.slot);
+      else if ("slot" in pick) move(target, pick.slot);
+      else return setPick(target);
+      return setPick(null);
+    }
+    if (!target.card) return startPick(target);
+    const r = element.getBoundingClientRect();
+    setMenu({
+      source: target as Menu["source"],
+      x: Math.min(Math.max(r.left + r.width / 2, 88), window.innerWidth - 88),
+      y: Math.max(8, Math.min(r.top + 8, window.innerHeight - 190)),
+      confirmSell: false,
+    });
+  }
+
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") { setMenu(null); setPick(null); } };
+    const onScroll = () => setMenu(null);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("scroll", onScroll); };
+  }, []);
+
+  // Dragging still works; a press without movement is a normal click.
+  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const [drag, setDrag] = useState<{ x: number; y: number; card: QuickballCardData } | null>(null);
+  const stop = () => { start.current = null; setDrag(null); };
+
+  const cardProps = (source: Source) => ({
+    role: "button",
+    tabIndex: 0,
+    onClick: (ev: MouseEvent<HTMLElement>) => {
+      if (dragged.current) { dragged.current = false; return; }
+      tap(source, ev.currentTarget);
+    },
+    onKeyDown: (ev: KeyboardEvent<HTMLElement>) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tap(source, ev.currentTarget); }
+    },
     onPointerDown: (ev: PointerEvent<HTMLElement>) => {
-      if (busy || ev.button !== 0) return;
-      unlockSound();
+      dragged.current = false;
+      if (busy || ev.button !== 0 || !source.card) return;
       start.current = { x: ev.clientX, y: ev.clientY, moved: false };
       ev.currentTarget.setPointerCapture(ev.pointerId);
     },
     onPointerMove: (ev: PointerEvent<HTMLElement>) => {
       const s = start.current;
-      if (!s || (!s.moved && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) < 8)) return;
-      if (!s.moved) playSound("pick");
+      if (!s || !source.card || (!s.moved && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) < 8)) return;
+      if (!s.moved) { playSound("pick"); setMenu(null); setPick(null); }
       s.moved = true;
       setDrag({ x: ev.clientX, y: ev.clientY, card: source.card });
     },
     onPointerUp: (ev: PointerEvent<HTMLElement>) => {
       const moved = start.current?.moved;
       stop();
-      if (moved) drop(source, document.elementFromPoint(ev.clientX, ev.clientY));
+      if (!moved) return;
+      dragged.current = true;
+      const element = document.elementFromPoint(ev.clientX, ev.clientY);
+      const slotEl = element?.closest<HTMLElement>("[data-slot]");
+      if (slotEl) move(source, Number(slotEl.dataset.slot));
+      else if ("slot" in source && element?.closest("[data-tray]")) remove(source.slot);
     },
     onPointerCancel: stop,
   });
+
+  const picked = (source: Source) =>
+    pick && ("slot" in pick ? "slot" in source && source.slot === pick.slot : "userCardId" in source && source.userCardId === pick.userCardId)
+      ? " is-swap-from"
+      : "";
 
   const cardIn = (s: SlotView) =>
     s.entry ? (
@@ -136,6 +241,8 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     ) : (
       <span className="slot-empty"><b>+</b><small>{s.label}</small></span>
     );
+
+  const menuValue = menu ? sellValueOrNull(menu.source.card.ovr) : null;
 
   return (
     <div className="squad">
@@ -165,38 +272,80 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
         <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
         </svg>
-        {starters.map((s) => (
-          <div key={s.index} data-slot={s.index} className={`slot slot-pitch${s.entry?.fit ? ` fit-${s.entry.fit}` : ""}`} style={{ left: `${s.x}%`, top: `${s.y}%` }} {...(s.entry ? dragProps({ slot: s.index, card: s.entry.card }) : {})}>
-            {cardIn(s)}
-            <span className="slot-foot" aria-hidden="true">
-              <b>{s.position}</b>
-              {[2, 5, 8].map((min) => <i key={min} className={(chemistry.players[s.index] ?? 0) >= min ? "on" : ""} />)}
-            </span>
-          </div>
-        ))}
+        {starters.map((s) => {
+          const source: Source = { slot: s.index, card: s.entry?.card ?? null };
+          return (
+            <div key={s.index} data-slot={s.index} className={`slot slot-pitch${s.entry?.fit ? ` fit-${s.entry.fit}` : ""}${picked(source)}`} style={{ left: `${s.x}%`, top: `${s.y}%` }} {...cardProps(source)}>
+              {cardIn(s)}
+              <span className="slot-foot" aria-hidden="true">
+                <b>{s.position}</b>
+                {[2, 5, 8].map((min) => <i key={min} className={(chemistry.players[s.index] ?? 0) >= min ? "on" : ""} />)}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
-      <section className="tray" data-tray aria-label="Yedekler ve koleksiyon">
-        <div className="tray-bar">
-          <strong>Yedekler + Koleksiyon</strong>
-          <input type="search" placeholder="Oyuncu ara" aria-label="Oyuncu ara" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
-          <span>Sahaya sürükle · çıkarmak için buraya bırak</span>
+      <section className="qb-bench" data-tray aria-label="Yedekler ve koleksiyon">
+        <div className="qb-bench-bar">
+          <strong>Yedekler ve koleksiyon</strong>
+          <input type="search" placeholder="Oyuncu ara" aria-label="Oyuncu ara" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); row.current?.scrollTo({ left: 0 }); }} />
+          {pick ? (
+            <>
+              <span role="status">Yer değiştirilecek kartı seç</span>
+              <Button variant="secondary" className="btn-small" onClick={() => setPick(null)}>Vazgeç</Button>
+            </>
+          ) : null}
         </div>
-        <div className="tray-cards">
-          {subs.map((s, i) => (
-            <div key={s.index} data-slot={s.index} className={`tray-card is-bench${i === subs.length - 1 ? " is-last" : ""}`} {...(s.entry ? dragProps({ slot: s.index, card: s.entry.card }) : {})}>
-              {cardIn(s)}
-              <em>Yedek {i + 1}</em>
-            </div>
-          ))}
-          {rest.map((it) => (
-            <div key={it.userCardId} className="tray-card" {...dragProps({ userCardId: it.userCardId, card: it.card })}>
-              <CardThumb card={it.card} />
-            </div>
-          ))}
-          {page < pageCount ? <button type="button" className="tray-more" onClick={() => setPage(page + 1)}>Daha fazla</button> : null}
+        <div className="qb-bench-row">
+          <button type="button" className="qb-arrow" aria-label="Sola git" onClick={() => step(-1)}>‹</button>
+          <div className="qb-strip" ref={row} onScroll={loadMore}>
+            {subs.map((s, i) => {
+              const source: Source = { slot: s.index, card: s.entry?.card ?? null };
+              return (
+                <div key={s.index} data-slot={s.index} className={`qb-card${i === subs.length - 1 ? " is-last" : ""}${picked(source)}`} {...cardProps(source)}>
+                  {cardIn(s)}
+                  <em>Yedek {i + 1}</em>
+                </div>
+              );
+            })}
+            {rest.map((it) => {
+              const source: Source = { userCardId: it.userCardId, card: it.card };
+              return (
+                <div key={it.userCardId} className={`qb-card${picked(source)}`} aria-label={it.card.player_name} {...cardProps(source)}>
+                  <CardThumb card={it.card} />
+                </div>
+              );
+            })}
+          </div>
+          <button type="button" className="qb-arrow" aria-label="Sağa git" onClick={() => step(1)}>›</button>
         </div>
       </section>
+
+      {menu ? (
+        <>
+          <div className="slot-menu-backdrop" onClick={() => setMenu(null)} />
+          <div className="slot-menu" style={{ left: menu.x, top: menu.y }}>
+            {menu.confirmSell ? (
+              <>
+                <small>1 adet satılsın mı? Fazla kopyan varsa önce o satılır.</small>
+                <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void sell(menu.source.card.card_key)}>Evet, sat</Button>
+                <Button variant="secondary" className="btn-small" onClick={() => setMenu(null)}>Vazgeç</Button>
+              </>
+            ) : (
+              <>
+                <Button variant="primary" className="btn-small" disabled={menuValue === null} onClick={() => setMenu({ ...menu, confirmSell: true })}>
+                  {menuValue === null ? "Satılamaz" : `Sat +${formatCoins(menuValue)}`}
+                </Button>
+                {"slot" in menu.source ? (
+                  <Button variant="secondary" className="btn-small" onClick={() => { if ("slot" in menu.source) remove(menu.source.slot); setMenu(null); }}>Çıkar</Button>
+                ) : null}
+                <Button variant="secondary" className="btn-small" onClick={() => startPick(menu.source)}>Yer değiştir</Button>
+              </>
+            )}
+          </div>
+        </>
+      ) : null}
 
       {drag ? <span className="drag-ghost" style={{ left: drag.x, top: drag.y, width: 90 }}><CardThumb card={drag.card} /></span> : null}
     </div>
