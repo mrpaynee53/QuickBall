@@ -88,7 +88,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     const el = row.current;
     if (el && page < pageCount && items.length >= page * 12 && el.scrollLeft + el.clientWidth > el.scrollWidth - 360) setPage(page + 1);
   };
-  const step = (direction: 1 | -1) => {
+  const step = (direction: 4 | -4) => {
     const el = row.current;
     const card = el?.querySelector<HTMLElement>(".qb-card");
     if (el && card) el.scrollBy({ left: direction * (card.offsetWidth + 8), behavior: "smooth" });
