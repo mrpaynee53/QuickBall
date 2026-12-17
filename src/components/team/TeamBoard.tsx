@@ -82,16 +82,16 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const inSquad = new Set(all.map((s) => s.entry?.userCardId));
   const rest = [...new Map(items.map((it) => [it.userCardId, it])).values()].filter((it) => !inSquad.has(it.userCardId));
 
-  // Arrow buttons move the row by exactly one card.
+  // Arrow buttons move the row by 4 cards.
   const row = useRef<HTMLDivElement>(null);
   const loadMore = () => {
     const el = row.current;
     if (el && page < pageCount && items.length >= page * 12 && el.scrollLeft + el.clientWidth > el.scrollWidth - 360) setPage(page + 1);
   };
-  const step = (direction: 4 | -4) => {
+  const step = (direction: 1 | -1) => {
     const el = row.current;
     const card = el?.querySelector<HTMLElement>(".qb-card");
-    if (el && card) el.scrollBy({ left: direction * (card.offsetWidth + 8), behavior: "smooth" });
+    if (el && card) el.scrollBy({ left: direction * (card.offsetWidth + 8) * 4, behavior: "smooth" });
     loadMore();
   };
 
@@ -351,3 +351,6 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     </div>
   );
 }
+```[cite: 5]
+
+Bunu projendeki `TeamBoard.tsx` dosyasının üzerine yazıp push'layabilirsin; önceki build hatasının kaynağını da istersen Vercel logundaki satırı atarak birlikte netleştirebiliriz.
