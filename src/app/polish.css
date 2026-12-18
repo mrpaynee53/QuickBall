@@ -1,0 +1,78 @@
+/* QUICKBALL polish layer. Loaded after globals.css, so it only adds and overrides looks.
+   No game logic, no behaviour. Remove the import in layout.tsx to go back to the old look. */
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Spacing and type on small screens ---------- */
+.content { gap: var(--space-4); }
+@media (max-width: 639px) {
+  h1 { font-size: 1.8rem; }
+  .panel { padding: var(--space-4); }
+}
+@media (min-width: 640px) {
+  .content { gap: var(--space-5); }
+}
+
+/* ---------- Dashboard: club strip ---------- */
+.club-strip {
+  display: grid; gap: var(--space-4); padding: var(--space-4);
+  border: 1px solid var(--border); border-bottom: 3px solid var(--accent);
+  border-radius: 4px 22px 4px 22px;
+  background: linear-gradient(135deg, var(--panel) 55%, color-mix(in srgb, var(--accent-2) 14%, var(--panel)));
+}
+.club-strip-id { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.club-strip-id > div { min-width: 0; }
+.club-strip-hello { color: var(--text-2); font-size: 0.9rem; }
+.club-strip h1 { overflow-wrap: anywhere; }
+.stat-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--space-2); margin: 0; }
+.stat { min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg-2); }
+.stat dt { color: var(--text-2); font-size: 0.75rem; }
+.stat dd {
+  margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-head); font-style: italic; font-weight: 700; font-size: 1.5rem; line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.stat-coin dd { color: var(--gold); }
+@media (min-width: 960px) {
+  .club-strip { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: var(--space-5); gap: var(--space-5); }
+  .stat-row { min-width: 360px; }
+}
+
+/* ---------- Claims: a ready claim is the thing to press ---------- */
+.claim-box { transition: border-color 0.2s, box-shadow 0.2s; }
+.claim-box.is-ready {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 26px rgba(200, 255, 46, 0.2);
+  animation: claim-ready 2.6s ease-in-out infinite;
+}
+.claim-box:not(.is-ready) .claim-time { color: var(--text-2); }
+@keyframes claim-ready { 50% { box-shadow: 0 0 0 1px var(--accent), 0 0 40px rgba(200, 255, 46, 0.38); } }
+
+/* ---------- Shortcut tiles ---------- */
+.tile { display: flex; align-items: center; gap: var(--space-4); }
+.tile-icon {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px;
+  border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg-2); color: var(--accent);
+}
+.tile:nth-child(2) .tile-icon { color: var(--accent-2); }
+.tile-body { min-width: 0; }
+.tile-body h2 { margin-bottom: var(--space-1); }
+
+/* ---------- Bottom navigation: clear active page ---------- */
+.bottom-nav a { position: relative; font-size: 0.7rem; }
+.bottom-nav a:active { background: var(--panel); }
+.bottom-nav a[aria-current="page"]::before {
+  content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px;
+  border-radius: 0 0 3px 3px; background: var(--accent);
+}
+
+/* ---------- Loading skeleton ---------- */
+.skeleton {
+  border-radius: var(--radius-m);
+  background: linear-gradient(90deg, var(--panel) 25%, var(--bg-2) 50%, var(--panel) 75%);
+  background-size: 200% 100%; animation: skeleton 1.4s linear infinite;
+}
+.skeleton-title { height: 40px; width: 55%; }
+.skeleton-block { height: 140px; }
+.loading { display: flex; flex-direction: column; gap: var(--space-4); }
+@keyframes skeleton { to { background-position: -200% 0; } }
