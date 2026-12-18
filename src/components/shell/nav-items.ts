@@ -7,4 +7,5 @@ export const NAV_ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/packs", label: "Paketler", icon: "packs" },
   { href: "/collection", label: "Koleksiyon", icon: "collection" },
   { href: "/matches", label: "Maçlar", icon: "matches" },
+  { href: "/social", label: "Sosyal", icon: "social" },
 ];

@@ -66,6 +66,10 @@
   border-radius: 0 0 3px 3px; background: var(--accent);
 }
 
+/* ---------- Seven tabs in the bottom navigation (Sosyal added) ---------- */
+.bottom-nav { grid-template-columns: repeat(7, 1fr); }
+@media (max-width: 400px) { .bottom-nav a { font-size: 0.62rem; } }
+
 /* ---------- Loading skeleton ---------- */
 .skeleton {
   border-radius: var(--radius-m);

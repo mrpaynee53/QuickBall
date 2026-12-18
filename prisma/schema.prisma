@@ -25,6 +25,10 @@ model User {
   packOpenings PackOpening[]
   claimEvents  ClaimEvent[]
   squad        Squad?
+  friendshipsSent     Friendship[] @relation("FriendshipRequester")
+  friendshipsReceived Friendship[] @relation("FriendshipAddressee")
+  matchesHome         Match[]      @relation("MatchHome")
+  matchesAway         Match[]      @relation("MatchAway")
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -218,4 +222,58 @@ model SquadSlot {
 
   @@unique([squadId, slotIndex])
   @@unique([squadId, cardId])
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+/// A friend request and the friendship it becomes are ONE row. pairKey = both user ids sorted and joined,
+/// so A->B and B->A are the same row and cannot exist twice.
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String
+  requester   User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String
+  addressee   User             @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  pairKey     String           @unique
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  respondedAt DateTime?
+
+  @@index([requesterId, status])
+  @@index([addresseeId, status])
+}
+
+enum MatchStatus {
+  INVITED
+  DECLINED
+  CANCELLED
+  PLAYED
+}
+
+/// A friend match. homeUser sent the invite, awayUser accepted it. On accept the server plays the whole match;
+/// seed + event log + lineups are stored and the browser only replays the log like a live broadcast.
+model Match {
+  id         String      @id @default(cuid())
+  homeUserId String
+  homeUser   User        @relation("MatchHome", fields: [homeUserId], references: [id], onDelete: Cascade)
+  awayUserId String
+  awayUser   User        @relation("MatchAway", fields: [awayUserId], references: [id], onDelete: Cascade)
+  status     MatchStatus @default(INVITED)
+  expiresAt  DateTime
+  createdAt  DateTime    @default(now())
+  playedAt   DateTime?
+  seed       String?
+  homeScore  Int?
+  awayScore  Int?
+  /// "home" | "away" | "draw"
+  winner     String?
+  lineups    Json?
+  events     Json?
+  stats      Json?
+
+  @@index([homeUserId, status])
+  @@index([awayUserId, status])
 }
