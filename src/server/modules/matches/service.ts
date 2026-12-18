@@ -1,0 +1,238 @@
+// Friend matches: invite, accept (the server plays the whole match at once), decline, cancel, read. Server only.
+// The result is decided here by the pure engine in src/engine/match and stored with its seed and event log;
+// the browser only replays the log (ARCHITECTURE.md section 4). No coins or packs are given yet (owner: rewards later).
+import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/server/db/client";
+import { simulateMatch } from "@/engine/match";
+import type { MatchEvent, MatchPlayer, MatchTeam, Position as EnginePosition, Side, TeamStats } from "@/engine/match";
+import { lockUser } from "@/server/modules/economy/service";
+import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
+import { INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type MatchAction } from "@/server/modules/social/social-logic";
+
+type Fail = { ok: false; error: string; status: number };
+export type Result<T> = { ok: true; value: T } | Fail;
+const fail = (error: string, status: number): Fail => ({ ok: false, error, status });
+const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+
+type SquadDb = Pick<typeof prisma, "squad">;
+
+/**
+ * Builds the engine team from the saved squad. Rating = card OVR only: the chemistry-to-rating formula is not
+ * approved yet (GAME_DESIGN.md section 14), so it is NOT applied. Returns null when fewer than 11 starters are set.
+ */
+async function loadTeam(db: SquadDb, userId: string): Promise<MatchTeam | null> {
+  const squad = await db.squad.findUnique({
+    where: { userId },
+    select: {
+      formation: true,
+      user: { select: { clubName: true, displayName: true } },
+      slots: { select: { slotIndex: true, userCard: { select: { id: true, card: { select: { playerName: true, ovr: true, positions: true } } } } } },
+    },
+  });
+  if (!squad) return null;
+  const bySlot = new Map(squad.slots.map((s) => [s.slotIndex, s.userCard]));
+  const formation = getFormation(squad.formation) ?? getFormation(DEFAULT_FORMATION)!;
+
+  const starters: MatchPlayer[] = [];
+  for (const l of formationLayout(formation)) {
+    const uc = bySlot.get(l.index);
+    if (!uc) return null;
+    starters.push({ id: uc.id, name: uc.card.playerName, position: l.position as EnginePosition, rating: uc.card.ovr });
+  }
+  if (starters.length !== STARTER_COUNT) return null;
+
+  const bench: MatchPlayer[] = [];
+  for (let i = STARTER_COUNT; i < SLOT_COUNT; i++) {
+    const uc = bySlot.get(i);
+    if (uc) bench.push({ id: uc.id, name: uc.card.playerName, position: (uc.card.positions[0] ?? "CM") as EnginePosition, rating: uc.card.ovr });
+  }
+  return { name: squad.user.clubName ?? squad.user.displayName, starters, bench };
+}
+
+const NO_SQUAD_SELF = "Maç için Takım sayfasında 11 oyuncuyu doldurman gerekiyor.";
+const NO_SQUAD_OTHER = "Rakibin kadrosu eksik (11 oyuncu gerekli).";
+
+async function invite(userId: string, friendshipId: string): Promise<Result<{ matchId: string }>> {
+  const fr = await prisma.friendship.findFirst({
+    where: { id: friendshipId, status: "ACCEPTED", OR: [{ requesterId: userId }, { addresseeId: userId }] },
+    select: { requesterId: true, addresseeId: true },
+  });
+  if (!fr) return fail("Arkadaş bulunamadı.", 404);
+  const friendId = fr.requesterId === userId ? fr.addresseeId : fr.requesterId;
+
+  if (!(await loadTeam(prisma, userId))) return fail(NO_SQUAD_SELF, 409);
+
+  return prisma.$transaction(async (tx): Promise<Result<{ matchId: string }>> => {
+    await lockUser(tx, userId);
+    const now = new Date();
+    const open = await tx.match.findFirst({
+      where: {
+        status: "INVITED",
+        expiresAt: { gt: now },
+        OR: [
+          { homeUserId: userId, awayUserId: friendId },
+          { homeUserId: friendId, awayUserId: userId },
+        ],
+      },
+      select: { homeUserId: true },
+    });
+    if (open) {
+      return fail(open.homeUserId === userId ? "Bu arkadaşına zaten açık bir davetin var." : "Bu arkadaşın sana zaten maç daveti göndermiş. Sosyal ekranından kabul et.", 409);
+    }
+    const match = await tx.match.create({
+      data: { homeUserId: userId, awayUserId: friendId, expiresAt: new Date(now.getTime() + INVITE_TTL_MS) },
+      select: { id: true },
+    });
+    return ok({ matchId: match.id });
+  });
+}
+
+async function accept(userId: string, matchId: string): Promise<Result<{ matchId: string }>> {
+  return prisma.$transaction(
+    async (tx): Promise<Result<{ matchId: string }>> => {
+      const match = await tx.match.findFirst({
+        where: { id: matchId, awayUserId: userId },
+        select: { homeUserId: true, status: true, expiresAt: true },
+      });
+      if (!match) return fail("Davet bulunamadı.", 404);
+      if (match.status !== "INVITED") return fail("Bu davet artık geçerli değil.", 409);
+      if (match.expiresAt.getTime() <= Date.now()) return fail("Davetin süresi doldu.", 410);
+
+      const friends = await tx.friendship.findUnique({ where: { pairKey: pairKey(userId, match.homeUserId) }, select: { status: true } });
+      if (friends?.status !== "ACCEPTED") return fail("Artık arkadaş değilsiniz.", 409);
+
+      // Both squads are read now, on the server: what the players edited since the invite counts.
+      const away = await loadTeam(tx, userId);
+      if (!away) return fail(NO_SQUAD_SELF, 409);
+      const home = await loadTeam(tx, match.homeUserId);
+      if (!home) return fail(NO_SQUAD_OTHER, 409);
+
+      // Claim the invite: a double click or two tabs can play it only once (the second update finds count 0).
+      const claimed = await tx.match.updateMany({
+        where: { id: matchId, awayUserId: userId, status: "INVITED", expiresAt: { gt: new Date() } },
+        data: { status: "PLAYED" },
+      });
+      if (claimed.count !== 1) return fail("Bu davet artık geçerli değil.", 409);
+
+      const seed = randomUUID();
+      const result = simulateMatch({ seed, home, away });
+      await tx.match.update({
+        where: { id: matchId },
+        data: {
+          playedAt: new Date(),
+          seed,
+          homeScore: result.score.home,
+          awayScore: result.score.away,
+          winner: result.winner,
+          lineups: { home, away } as unknown as Prisma.InputJsonValue,
+          events: result.events as unknown as Prisma.InputJsonValue,
+          stats: result.stats as unknown as Prisma.InputJsonValue,
+        },
+      });
+      return ok({ matchId });
+    },
+    { timeout: 15_000 },
+  );
+}
+
+async function setStatus(where: Prisma.MatchWhereInput, status: "DECLINED" | "CANCELLED"): Promise<Result<{ done: true }>> {
+  const res = await prisma.match.updateMany({ where: { ...where, status: "INVITED" }, data: { status } });
+  return res.count === 1 ? ok({ done: true }) : fail("Davet bulunamadı.", 404);
+}
+
+export async function runMatchAction(userId: string, a: MatchAction): Promise<Result<{ matchId: string } | { done: true }>> {
+  switch (a.action) {
+    case "invite":
+      return invite(userId, a.friendshipId);
+    case "accept":
+      return accept(userId, a.matchId);
+    case "decline":
+      return setStatus({ id: a.matchId, awayUserId: userId }, "DECLINED");
+    case "cancel":
+      return setStatus({ id: a.matchId, homeUserId: userId }, "CANCELLED");
+  }
+}
+
+const PERSON = { username: true, displayName: true } as const;
+
+export type InviteRow = { matchId: string; username: string; displayName: string; minutesLeft: number };
+
+/** Open (not expired) match invites: received and sent. Read only. */
+export async function listInvites(userId: string, now = new Date()) {
+  const rows = await prisma.match.findMany({
+    where: { status: "INVITED", expiresAt: { gt: now }, OR: [{ homeUserId: userId }, { awayUserId: userId }] },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, homeUserId: true, expiresAt: true, homeUser: { select: PERSON }, awayUser: { select: PERSON } },
+  });
+  const incoming: InviteRow[] = [];
+  const outgoing: InviteRow[] = [];
+  for (const r of rows) {
+    const sent = r.homeUserId === userId;
+    const other = sent ? r.awayUser : r.homeUser;
+    (sent ? outgoing : incoming).push({ matchId: r.id, username: other.username, displayName: other.displayName, minutesLeft: minutesLeft(r.expiresAt, now) });
+  }
+  return { incoming, outgoing };
+}
+
+export type FinishedRow = {
+  matchId: string;
+  playedAt: Date;
+  opponent: string;
+  myScore: number;
+  theirScore: number;
+  result: "win" | "loss" | "draw";
+};
+
+/** The player's latest finished matches. Read only. */
+export async function listFinished(userId: string, take = 20): Promise<FinishedRow[]> {
+  const rows = await prisma.match.findMany({
+    where: { status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
+    orderBy: { playedAt: "desc" },
+    take,
+    select: {
+      id: true, playedAt: true, homeUserId: true, homeScore: true, awayScore: true, winner: true,
+      homeUser: { select: PERSON }, awayUser: { select: PERSON },
+    },
+  });
+  return rows.map((r) => {
+    const side: Side = r.homeUserId === userId ? "home" : "away";
+    const other = side === "home" ? r.awayUser : r.homeUser;
+    const home = r.homeScore ?? 0;
+    const away = r.awayScore ?? 0;
+    return {
+      matchId: r.id,
+      playedAt: r.playedAt ?? new Date(0),
+      opponent: other.displayName,
+      myScore: side === "home" ? home : away,
+      theirScore: side === "home" ? away : home,
+      result: resultFor(side, r.winner),
+    };
+  });
+}
+
+export type MatchView = {
+  viewerSide: Side;
+  lineups: Record<Side, MatchTeam>;
+  events: MatchEvent[];
+  stats: Record<Side, TeamStats>;
+  score: { home: number; away: number };
+  winner: Side | "draw";
+};
+
+/** A finished match, only for the two players who played it. Null for anyone else. */
+export async function getMatchForUser(userId: string, matchId: string): Promise<MatchView | null> {
+  const m = await prisma.match.findFirst({
+    where: { id: matchId, status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
+    select: { homeUserId: true, homeScore: true, awayScore: true, winner: true, lineups: true, events: true, stats: true },
+  });
+  if (!m || !m.lineups || !m.events || !m.stats) return null;
+  return {
+    viewerSide: m.homeUserId === userId ? "home" : "away",
+    lineups: m.lineups as unknown as Record<Side, MatchTeam>,
+    events: m.events as unknown as MatchEvent[],
+    stats: m.stats as unknown as Record<Side, TeamStats>,
+    score: { home: m.homeScore ?? 0, away: m.awayScore ?? 0 },
+    winner: (m.winner === "home" || m.winner === "away" ? m.winner : "draw") as Side | "draw",
+  };
+}

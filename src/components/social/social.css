@@ -1,0 +1,43 @@
+/* Social screen, match list and live broadcast. Uses the tokens from globals.css. */
+.social-search { display: grid; gap: var(--space-3); grid-template-columns: 1fr; align-items: end; margin-bottom: var(--space-4); }
+@media (min-width: 640px) { .social-search { grid-template-columns: 1fr auto; } }
+.social-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.social-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 52px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg-2); color: var(--text); }
+.social-who { display: flex; flex-direction: column; min-width: 0; flex: 1 1 180px; }
+.social-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-who small { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
+.social-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.social-tag { color: var(--text-2); font-size: 0.85rem; }
+.social-empty { color: var(--text-2); }
+
+.match-row { text-decoration: none; }
+.match-row:hover { background: var(--bg); }
+.match-row-score { font-family: var(--font-head); font-style: italic; font-weight: 700; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.match-row-result { font-size: 0.85rem; font-weight: 700; }
+.match-row.is-win { border-left: 4px solid var(--positive); }
+.match-row.is-loss { border-left: 4px solid var(--negative); }
+.match-row.is-draw { border-left: 4px solid var(--warning); }
+
+.match-page { display: flex; flex-direction: column; gap: var(--space-4); }
+.match-board { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); text-align: center; }
+.match-team { font-weight: 700; overflow-wrap: anywhere; }
+.match-score { display: flex; flex-direction: column; align-items: center; }
+.match-score strong { font-family: var(--font-head); font-style: italic; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.match-score small { color: var(--text-2); }
+.match-outcome { padding: var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--border); font-weight: 800; text-align: center; }
+.match-outcome.is-win { border-color: var(--positive); background: rgba(85, 201, 138, 0.12); }
+.match-outcome.is-loss { border-color: var(--negative); background: rgba(228, 91, 100, 0.12); }
+.match-outcome.is-draw { border-color: var(--warning); background: rgba(242, 201, 76, 0.1); }
+.match-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.match-event { display: flex; gap: var(--space-3); padding: 6px var(--space-3); border-radius: var(--radius-s); background: var(--bg-2); color: var(--text-2); font-size: 0.9rem; }
+.match-event-time { flex: none; min-width: 44px; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.match-event.is-goal { background: rgba(200, 255, 46, 0.12); color: var(--text); font-weight: 800; }
+.match-event.is-halftime, .match-event.is-fulltime, .match-event.is-kickoff { color: var(--gold); font-weight: 700; }
+.match-stats { width: 100%; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
+.match-stats th { color: var(--text-2); font-weight: 500; }
+.match-stats td, .match-stats th { padding: 6px var(--space-2); border-bottom: 1px solid var(--border); }
+.match-lineups { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+@media (min-width: 640px) { .match-lineups { grid-template-columns: 1fr 1fr; } }
+.match-lineups ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.match-lineups li span { display: inline-block; min-width: 38px; color: var(--accent); font-weight: 700; }
+.match-lineups li small { color: var(--gold); margin-left: var(--space-1); }

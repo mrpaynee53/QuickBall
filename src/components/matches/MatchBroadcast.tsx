@@ -1,0 +1,175 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { MatchEvent, MatchTeam, Side, TeamStats } from "@/engine/match/types";
+import { Button } from "@/components/ui/Button";
+import { resultFor } from "@/server/modules/social/social-logic";
+import { eventTimes, scoreAfter } from "./replay-logic";
+import "../social/social.css";
+
+export type BroadcastData = {
+  viewerSide: Side;
+  lineups: Record<Side, MatchTeam>;
+  events: MatchEvent[];
+  stats: Record<Side, TeamStats>;
+  score: { home: number; away: number };
+  winner: Side | "draw";
+};
+
+const clock = (e: MatchEvent) => `${e.minute}${e.extra ? `+${e.extra}` : ""}'`;
+
+/**
+ * Replays the stored event log like a live broadcast (about 2.5 minutes). Nothing is decided here:
+ * the server already played the match and saved every event.
+ */
+export function MatchBroadcast({ data }: { data: BroadcastData }) {
+  const { events, lineups, stats, viewerSide, winner } = data;
+  const times = useMemo(() => eventTimes(events), [events]);
+  const [shown, setShown] = useState(0);
+  const done = shown >= events.length;
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(events.length);
+      return;
+    }
+    const start = performance.now();
+    const timer = setInterval(() => {
+      const elapsed = performance.now() - start;
+      let n = 0;
+      while (n < times.length && times[n] <= elapsed) n++;
+      setShown((prev) => Math.max(prev, n)); // "skip" can only move forward
+      if (n >= times.length) clearInterval(timer);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [events.length, times]);
+
+  const names = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const side of ["home", "away"] as const) {
+      for (const p of [...lineups[side].starters, ...lineups[side].bench]) map.set(p.id, p.name);
+    }
+    return map;
+  }, [lineups]);
+  const who = (id?: string) => (id ? (names.get(id) ?? "?") : "?");
+  const team = (side?: Side) => (side ? lineups[side].name : "");
+
+  function describe(e: MatchEvent): string {
+    switch (e.type) {
+      case "kickoff": return "Hakem düdüğü çaldı, maç başladı!";
+      case "goal": return `GOL! ${who(e.playerId)} (${team(e.team)})${e.assistId ? ` · Asist: ${who(e.assistId)}` : ""}`;
+      case "save": return `Kurtarış! Şut: ${who(e.playerId)}, kaleci: ${who(e.keeperId)}`;
+      case "miss": return `Şut auta gitti. ${who(e.playerId)}`;
+      case "post": return `Direkten döndü! ${who(e.playerId)}`;
+      case "corner": return `Korner · ${team(e.team)}`;
+      case "foul": return `Faul · ${who(e.playerId)} (${team(e.team)})`;
+      case "offside": return `Ofsayt · ${who(e.playerId)} (${team(e.team)})`;
+      case "substitution": return `Oyuncu değişikliği (${team(e.team)}) · Giren: ${who(e.playerId)}, çıkan: ${who(e.outId)}`;
+      case "halftime": return "Devre arası";
+      case "fulltime": return "Maç bitti!";
+    }
+  }
+
+  const score = scoreAfter(events, shown);
+  const last = shown > 0 ? events[shown - 1] : null;
+  const feed = events.slice(0, shown).map((e, i) => ({ e, i })).reverse();
+  const outcome = resultFor(viewerSide, winner);
+
+  const rows: [string, number, number, string?][] = [
+    ["Topla oynama", stats.home.possession, stats.away.possession, "%"],
+    ["Şut", stats.home.shots, stats.away.shots],
+    ["İsabetli şut", stats.home.shotsOnTarget, stats.away.shotsOnTarget],
+    ["Kurtarış", stats.home.saves, stats.away.saves],
+    ["Direk", stats.home.posts, stats.away.posts],
+    ["Korner", stats.home.corners, stats.away.corners],
+    ["Faul", stats.home.fouls, stats.away.fouls],
+    ["Ofsayt", stats.home.offsides, stats.away.offsides],
+  ];
+
+  return (
+    <div className="match-page">
+      <section className="panel match-board" aria-label="Skor">
+        <div className="match-team">{lineups.home.name}</div>
+        <div className="match-score" role="status" aria-live="polite">
+          <strong>{score.home} - {score.away}</strong>
+          <small>{done ? "Maç bitti" : last ? clock(last) : "0'"}</small>
+        </div>
+        <div className="match-team">{lineups.away.name}</div>
+      </section>
+
+      {done ? (
+        <div className={`match-outcome is-${outcome}`} role="status">
+          {outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}
+        </div>
+      ) : (
+        <div>
+          <Button variant="secondary" className="btn-small" onClick={() => setShown(events.length)}>
+            Sonucu göster
+          </Button>
+        </div>
+      )}
+
+      <section className="panel" aria-label="Canlı anlatım">
+        <div className="panel-head">
+          <h2>Canlı anlatım</h2>
+        </div>
+        <ul className="match-feed">
+          {feed.map(({ e, i }) => (
+            <li key={i} className={`match-event is-${e.type}${e.team ? ` side-${e.team}` : ""}`}>
+              <span className="match-event-time">{clock(e)}</span>
+              <span>{describe(e)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {done ? (
+        <>
+          <section className="panel" aria-label="İstatistikler">
+            <div className="panel-head">
+              <h2>İstatistikler</h2>
+            </div>
+            <table className="match-stats">
+              <tbody>
+                {rows.map(([label, h, a, unit]) => (
+                  <tr key={label}>
+                    <td>{h}{unit}</td>
+                    <th scope="row">{label}</th>
+                    <td>{a}{unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="panel" aria-label="Kadrolar">
+            <div className="panel-head">
+              <h2>Kadrolar</h2>
+            </div>
+            <div className="match-lineups">
+              {(["home", "away"] as const).map((side) => (
+                <div key={side}>
+                  <strong>{lineups[side].name}</strong>
+                  <ul>
+                    {lineups[side].starters.map((p) => (
+                      <li key={p.id}>
+                        <span>{p.position}</span> {p.name} <small>{p.rating}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div>
+            <Link className="btn btn-secondary" href="/matches">
+              Maçlara dön
+            </Link>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
