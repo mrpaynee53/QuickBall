@@ -2,15 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
-import {
-  COLLECTION_CATEGORIES,
-  COLLECTION_POSITIONS,
-  hasActiveFilters,
-  parseCollectionQuery,
-  toQueryString,
-  type RawParams,
-} from "@/server/modules/inventory/collection-query";
-import { listMarket } from "@/server/modules/market/service";
+import { COLLECTION_CATEGORIES, COLLECTION_POSITIONS, type RawParams } from "@/server/modules/inventory/collection-query";
+import { hasActiveMarketFilters, marketQueryString, parseMarketQuery } from "@/server/modules/market/market-query";
+import { getMarketCountries, listMarket } from "@/server/modules/market/service";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { Pagination } from "@/components/collection/Pagination";
@@ -19,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
+import "@/components/market/market.css";
 
 export const metadata: Metadata = { title: "Market" };
 
@@ -33,33 +28,52 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const filters = parseCollectionQuery(await searchParams);
-  const filtered = hasActiveFilters(filters);
-  const { items, total, page, pageCount } = await listMarket(user.id, filters);
+  const filters = parseMarketQuery(await searchParams);
+  const filtered = hasActiveMarketFilters(filters);
+  const [{ items, total, page, pageCount }, countries] = await Promise.all([listMarket(user.id, filters), getMarketCountries()]);
 
   return (
     <>
       <div className="page-head">
         <h1>Market</h1>
-        <p>İstediğin kartı coinle al. {total.toLocaleString("tr-TR")} kart satışta, fiyat kartın değeri. Sattığında %85 geri alırsın.</p>
+        <p>İstediğin kartı coinle al. {total.toLocaleString("tr-TR")} kart bulundu, fiyat kartın değeri. Sattığında %85 geri alırsın.</p>
       </div>
 
-      <details className="panel filter-bar" open={filtered}>
-        <summary>Filtreler{filtered ? " · açık" : ""}</summary>
-        <form className="filters" method="get">
-          <Field id="q" label="Oyuncu ara" defaultValue={filters.q} autoComplete="off" maxLength={40} />
-          <Select id="category" label="Kart türü" placeholder="Hepsi" defaultValue={filters.category ?? ""}
-            options={COLLECTION_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] ?? c }))} />
-          <Select id="position" label="Pozisyon" placeholder="Hepsi" defaultValue={filters.position ?? ""}
-            options={COLLECTION_POSITIONS.map((p) => ({ value: p, label: p }))} />
-          <Field id="ovrMin" label="En düşük OVR" type="number" inputMode="numeric" min={1} max={99} defaultValue={filters.ovrMin ?? ""} />
-          <Field id="ovrMax" label="En yüksek OVR" type="number" inputMode="numeric" min={1} max={99} defaultValue={filters.ovrMax ?? ""} />
-          <div className="filters-actions">
+      <section className="panel">
+        <form className="market-filters" method="get">
+          <div className="mf-wide">
+            <Select id="country" label="Ülke" placeholder="Ülke (Hepsi)" defaultValue={filters.country ?? ""}
+              options={countries.map((c) => ({ value: c, label: c }))} />
+          </div>
+          <div className="mf-wide">
+            <Select id="position" label="Pozisyon" placeholder="Pozisyon (Hepsi)" defaultValue={filters.position ?? ""}
+              options={COLLECTION_POSITIONS.map((p) => ({ value: p, label: p }))} />
+          </div>
+          <div className="mf-wide">
+            <Select id="category" label="Kart türü" placeholder="Kart türü (Hepsi)" defaultValue={filters.category ?? ""}
+              options={COLLECTION_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] ?? c }))} />
+          </div>
+          <div className="mf-search">
+            <Field id="q" label="Oyuncu ara" placeholder="Oyuncu ara…" defaultValue={filters.q} autoComplete="off" maxLength={40} />
+          </div>
+          <div className="mf-num">
+            <Field id="ovrMin" label="En düşük OVR" placeholder="Min OVR" type="number" inputMode="numeric" min={1} max={99} defaultValue={filters.ovrMin ?? ""} />
+          </div>
+          <div className="mf-num">
+            <Field id="ovrMax" label="En yüksek OVR" placeholder="Max OVR" type="number" inputMode="numeric" min={1} max={99} defaultValue={filters.ovrMax ?? ""} />
+          </div>
+          <div className="mf-num">
+            <Field id="priceMin" label="En düşük fiyat" placeholder="Min fiyat" type="number" inputMode="numeric" min={0} defaultValue={filters.priceMin ?? ""} />
+          </div>
+          <div className="mf-num">
+            <Field id="priceMax" label="En yüksek fiyat" placeholder="Max fiyat" type="number" inputMode="numeric" min={0} defaultValue={filters.priceMax ?? ""} />
+          </div>
+          <div className="mf-actions">
             <Button variant="primary" type="submit">Filtrele</Button>
             {filtered ? <Link className="btn btn-secondary" href="/market">Temizle</Link> : null}
           </div>
         </form>
-      </details>
+      </section>
 
       {items.length === 0 ? (
         <section className="panel">
@@ -79,8 +93,8 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           <Pagination
             page={page}
             pageCount={pageCount}
-            prevHref={`/market${toQueryString(filters, page - 1)}`}
-            nextHref={`/market${toQueryString(filters, page + 1)}`}
+            prevHref={`/market${marketQueryString(filters, page - 1)}`}
+            nextHref={`/market${marketQueryString(filters, page + 1)}`}
           />
         </>
       )}

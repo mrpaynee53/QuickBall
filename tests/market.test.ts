@@ -28,3 +28,31 @@ test("parseBuyInput accepts only a short non-empty string card id", () => {
   assert.equal(parseBuyInput({ cardId: "gold_erling_haaland_91_false" }), "gold_erling_haaland_91_false");
   for (const bad of [null, {}, { cardId: "" }, { cardId: 5 }, { cardId: "x".repeat(201) }]) assert.equal(parseBuyInput(bad), null);
 });
+
+import { ovrsInPriceRange } from "../src/server/modules/market/market-logic.ts";
+import { hasActiveMarketFilters, marketQueryString, parseMarketQuery } from "../src/server/modules/market/market-query.ts";
+
+test("price range turns into the OVRs that fit it", () => {
+  assert.deepEqual(ovrsInPriceRange(100_000, 100_000), [85]);
+  assert.deepEqual(ovrsInPriceRange(3_000_000, null), [94, 95, 99]);
+  assert.equal(ovrsInPriceRange(null, null).length, 96);
+  assert.deepEqual(ovrsInPriceRange(50_000_000, null), []);
+  assert.equal(ovrsInPriceRange(null, 1_000).length, 70);
+});
+
+test("market query: country and price are read, junk ignored, swapped price bounds fixed", () => {
+  const f = parseMarketQuery({ country: " Turkey ", priceMin: "100.000", priceMax: "5000" });
+  assert.equal(f.country, "Turkey");
+  assert.deepEqual([f.priceMin, f.priceMax], [5000, 100000]);
+  const bad = parseMarketQuery({ priceMin: "abc", priceMax: "-5" });
+  assert.deepEqual([bad.priceMin, bad.priceMax], [null, null]);
+  assert.equal(hasActiveMarketFilters(parseMarketQuery({})), false);
+  assert.equal(hasActiveMarketFilters(parseMarketQuery({ priceMax: "1000" })), true);
+});
+
+test("market query string keeps country and price, leaves page 1 out", () => {
+  const f = parseMarketQuery({ country: "Brazil", priceMin: "1000", page: "2" });
+  assert.equal(marketQueryString(f, 1), "?country=Brazil&priceMin=1000");
+  assert.equal(marketQueryString(f, 3), "?country=Brazil&page=3&priceMin=1000");
+  assert.equal(marketQueryString(parseMarketQuery({}), 1), "");
+});

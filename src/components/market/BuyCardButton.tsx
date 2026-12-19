@@ -1,6 +1,5 @@
 "use client";
 
-import "./market.css";
 import { playSound, unlockSound } from "@/lib/sound";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

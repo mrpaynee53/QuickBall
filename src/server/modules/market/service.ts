@@ -3,9 +3,9 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
 import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
-import { MAX_VALUED_OVR } from "@/server/modules/economy/economy-logic";
-import { PAGE_SIZE, type CollectionFilters } from "@/server/modules/inventory/collection-query";
-import { marketPrice } from "./market-logic";
+import { PAGE_SIZE } from "@/server/modules/inventory/collection-query";
+import { marketPrice, ovrsInPriceRange } from "./market-logic";
+import type { MarketFilters } from "./market-query";
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string; status: number };
 
@@ -14,9 +14,9 @@ const CARD_SELECT = {
   positions: true, country: true, club: true, league: true, imageUrl: true,
 } as const;
 
-function marketWhere(f: CollectionFilters): Prisma.CardWhereInput {
-  // Only cards with a defined value are for sale (OVR 1-95 and 99).
-  const and: Prisma.CardWhereInput[] = [{ OR: [{ ovr: { lte: MAX_VALUED_OVR } }, { ovr: 99 }] }];
+function marketWhere(f: MarketFilters): Prisma.CardWhereInput {
+  // Only cards with a defined price are for sale; the price range is turned into the OVRs that fit it.
+  const and: Prisma.CardWhereInput[] = [{ ovr: { in: ovrsInPriceRange(f.priceMin, f.priceMax) } }];
   if (f.q) and.push({ normName: { contains: f.q } });
   if (f.category) and.push({ category: f.category });
   if (f.position) and.push({ positions: { has: f.position } });
@@ -27,8 +27,14 @@ function marketWhere(f: CollectionFilters): Prisma.CardWhereInput {
   return { AND: and };
 }
 
+/** Countries that appear on any card (for the Country dropdown). */
+export async function getMarketCountries(): Promise<string[]> {
+  const rows = await prisma.card.groupBy({ by: ["country"], where: { country: { not: null } }, orderBy: { country: "asc" } });
+  return rows.map((r) => r.country).filter((c): c is string => c !== null && !["Unknown", "Unlisted"].includes(c));
+}
+
 /** One page of market cards (best first) with how many copies the player already owns. Read only. */
-export async function listMarket(userId: string, f: CollectionFilters) {
+export async function listMarket(userId: string, f: MarketFilters) {
   const where = marketWhere(f);
   const total = await prisma.card.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
