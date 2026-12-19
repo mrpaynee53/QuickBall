@@ -2,7 +2,8 @@
 // Coin change, ledger row and the new position are written in one transaction with the player's row locked.
 import { prisma } from "@/server/db/client";
 import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
-import { POSITION_TRAINING_PRICE, learnablePositions, type Position } from "./position-logic";
+import type { Position } from "@/server/modules/squad/formations";
+import { POSITION_TRAINING_PRICE, learnablePositions } from "./position-logic";
 
 type Fail = { ok: false; error: string; status: number };
 export type Result<T> = { ok: true; value: T } | Fail;
