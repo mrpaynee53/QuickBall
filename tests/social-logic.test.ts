@@ -34,6 +34,9 @@ test("parseMatchAction", () => {
   assert.equal(parseMatchAction({ action: "invite", matchId: "m1" }), null);
   assert.equal(parseMatchAction({ action: "accept" }), null);
   assert.equal(parseMatchAction({ action: "play", matchId: "m1" }), null);
+  assert.deepEqual(parseMatchAction({ action: "bot", level: "hard" }), { action: "bot", level: "hard" });
+  assert.equal(parseMatchAction({ action: "bot", level: "god" }), null);
+  assert.equal(parseMatchAction({ action: "bot" }), null);
 });
 
 test("minutesLeft rounds up and never goes below 0", () => {

@@ -2,7 +2,7 @@
 // Users are never exposed by id: the client talks about friendships (by friendship id) and usernames.
 import { prisma } from "@/server/db/client";
 import { validateUsername } from "@/lib/validation";
-import { MAX_PENDING_REQUESTS, SEARCH_LIMIT, pairKey, parseSearchQuery, type FriendAction } from "./social-logic";
+import { BOT_PASSWORD_MARKER, MAX_PENDING_REQUESTS, SEARCH_LIMIT, pairKey, parseSearchQuery, type FriendAction } from "./social-logic";
 
 type Fail = { ok: false; error: string; status: number };
 export type Result<T> = { ok: true; value: T } | Fail;
@@ -21,7 +21,7 @@ export async function searchPlayers(userId: string, raw: unknown): Promise<Resul
   if (!q) return fail("Kullanıcı adı en az 3 karakter olmalı (harf, rakam ve alt çizgi).", 400);
 
   const users = await prisma.user.findMany({
-    where: { username: { startsWith: q }, id: { not: userId } },
+    where: { username: { startsWith: q }, id: { not: userId }, passwordHash: { not: BOT_PASSWORD_MARKER } },
     orderBy: { username: "asc" },
     take: SEARCH_LIMIT,
     select: { id: true, ...USER_SELECT },
@@ -52,8 +52,8 @@ export async function searchPlayers(userId: string, raw: unknown): Promise<Resul
 async function sendRequest(userId: string, rawUsername: string): Promise<Result<{ done: true }>> {
   const u = validateUsername(rawUsername);
   if (!u.ok) return fail(u.error, 400);
-  const target = await prisma.user.findUnique({ where: { username: u.value }, select: { id: true } });
-  if (!target) return fail("Bu kullanıcı adıyla oyuncu bulunamadı.", 404);
+  const target = await prisma.user.findUnique({ where: { username: u.value }, select: { id: true, passwordHash: true } });
+  if (!target || target.passwordHash === BOT_PASSWORD_MARKER) return fail("Bu kullanıcı adıyla oyuncu bulunamadı.", 404);
   if (target.id === userId) return fail("Kendine arkadaşlık isteği gönderemezsin.", 400);
 
   const key = pairKey(userId, target.id);

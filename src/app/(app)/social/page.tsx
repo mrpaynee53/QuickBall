@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SocialBoard } from "@/components/social/SocialBoard";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
+import { isDevGrantUser } from "@/server/modules/inventory/dev-grant-logic";
 import { listInvites } from "@/server/modules/matches/service";
 import { listSocial } from "@/server/modules/social/friends-service";
 
@@ -27,6 +28,7 @@ export default async function SocialPage() {
         outgoing={social.outgoing}
         matchIncoming={invites.incoming}
         matchOutgoing={invites.outgoing}
+        canPlayBot={isDevGrantUser(user.username, process.env.DEV_GRANT_USERNAME)} // TEMPORARY test bot
       />
     </>
   );

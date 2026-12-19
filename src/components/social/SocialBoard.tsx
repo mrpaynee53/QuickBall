@@ -15,6 +15,8 @@ type Props = {
   outgoing: FriendRow[];
   matchIncoming: InviteRow[];
   matchOutgoing: InviteRow[];
+  /** TEMPORARY: shows the test bot panel (owner only). */
+  canPlayBot?: boolean;
 };
 
 function Who({ displayName, username, clubName }: { displayName: string; username: string; clubName: string | null }) {
@@ -30,7 +32,7 @@ function Who({ displayName, username, clubName }: { displayName: string; usernam
 }
 
 /** Search, friend requests, friends and match invites. It only shows and sends: the server decides everything. */
-export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchOutgoing }: Props) {
+export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchOutgoing, canPlayBot = false }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +97,37 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
     <>
       {error ? <div className="form-error" role="alert">{error}</div> : null}
       {notice ? <div className="form-success" role="status">{notice}</div> : null}
+
+      {canPlayBot ? (
+        <section className="panel" aria-label="Test botu">
+          <div className="panel-head">
+            <h2>Test botu</h2>
+            <span className="badge">Geçici</span>
+          </div>
+          <p className="social-empty">Arkadaş beklemeden hemen maç oyna. Takım sayfasında 11 oyuncunun dolu olması gerekir.</p>
+          <div className="social-actions" style={{ marginTop: "var(--space-3)" }}>
+            {(
+              [
+                ["easy", "Zayıf bot"],
+                ["medium", "Orta bot"],
+                ["hard", "Güçlü bot"],
+              ] as const
+            ).map(([level, label]) => (
+              <Button
+                key={level}
+                variant="primary"
+                className="btn-small"
+                disabled={disabled}
+                onClick={() =>
+                  void matchAction<{ matchId: string }>(`bot:${level}`, { action: "bot", level }, undefined, (b) => router.push(`/matches/${b.matchId}`))
+                }
+              >
+                {busy === `bot:${level}` ? "Oynanıyor…" : label}
+              </Button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {matchIncoming.length > 0 ? (
         <section className="panel" aria-label="Gelen maç davetleri">

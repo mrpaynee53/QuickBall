@@ -8,7 +8,8 @@ import { simulateMatch } from "@/engine/match";
 import type { MatchEvent, MatchPlayer, MatchTeam, Position as EnginePosition, Side, TeamStats } from "@/engine/match";
 import { lockUser } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
-import { INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type MatchAction } from "@/server/modules/social/social-logic";
+import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
+import { buildBotTeam } from "./bot-team";
 
 type Fail = { ok: false; error: string; status: number };
 export type Result<T> = { ok: true; value: T } | Fail;
@@ -151,7 +152,63 @@ export async function runMatchAction(userId: string, a: MatchAction): Promise<Re
       return setStatus({ id: a.matchId, awayUserId: userId }, "DECLINED");
     case "cancel":
       return setStatus({ id: a.matchId, homeUserId: userId }, "CANCELLED");
+    case "bot":
+      return fail("Geçersiz istek.", 400); // handled by the route (owner-only), see playBotMatch
   }
+}
+
+/**
+ * TEMPORARY test bot. The bot is a real User row nobody can log in as (its passwordHash is a marker, not a bcrypt hash).
+ * It is found by that marker, never by username, so a player who registered "quickbot" first cannot take it over.
+ * Created outside the transaction: a unique-name clash inside one would abort the whole transaction.
+ */
+async function getBotUserId(): Promise<string> {
+  const found = await prisma.user.findFirst({ where: { passwordHash: BOT_PASSWORD_MARKER }, select: { id: true } });
+  if (found) return found.id;
+  for (const username of ["quickbot", `quickbot_${randomUUID().slice(0, 6)}`]) {
+    try {
+      const bot = await prisma.user.create({ data: { username, displayName: "Test Botu", passwordHash: BOT_PASSWORD_MARKER }, select: { id: true } });
+      return bot.id;
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002") throw e;
+    }
+  }
+  throw new Error("Test bot account could not be created");
+}
+
+/** TEMPORARY: plays the player's own squad against the test bot at once and stores a finished match. No rewards. */
+export async function playBotMatch(userId: string, level: BotLevel): Promise<Result<{ matchId: string }>> {
+  const botId = await getBotUserId();
+  return prisma.$transaction(
+    async (tx): Promise<Result<{ matchId: string }>> => {
+      await lockUser(tx, userId);
+      const home = await loadTeam(tx, userId);
+      if (!home) return fail(NO_SQUAD_SELF, 409);
+      const away = buildBotTeam(level);
+      const seed = randomUUID();
+      const result = simulateMatch({ seed, home, away });
+      const now = new Date();
+      const match = await tx.match.create({
+        data: {
+          homeUserId: userId,
+          awayUserId: botId,
+          status: "PLAYED",
+          expiresAt: now,
+          playedAt: now,
+          seed,
+          homeScore: result.score.home,
+          awayScore: result.score.away,
+          winner: result.winner,
+          lineups: { home, away } as unknown as Prisma.InputJsonValue,
+          events: result.events as unknown as Prisma.InputJsonValue,
+          stats: result.stats as unknown as Prisma.InputJsonValue,
+        },
+        select: { id: true },
+      });
+      return ok({ matchId: match.id });
+    },
+    { timeout: 15_000 },
+  );
 }
 
 const PERSON = { username: true, displayName: true } as const;

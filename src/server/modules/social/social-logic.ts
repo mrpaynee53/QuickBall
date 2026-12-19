@@ -9,6 +9,10 @@ export const MAX_PENDING_REQUESTS = 20;
 /** A match invite stays open for 10 minutes (owner decision). */
 export const INVITE_TTL_MS = 10 * 60 * 1000;
 
+/** TEMPORARY test bot. The bot account has this value as its passwordHash: it is not a bcrypt hash, so nobody can log in as it. */
+export const BOT_PASSWORD_MARKER = "!bot-account";
+export type BotLevel = "easy" | "medium" | "hard";
+
 /** Both ids sorted and joined: A->B and B->A are the same friendship row. */
 export function pairKey(a: string, b: string): string {
   return a < b ? `${a}:${b}` : `${b}:${a}`;
@@ -28,6 +32,7 @@ export type FriendAction =
 
 export type MatchAction =
   | { action: "invite"; friendshipId: string }
+  | { action: "bot"; level: BotLevel }
   | { action: "accept" | "decline" | "cancel"; matchId: string };
 
 const idOf = (v: unknown): string | null => (typeof v === "string" && v.length > 0 && v.length <= 64 ? v : null);
@@ -52,6 +57,10 @@ export function parseMatchAction(body: Record<string, unknown> | null): MatchAct
   if (a === "invite") {
     const friendshipId = idOf(body.friendshipId);
     return friendshipId ? { action: "invite", friendshipId } : null;
+  }
+  if (a === "bot") {
+    const level = body.level;
+    return level === "easy" || level === "medium" || level === "hard" ? { action: "bot", level } : null;
   }
   if (a === "accept" || a === "decline" || a === "cancel") {
     const matchId = idOf(body.matchId);
