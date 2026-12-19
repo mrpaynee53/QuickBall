@@ -28,6 +28,7 @@ export default async function SocialPage() {
         outgoing={social.outgoing}
         matchIncoming={invites.incoming}
         matchOutgoing={invites.outgoing}
+        matchReady={invites.ready}
         canPlayBot={isDevGrantUser(user.username, process.env.DEV_GRANT_USERNAME)} // TEMPORARY test bot
       />
     </>

@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { postJson } from "@/lib/post-json";
 import { unlockSound } from "@/lib/sound";
 import type { FriendRow, SearchHit } from "@/server/modules/social/friends-service";
-import type { InviteRow } from "@/server/modules/matches/service";
+import type { InviteRow, ReadyRow } from "@/server/modules/matches/service";
 import "./social.css";
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
   outgoing: FriendRow[];
   matchIncoming: InviteRow[];
   matchOutgoing: InviteRow[];
+  matchReady: ReadyRow[];
   /** TEMPORARY: shows the test bot panel (owner only). */
   canPlayBot?: boolean;
 };
@@ -33,7 +35,7 @@ function Who({ displayName, username, clubName }: { displayName: string; usernam
 }
 
 /** Search, friend requests, friends and match invites. It only shows and sends: the server decides everything. */
-export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchOutgoing, canPlayBot = false }: Props) {
+export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchOutgoing, matchReady, canPlayBot = false }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +43,25 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+
+  // A friend accepted my invite while I was on this page: take me to the match. Matches that were already
+  // listed when the page opened are only offered with a button.
+  const seenReady = useRef(new Set(matchReady.map((m) => m.matchId)));
+  useEffect(() => {
+    const fresh = matchReady.find((m) => !seenReady.current.has(m.matchId));
+    if (!fresh) return;
+    seenReady.current.add(fresh.matchId);
+    router.push(`/matches/${fresh.matchId}`);
+  }, [matchReady, router]);
+
+  // While one of my invites is waiting for an answer, check again every few seconds (only while the tab is visible).
+  useEffect(() => {
+    if (matchOutgoing.length === 0) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [matchOutgoing.length, router]);
 
   async function act<T>(key: string, url: string, payload: unknown, okNotice?: string, onOk?: (body: T) => void) {
     unlockSound(); // a click: lets the match broadcast play sounds on the next page
@@ -99,6 +120,27 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
     <>
       {error ? <div className="form-error" role="alert">{error}</div> : null}
       {notice ? <div className="form-success" role="status">{notice}</div> : null}
+
+      {matchReady.length > 0 ? (
+        <section className="panel" aria-label="Hazır maçlar">
+          <div className="panel-head">
+            <h2>Maç hazır</h2>
+          </div>
+          <ul className="social-list">
+            {matchReady.map((m) => (
+              <li key={m.matchId} className="social-row">
+                <span className="social-who">
+                  <strong>{m.displayName}</strong>
+                  <small>Davetini kabul etti, maç oynandı</small>
+                </span>
+                <Link className="btn btn-primary btn-small" href={`/matches/${m.matchId}`}>
+                  Maçı izle
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {canPlayBot ? (
         <section className="panel" aria-label="Test botu">

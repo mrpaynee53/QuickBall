@@ -242,6 +242,11 @@ export async function playBotMatch(userId: string, level: BotLevel): Promise<Res
 const PERSON = { username: true, displayName: true } as const;
 
 export type InviteRow = { matchId: string; username: string; displayName: string; minutesLeft: number };
+/** A match the player invited someone to, which the friend accepted a moment ago. */
+export type ReadyRow = { matchId: string; displayName: string };
+
+/** How long an accepted invite is still offered as "watch now" on the Social page. */
+const READY_WINDOW_MS = 5 * 60 * 1000;
 
 /** Open (not expired) match invites: received and sent. Read only. */
 export async function listInvites(userId: string, now = new Date()) {
@@ -257,7 +262,22 @@ export async function listInvites(userId: string, now = new Date()) {
     const other = sent ? r.awayUser : r.homeUser;
     (sent ? outgoing : incoming).push({ matchId: r.id, username: other.username, displayName: other.displayName, minutesLeft: minutesLeft(r.expiresAt, now) });
   }
-  return { incoming, outgoing };
+
+  // Matches the friend accepted since the invite was sent: the inviter did not open the match page like the friend did,
+  // so the Social page offers it (and jumps to it when it appears while the page is open). The test bot is left out.
+  const readyRows = await prisma.match.findMany({
+    where: {
+      status: "PLAYED",
+      homeUserId: userId,
+      playedAt: { gte: new Date(now.getTime() - READY_WINDOW_MS) },
+      awayUser: { passwordHash: { not: BOT_PASSWORD_MARKER } },
+    },
+    orderBy: { playedAt: "desc" },
+    take: 5,
+    select: { id: true, awayUser: { select: { displayName: true } } },
+  });
+  const ready: ReadyRow[] = readyRows.map((r) => ({ matchId: r.id, displayName: r.awayUser.displayName }));
+  return { incoming, outgoing, ready };
 }
 
 export type FinishedRow = {
