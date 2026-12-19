@@ -8,7 +8,7 @@ import { postJson } from "@/lib/post-json";
 import "./position-trainer.css";
 
 /** Shows the positions a card can learn and sends the choice. The server checks the rules and takes the coins. */
-export function PositionTrainer({ cardId, learnable, learned, price }: { cardId: string; learnable: string[]; learned: string[]; price: number }) {
+export function PositionTrainer({ cardId, learnable, learned, price, onLearned }: { cardId: string; learnable: string[]; learned: string[]; price: number; onLearned?: () => void }) {
   const router = useRouter();
   const [choosing, setChoosing] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -29,6 +29,7 @@ export function PositionTrainer({ cardId, learnable, learned, price }: { cardId:
     setChoosing(false);
     setPicked(null);
     router.refresh();
+    onLearned?.();
   }
 
   return (

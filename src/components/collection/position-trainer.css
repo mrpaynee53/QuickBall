@@ -3,3 +3,8 @@
 .position-confirm { display: flex; flex-direction: column; gap: var(--space-2); }
 .position-confirm p { font-size: 0.9rem; }
 .position-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* In a card window (Collection and Team) the action blocks use the full width under the card and its details. */
+.card-dialog-body > .position-trainer, .card-dialog-body > .card-dialog-actions { grid-column: 1 / -1; }
+.card-dialog-actions { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; }
+.card-dialog-actions .row { display: flex; flex-wrap: wrap; gap: var(--space-2); }

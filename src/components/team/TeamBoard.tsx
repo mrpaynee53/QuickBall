@@ -7,12 +7,11 @@ import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
 import { teamChemistry } from "@/lib/chemistry";
-import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
 import { playSound, unlockSound } from "@/lib/sound";
-import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
 import type { Position } from "@/server/modules/squad/formations";
 import { positionFit, type Fit } from "@/server/modules/squad/position-fit";
+import { CardDetailDialog } from "./CardDetailDialog";
 import "./team-board.css";
 
 export type SlotView = {
@@ -29,7 +28,8 @@ type Item = { userCardId: string; card: QuickballCardData };
 type CardsPage = { items: Item[]; pageCount: number };
 /** A squad slot (filled or empty), or a card from the collection. */
 type Source = { slot: number; card: QuickballCardData | null } | { userCardId: string; card: QuickballCardData };
-type Menu = { source: Source & { card: QuickballCardData }; x: number; y: number; confirmSell: boolean };
+/** The card whose window is open. */
+type Menu = { source: Source & { card: QuickballCardData } };
 
 async function fetchCards(q: string, page: number, signal?: AbortSignal): Promise<CardsPage> {
   const res = await fetch(`/api/team/cards?${new URLSearchParams({ q, position: "", page: String(page) })}`, { signal });
@@ -144,7 +144,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     router.refresh();
   }
 
-  // Click on a card opens its menu; "pick" means we are waiting for the second card.
+  // Click on a card opens its window; "pick" means we are waiting for the second card.
   const [menu, setMenu] = useState<Menu | null>(null);
   const [pick, setPick] = useState<Source | null>(null);
   const showBench = () => row.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -158,7 +158,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     }
   }
 
-  function tap(target: Source, element: HTMLElement) {
+  function tap(target: Source) {
     if (busy) return;
     unlockSound();
     if (pick) {
@@ -168,21 +168,13 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
       return setPick(null);
     }
     if (!target.card) return startPick(target);
-    const r = element.getBoundingClientRect();
-    setMenu({
-      source: target as Menu["source"],
-      x: Math.min(Math.max(r.left + r.width / 2, 88), window.innerWidth - 88),
-      y: Math.max(8, Math.min(r.top + 8, window.innerHeight - 190)),
-      confirmSell: false,
-    });
+    setMenu({ source: target as Menu["source"] });
   }
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") { setMenu(null); setPick(null); } };
-    const onScroll = () => setMenu(null);
     window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("scroll", onScroll); };
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   // Dragging still works; a press without movement is a normal click.
@@ -194,12 +186,12 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const cardProps = (source: Source) => ({
     role: "button",
     tabIndex: 0,
-    onClick: (ev: MouseEvent<HTMLElement>) => {
+    onClick: (_ev: MouseEvent<HTMLElement>) => {
       if (dragged.current) { dragged.current = false; return; }
-      tap(source, ev.currentTarget);
+      tap(source);
     },
     onKeyDown: (ev: KeyboardEvent<HTMLElement>) => {
-      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tap(source, ev.currentTarget); }
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tap(source); }
     },
     onPointerDown: (ev: PointerEvent<HTMLElement>) => {
       dragged.current = false;
@@ -241,8 +233,6 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     ) : (
       <span className="slot-empty"><b>+</b><small>{s.label}</small></span>
     );
-
-  const menuValue = menu ? sellValueOrNull(menu.source.card.ovr) : null;
 
   return (
     <div className="squad">
@@ -323,28 +313,18 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
       </section>
 
       {menu ? (
-        <>
-          <div className="slot-menu-backdrop" onClick={() => setMenu(null)} />
-          <div className="slot-menu" style={{ left: menu.x, top: menu.y }}>
-            {menu.confirmSell ? (
-              <>
-                <small>1 adet satılsın mı? Fazla kopyan varsa önce o satılır.</small>
-                <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void sell(menu.source.card.card_key)}>Evet, sat</Button>
-                <Button variant="secondary" className="btn-small" onClick={() => setMenu(null)}>Vazgeç</Button>
-              </>
-            ) : (
-              <>
-                <Button variant="primary" className="btn-small" disabled={menuValue === null} onClick={() => setMenu({ ...menu, confirmSell: true })}>
-                  {menuValue === null ? "Satılamaz" : `Sat +${formatCoins(menuValue)}`}
-                </Button>
-                {"slot" in menu.source ? (
-                  <Button variant="secondary" className="btn-small" onClick={() => { if ("slot" in menu.source) remove(menu.source.slot); setMenu(null); }}>Çıkar</Button>
-                ) : null}
-                <Button variant="secondary" className="btn-small" onClick={() => startPick(menu.source)}>Yer değiştir</Button>
-              </>
-            )}
-          </div>
-        </>
+        <CardDetailDialog
+          card={"slot" in menu.source ? (entryAt(menu.source.slot)?.card ?? menu.source.card) : menu.source.card}
+          inSquadSlot={"slot" in menu.source}
+          busy={busy}
+          onClose={() => setMenu(null)}
+          onSell={(cardId) => void sell(cardId)}
+          onRemove={() => {
+            if ("slot" in menu.source) remove(menu.source.slot);
+            setMenu(null);
+          }}
+          onSwap={() => startPick(menu.source)}
+        />
       ) : null}
 
       {drag ? <span className="drag-ghost" style={{ left: drag.x, top: drag.y, width: 90 }}><CardThumb card={drag.card} /></span> : null}
