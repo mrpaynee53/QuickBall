@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { postJson } from "@/lib/post-json";
+import { unlockSound } from "@/lib/sound";
 import type { FriendRow, SearchHit } from "@/server/modules/social/friends-service";
 import type { InviteRow } from "@/server/modules/matches/service";
 import "./social.css";
@@ -42,6 +43,7 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
   async function act<T>(key: string, url: string, payload: unknown, okNotice?: string, onOk?: (body: T) => void) {
+    unlockSound(); // a click: lets the match broadcast play sounds on the next page
     setBusy(key);
     setError(null);
     setNotice(null);

@@ -20,7 +20,15 @@
 
 .match-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .match-board { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); text-align: center; }
-.match-team { font-weight: 700; overflow-wrap: anywhere; }
+.match-team { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.match-team-name { font-weight: 700; overflow-wrap: anywhere; }
+.match-scorers { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--text); }
+.match-scorers li { overflow-wrap: anywhere; }
+.match-scorers small { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.card-icon { flex: none; display: inline-block; width: 12px; height: 17px; border-radius: 2px; align-self: center; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.card-icon.is-yellow { background: var(--warning); }
+.card-icon.is-red { background: var(--negative); }
+.match-event.is-yellow_card, .match-event.is-red_card { color: var(--text); font-weight: 700; }
 .match-score { display: flex; flex-direction: column; align-items: center; }
 .match-score strong { font-family: var(--font-head); font-style: italic; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
 .match-score small { color: var(--text-2); }

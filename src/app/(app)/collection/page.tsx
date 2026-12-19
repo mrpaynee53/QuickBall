@@ -12,6 +12,7 @@ import {
   toQueryString,
   type RawParams,
 } from "@/server/modules/inventory/collection-query";
+import { EMPTY_STAT, getPlayerStats } from "@/server/modules/matches/player-stats";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { DevGrantPanel } from "@/components/collection/DevGrantPanel";
@@ -48,6 +49,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
     getCollectionFilterOptions(user.id),
   ]);
   const { items, total, copies, page, pageCount } = result;
+  const stats = await getPlayerStats(user.id, items.map((i) => i.card.id));
   const ownsNothing = total === 0 && !filtered;
   const showDevGrant = isDevGrantUser(user.username, process.env.DEV_GRANT_USERNAME); // TEMPORARY test tool
 
@@ -126,6 +128,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
               <BulkSell
                 items={items.map(({ card, count }) => {
                   const value = sellValueOrNull(card.ovr);
+                  const stat = stats.get(card.id) ?? EMPTY_STAT;
                   return {
                     id: card.id,
                     count,
@@ -140,6 +143,11 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                       ["Lig", toCardViewData(card).league ?? "-"],
                       ["Adet", String(count)],
                       ["Satış değeri", value !== null ? formatCoins(value) : "Satılamaz"],
+                      ["Oynadığı maç", String(stat.matches)],
+                      ["Gol", String(stat.goals)],
+                      ["Asist", String(stat.assists)],
+                      ["Sarı kart", String(stat.yellowCards)],
+                      ["Kırmızı kart", String(stat.redCards)],
                     ] as [string, string][],
                     card: <PlayerCard card={toCardViewData(card)} />,
                     action: value !== null ? <SellCardButton cardId={card.id} payout={value} copies={count} /> : null,

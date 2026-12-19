@@ -10,6 +10,7 @@ import { lockUser } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
 import { buildBotTeam } from "./bot-team";
+import { computeSideStats } from "./stats-logic";
 
 type Fail = { ok: false; error: string; status: number };
 export type Result<T> = { ok: true; value: T } | Fail;
@@ -18,37 +19,61 @@ const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 
 type SquadDb = Pick<typeof prisma, "squad">;
 
+type LoadedTeam = { team: MatchTeam; cardIds: Record<string, string> };
+
 /**
  * Builds the engine team from the saved squad. Rating = card OVR only: the chemistry-to-rating formula is not
- * approved yet (GAME_DESIGN.md section 14), so it is NOT applied. Returns null when fewer than 11 starters are set.
+ * approved yet (GAME_DESIGN.md section 14), so it is NOT applied. `cardIds` maps each match player id (a UserCard id)
+ * to its card, for the match record. Returns null when fewer than 11 starters are set.
  */
-async function loadTeam(db: SquadDb, userId: string): Promise<MatchTeam | null> {
+async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null> {
   const squad = await db.squad.findUnique({
     where: { userId },
     select: {
       formation: true,
       user: { select: { clubName: true, displayName: true } },
-      slots: { select: { slotIndex: true, userCard: { select: { id: true, card: { select: { playerName: true, ovr: true, positions: true } } } } } },
+      slots: { select: { slotIndex: true, userCard: { select: { id: true, cardId: true, card: { select: { playerName: true, ovr: true, positions: true } } } } } },
     },
   });
   if (!squad) return null;
   const bySlot = new Map(squad.slots.map((s) => [s.slotIndex, s.userCard]));
   const formation = getFormation(squad.formation) ?? getFormation(DEFAULT_FORMATION)!;
+  const cardIds: Record<string, string> = {};
 
   const starters: MatchPlayer[] = [];
   for (const l of formationLayout(formation)) {
     const uc = bySlot.get(l.index);
     if (!uc) return null;
     starters.push({ id: uc.id, name: uc.card.playerName, position: l.position as EnginePosition, rating: uc.card.ovr });
+    cardIds[uc.id] = uc.cardId;
   }
   if (starters.length !== STARTER_COUNT) return null;
 
   const bench: MatchPlayer[] = [];
   for (let i = STARTER_COUNT; i < SLOT_COUNT; i++) {
     const uc = bySlot.get(i);
-    if (uc) bench.push({ id: uc.id, name: uc.card.playerName, position: (uc.card.positions[0] ?? "CM") as EnginePosition, rating: uc.card.ovr });
+    if (!uc) continue;
+    bench.push({ id: uc.id, name: uc.card.playerName, position: (uc.card.positions[0] ?? "CM") as EnginePosition, rating: uc.card.ovr });
+    cardIds[uc.id] = uc.cardId;
   }
-  return { name: squad.user.clubName ?? squad.user.displayName, starters, bench };
+  return { team: { name: squad.user.clubName ?? squad.user.displayName, starters, bench }, cardIds };
+}
+
+/** Adds this match to the match record (appearances, goals, assists, cards) of the player's cards. Same transaction as the match. */
+async function recordStats(tx: Prisma.TransactionClient, userId: string, loaded: LoadedTeam, events: MatchEvent[], side: Side): Promise<void> {
+  for (const d of computeSideStats(loaded.team, loaded.cardIds, events, side)) {
+    await tx.playerStat.upsert({
+      where: { userId_cardId: { userId, cardId: d.cardId } },
+      create: { userId, cardId: d.cardId, matches: d.matches, goals: d.goals, assists: d.assists, yellowCards: d.yellowCards, redCards: d.redCards },
+      update: {
+        matches: { increment: d.matches },
+        goals: { increment: d.goals },
+        assists: { increment: d.assists },
+        yellowCards: { increment: d.yellowCards },
+        redCards: { increment: d.redCards },
+      },
+    });
+  }
 }
 
 const NO_SQUAD_SELF = "Maç için Takım sayfasında 11 oyuncuyu doldurman gerekiyor.";
@@ -117,7 +142,7 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
       if (claimed.count !== 1) return fail("Bu davet artık geçerli değil.", 409);
 
       const seed = randomUUID();
-      const result = simulateMatch({ seed, home, away });
+      const result = simulateMatch({ seed, home: home.team, away: away.team });
       await tx.match.update({
         where: { id: matchId },
         data: {
@@ -126,11 +151,13 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
           homeScore: result.score.home,
           awayScore: result.score.away,
           winner: result.winner,
-          lineups: { home, away } as unknown as Prisma.InputJsonValue,
+          lineups: { home: home.team, away: away.team } as unknown as Prisma.InputJsonValue,
           events: result.events as unknown as Prisma.InputJsonValue,
           stats: result.stats as unknown as Prisma.InputJsonValue,
         },
       });
+      await recordStats(tx, match.homeUserId, home, result.events, "home");
+      await recordStats(tx, userId, away, result.events, "away");
       return ok({ matchId });
     },
     { timeout: 15_000 },
@@ -186,7 +213,7 @@ export async function playBotMatch(userId: string, level: BotLevel): Promise<Res
       if (!home) return fail(NO_SQUAD_SELF, 409);
       const away = buildBotTeam(level);
       const seed = randomUUID();
-      const result = simulateMatch({ seed, home, away });
+      const result = simulateMatch({ seed, home: home.team, away });
       const now = new Date();
       const match = await tx.match.create({
         data: {
@@ -199,12 +226,13 @@ export async function playBotMatch(userId: string, level: BotLevel): Promise<Res
           homeScore: result.score.home,
           awayScore: result.score.away,
           winner: result.winner,
-          lineups: { home, away } as unknown as Prisma.InputJsonValue,
+          lineups: { home: home.team, away } as unknown as Prisma.InputJsonValue,
           events: result.events as unknown as Prisma.InputJsonValue,
           stats: result.stats as unknown as Prisma.InputJsonValue,
         },
         select: { id: true },
       });
+      await recordStats(tx, userId, home, result.events, "home");
       return ok({ matchId: match.id });
     },
     { timeout: 15_000 },
@@ -270,6 +298,8 @@ export async function listFinished(userId: string, take = 20): Promise<FinishedR
 
 export type MatchView = {
   viewerSide: Side;
+  /** Club logo of each side ("preset:<id>" or a small data: image). The test bot gets a preset crest. */
+  logos: Record<Side, string | null>;
   lineups: Record<Side, MatchTeam>;
   events: MatchEvent[];
   stats: Record<Side, TeamStats>;
@@ -281,11 +311,19 @@ export type MatchView = {
 export async function getMatchForUser(userId: string, matchId: string): Promise<MatchView | null> {
   const m = await prisma.match.findFirst({
     where: { id: matchId, status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
-    select: { homeUserId: true, homeScore: true, awayScore: true, winner: true, lineups: true, events: true, stats: true },
+    select: {
+      homeUserId: true, homeScore: true, awayScore: true, winner: true, lineups: true, events: true, stats: true,
+      homeUser: { select: { clubLogo: true, passwordHash: true } },
+      awayUser: { select: { clubLogo: true, passwordHash: true } },
+    },
   });
   if (!m || !m.lineups || !m.events || !m.stats) return null;
   return {
     viewerSide: m.homeUserId === userId ? "home" : "away",
+    logos: {
+      home: m.homeUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.homeUser.clubLogo,
+      away: m.awayUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.awayUser.clubLogo,
+    },
     lineups: m.lineups as unknown as Record<Side, MatchTeam>,
     events: m.events as unknown as MatchEvent[],
     stats: m.stats as unknown as Record<Side, TeamStats>,

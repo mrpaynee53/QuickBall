@@ -1,5 +1,7 @@
 // Short synthesized effects (Web Audio): no sound files, nothing to license.
-export type SoundName = "pick" | "place" | "coin" | "suspense" | "reveal" | "fanfare" | "error";
+export type SoundName =
+  | "pick" | "place" | "coin" | "suspense" | "reveal" | "fanfare" | "error"
+  | "goal" | "whistle" | "halftime" | "fulltime" | "offside" | "save" | "post" | "card" | "redcard";
 
 const KEY = "qb_muted";
 let ctx: AudioContext | null = null;
@@ -27,6 +29,16 @@ const NOTES: Record<SoundName, { wave: OscillatorType; notes: [number, number, n
   reveal: { wave: "triangle", notes: [[523, 0, 0.15], [659, 0.1, 0.15], [784, 0.2, 0.35]] },
   fanfare: { wave: "sawtooth", notes: [[392, 0, 0.18], [523, 0.16, 0.18], [659, 0.32, 0.18], [784, 0.48, 0.7], [523, 0.48, 0.7], [1047, 0.64, 0.6]] },
   error: { wave: "square", notes: [[180, 0, 0.12], [140, 0.12, 0.18]] },
+  // Match broadcast
+  goal: { wave: "triangle", notes: [[523, 0, 0.12], [659, 0.1, 0.12], [784, 0.2, 0.12], [1047, 0.3, 0.7], [784, 0.3, 0.7], [1319, 0.5, 0.6]] },
+  whistle: { wave: "sine", notes: [[2800, 0, 0.18], [2400, 0.18, 0.28]] },
+  halftime: { wave: "sine", notes: [[2800, 0, 0.15], [2800, 0.25, 0.15], [2800, 0.5, 0.5]] },
+  fulltime: { wave: "sine", notes: [[2800, 0, 0.2], [2800, 0.3, 0.2], [2800, 0.6, 0.8]] },
+  offside: { wave: "square", notes: [[1500, 0, 0.06], [1500, 0.12, 0.06], [1100, 0.24, 0.16]] },
+  save: { wave: "triangle", notes: [[200, 0, 0.08], [150, 0.06, 0.12]] },
+  post: { wave: "triangle", notes: [[1760, 0, 0.12], [1320, 0.03, 0.35]] },
+  card: { wave: "square", notes: [[330, 0, 0.07], [220, 0.07, 0.14]] },
+  redcard: { wave: "sawtooth", notes: [[200, 0, 0.12], [150, 0.1, 0.12], [110, 0.2, 0.35]] },
 };
 
 export function playSound(name: SoundName): void {

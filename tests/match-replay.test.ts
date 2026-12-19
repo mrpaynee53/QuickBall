@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REPLAY_TOTAL_MS, eventClocks, eventTimes, scoreAfter } from "../src/components/matches/replay-logic.ts";
+import { REPLAY_TOTAL_MS, eventClocks, eventTimes, minuteLabel, scoreAfter, scorers } from "../src/components/matches/replay-logic.ts";
 
 type E = Parameters<typeof scoreAfter>[0][number];
 const events: E[] = [
@@ -36,4 +36,17 @@ test("scoreAfter follows the goal events", () => {
   assert.deepEqual(scoreAfter(events, 0), { home: 0, away: 0 });
   assert.deepEqual(scoreAfter(events, 2), { home: 1, away: 0 });
   assert.deepEqual(scoreAfter(events, 6), { home: 1, away: 1 });
+});
+
+test("minuteLabel and scorers", () => {
+  assert.equal(minuteLabel({ minute: 45, extra: 2 }), "45+2'");
+  assert.equal(minuteLabel({ minute: 12, extra: 0 }), "12'");
+  const evs: E[] = [
+    { minute: 12, extra: 0, type: "goal", team: "home", playerId: "a", score: { home: 1, away: 0 } },
+    { minute: 30, extra: 0, type: "goal", team: "away", playerId: "b", score: { home: 1, away: 1 } },
+    { minute: 45, extra: 1, type: "goal", team: "home", playerId: "a", score: { home: 2, away: 1 } },
+  ];
+  assert.deepEqual(scorers(evs, 3, "home"), [{ playerId: "a", minutes: ["12'", "45+1'"] }]);
+  assert.deepEqual(scorers(evs, 3, "away"), [{ playerId: "b", minutes: ["30'"] }]);
+  assert.deepEqual(scorers(evs, 1, "away"), []); // goals not shown yet are not listed
 });

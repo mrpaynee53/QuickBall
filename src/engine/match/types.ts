@@ -53,6 +53,9 @@ export type EventType =
   | "foul"
   | "offside"
   | "substitution"
+  /** Cards are part of the event vocabulary (GAME_DESIGN.md section 7) but the engine does not produce them yet. */
+  | "yellow_card"
+  | "red_card"
   | "halftime"
   | "fulltime";
 
@@ -61,9 +64,9 @@ export type MatchEvent = {
   minute: number;
   extra: number;
   type: EventType;
-  /** The team the event belongs to: the attacking side for shots, the fouling side for fouls. */
+  /** The team the event belongs to: the attacking side for shots, the fouling side for fouls, the carded player's side for cards. */
   team?: Side;
-  /** Shooter (goal, save, miss, post), fouling player, offside player or the player coming on. */
+  /** Shooter (goal, save, miss, post), fouling player, offside player, carded player or the player coming on. */
   playerId?: string;
   /** Goal only: the player who made the goal, when there was one. */
   assistId?: string;

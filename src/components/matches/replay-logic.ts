@@ -41,3 +41,23 @@ export function scoreAfter(events: readonly MatchEvent[], count: number): { home
   }
   return score;
 }
+
+/** "12'" or "45+2'". */
+export function minuteLabel(e: Pick<MatchEvent, "minute" | "extra">): string {
+  return `${e.minute}${e.extra ? `+${e.extra}` : ""}'`;
+}
+
+/** Goal scorers of one side among the first `count` events, in order of the first goal, each with all minutes. */
+export function scorers(events: readonly MatchEvent[], count: number, side: "home" | "away"): { playerId: string; minutes: string[] }[] {
+  const order: string[] = [];
+  const minutes = new Map<string, string[]>();
+  for (const e of events.slice(0, count)) {
+    if (e.type !== "goal" || e.team !== side || !e.playerId) continue;
+    if (!minutes.has(e.playerId)) {
+      minutes.set(e.playerId, []);
+      order.push(e.playerId);
+    }
+    minutes.get(e.playerId)!.push(minuteLabel(e));
+  }
+  return order.map((playerId) => ({ playerId, minutes: minutes.get(playerId)! }));
+}

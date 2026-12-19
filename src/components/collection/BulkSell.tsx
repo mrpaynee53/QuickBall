@@ -153,6 +153,7 @@ export function BulkSell({ items }: { items: Item[] }) {
                 </div>
               ))}
             </dl>
+            {open.action ? <div className="card-dialog-actions">{open.action}</div> : null}
             <Button variant="secondary" onClick={() => dialog.current?.close()}>
               Kapat
             </Button>

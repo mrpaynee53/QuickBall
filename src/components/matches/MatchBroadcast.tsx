@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MatchEvent, MatchTeam, Side, TeamStats } from "@/engine/match/types";
 import { Button } from "@/components/ui/Button";
+import { ClubBadge } from "@/components/club/ClubBadge";
+import { playSound, unlockSound, type SoundName } from "@/lib/sound";
 import { resultFor } from "@/server/modules/social/social-logic";
-import { eventTimes, scoreAfter } from "./replay-logic";
+import { eventTimes, minuteLabel, scoreAfter, scorers } from "./replay-logic";
 import "../social/social.css";
 
 export type BroadcastData = {
   viewerSide: Side;
+  logos: Record<Side, string | null>;
   lineups: Record<Side, MatchTeam>;
   events: MatchEvent[];
   stats: Record<Side, TeamStats>;
@@ -17,14 +20,26 @@ export type BroadcastData = {
   winner: Side | "draw";
 };
 
-const clock = (e: MatchEvent) => `${e.minute}${e.extra ? `+${e.extra}` : ""}'`;
+/** Sound for each kind of event; events not listed are silent. */
+const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
+  kickoff: "whistle",
+  goal: "goal",
+  save: "save",
+  post: "post",
+  offside: "offside",
+  substitution: "pick",
+  yellow_card: "card",
+  red_card: "redcard",
+  halftime: "halftime",
+  fulltime: "fulltime",
+};
 
 /**
  * Replays the stored event log like a live broadcast (about 2.5 minutes). Nothing is decided here:
  * the server already played the match and saved every event.
  */
 export function MatchBroadcast({ data }: { data: BroadcastData }) {
-  const { events, lineups, stats, viewerSide, winner } = data;
+  const { events, lineups, logos, stats, viewerSide, winner } = data;
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
   const done = shown >= events.length;
@@ -44,6 +59,25 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
     }, 200);
     return () => clearInterval(timer);
   }, [events.length, times]);
+
+  // Browsers start audio only after a tap or click: the first one on this page unlocks it.
+  useEffect(() => {
+    const unlock = () => unlockSound();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
+
+  // Sounds for the events that just appeared. A big jump ("Sonucu göster") plays nothing.
+  const played = useRef(0);
+  useEffect(() => {
+    const from = played.current;
+    played.current = shown;
+    if (shown <= from || shown - from > 4) return;
+    for (const e of events.slice(from, shown)) {
+      const sound = SOUND_OF[e.type];
+      if (sound) playSound(sound);
+    }
+  }, [shown, events]);
 
   const names = useMemo(() => {
     const map = new Map<string, string>();
@@ -66,6 +100,8 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
       case "foul": return `Faul · ${who(e.playerId)} (${team(e.team)})`;
       case "offside": return `Ofsayt · ${who(e.playerId)} (${team(e.team)})`;
       case "substitution": return `Oyuncu değişikliği (${team(e.team)}) · Giren: ${who(e.playerId)}, çıkan: ${who(e.outId)}`;
+      case "yellow_card": return `Sarı kart · ${who(e.playerId)} (${team(e.team)})`;
+      case "red_card": return `Kırmızı kart · ${who(e.playerId)} (${team(e.team)})`;
       case "halftime": return "Devre arası";
       case "fulltime": return "Maç bitti!";
     }
@@ -75,6 +111,20 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
   const last = shown > 0 ? events[shown - 1] : null;
   const feed = events.slice(0, shown).map((e, i) => ({ e, i })).reverse();
   const outcome = resultFor(viewerSide, winner);
+
+  const teamBlock = (side: Side) => (
+    <div className={`match-team side-${side}`}>
+      <ClubBadge logo={logos[side]} size={56} />
+      <span className="match-team-name">{lineups[side].name}</span>
+      <ul className="match-scorers" aria-label={`${lineups[side].name} golleri`}>
+        {scorers(events, shown, side).map((s) => (
+          <li key={s.playerId}>
+            ⚽ {who(s.playerId)} <small>{s.minutes.join(", ")}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 
   const rows: [string, number, number, string?][] = [
     ["Topla oynama", stats.home.possession, stats.away.possession, "%"],
@@ -90,12 +140,12 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
   return (
     <div className="match-page">
       <section className="panel match-board" aria-label="Skor">
-        <div className="match-team">{lineups.home.name}</div>
+        {teamBlock("home")}
         <div className="match-score" role="status" aria-live="polite">
           <strong>{score.home} - {score.away}</strong>
-          <small>{done ? "Maç bitti" : last ? clock(last) : "0'"}</small>
+          <small>{done ? "Maç bitti" : last ? minuteLabel(last) : "0'"}</small>
         </div>
-        <div className="match-team">{lineups.away.name}</div>
+        {teamBlock("away")}
       </section>
 
       {done ? (
@@ -117,7 +167,10 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
         <ul className="match-feed">
           {feed.map(({ e, i }) => (
             <li key={i} className={`match-event is-${e.type}${e.team ? ` side-${e.team}` : ""}`}>
-              <span className="match-event-time">{clock(e)}</span>
+              <span className="match-event-time">{minuteLabel(e)}</span>
+              {e.type === "yellow_card" || e.type === "red_card" ? (
+                <i className={`card-icon ${e.type === "yellow_card" ? "is-yellow" : "is-red"}`} aria-hidden="true" />
+              ) : null}
               <span>{describe(e)}</span>
             </li>
           ))}
