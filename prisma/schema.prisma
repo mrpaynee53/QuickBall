@@ -25,11 +25,6 @@ model User {
   packOpenings PackOpening[]
   claimEvents  ClaimEvent[]
   squad        Squad?
-  friendshipsSent     Friendship[] @relation("FriendshipRequester")
-  friendshipsReceived Friendship[] @relation("FriendshipAddressee")
-  matchesHome         Match[]      @relation("MatchHome")
-  matchesAway         Match[]      @relation("MatchAway")
-  playerStats         PlayerStat[]
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -93,7 +88,6 @@ model Card {
   updatedAt       DateTime     @updatedAt
   owners          UserCard[]
   packOpenings    PackOpening[]
-  playerStats     PlayerStat[]
 
   @@index([category])
   @@index([ovr])
@@ -123,6 +117,7 @@ enum CoinTransactionType {
   STARTING_BALANCE
   PACK_PURCHASE
   CARD_SALE
+  MARKET_PURCHASE
 }
 
 /// Append-only coin ledger (GAME_DESIGN.md section 9). Rows are only ever inserted, never updated
@@ -224,76 +219,4 @@ model SquadSlot {
 
   @@unique([squadId, slotIndex])
   @@unique([squadId, cardId])
-}
-
-enum FriendshipStatus {
-  PENDING
-  ACCEPTED
-}
-
-/// A friend request and the friendship it becomes are ONE row. pairKey = both user ids sorted and joined,
-/// so A->B and B->A are the same row and cannot exist twice.
-model Friendship {
-  id          String           @id @default(cuid())
-  requesterId String
-  requester   User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  addresseeId String
-  addressee   User             @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
-  pairKey     String           @unique
-  status      FriendshipStatus @default(PENDING)
-  createdAt   DateTime         @default(now())
-  respondedAt DateTime?
-
-  @@index([requesterId, status])
-  @@index([addresseeId, status])
-}
-
-enum MatchStatus {
-  INVITED
-  DECLINED
-  CANCELLED
-  PLAYED
-}
-
-/// A friend match. homeUser sent the invite, awayUser accepted it. On accept the server plays the whole match;
-/// seed + event log + lineups are stored and the browser only replays the log like a live broadcast.
-model Match {
-  id         String      @id @default(cuid())
-  homeUserId String
-  homeUser   User        @relation("MatchHome", fields: [homeUserId], references: [id], onDelete: Cascade)
-  awayUserId String
-  awayUser   User        @relation("MatchAway", fields: [awayUserId], references: [id], onDelete: Cascade)
-  status     MatchStatus @default(INVITED)
-  expiresAt  DateTime
-  createdAt  DateTime    @default(now())
-  playedAt   DateTime?
-  seed       String?
-  homeScore  Int?
-  awayScore  Int?
-  /// "home" | "away" | "draw"
-  winner     String?
-  lineups    Json?
-  events     Json?
-  stats      Json?
-
-  @@index([homeUserId, status])
-  @@index([awayUserId, status])
-}
-
-/// Match record of one card for one player, summed over all copies of the card. Written in the same transaction
-/// that stores a finished match. Matches = appearances (starting eleven or came on as a substitute).
-model PlayerStat {
-  id          String @id @default(cuid())
-  userId      String
-  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  cardId      String
-  card        Card   @relation(fields: [cardId], references: [id], onDelete: Restrict)
-  matches     Int    @default(0)
-  goals       Int    @default(0)
-  assists     Int    @default(0)
-  yellowCards Int    @default(0)
-  redCards    Int    @default(0)
-
-  @@unique([userId, cardId])
-  @@index([cardId])
 }
