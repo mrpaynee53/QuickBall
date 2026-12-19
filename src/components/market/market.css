@@ -4,12 +4,11 @@
 .market-ok { font-size: 0.8rem; color: var(--positive); text-align: center; }
 
 .market-filters { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.market-filters .mf-wide, .market-filters .mf-search, .market-filters .mf-actions { grid-column: 1 / -1; }
+.market-filters .mf-wide, .market-filters .mf-actions { grid-column: 1 / -1; }
 .market-filters .mf-actions { display: flex; gap: var(--space-3); }
 @media (min-width: 960px) {
   .market-filters { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .market-filters .mf-wide { grid-column: span 4; }
-  .market-filters .mf-search { grid-column: span 4; }
-  .market-filters .mf-num { grid-column: span 2; }
+    .market-filters .mf-num { grid-column: span 3; }
   .market-filters .mf-actions { grid-column: 1 / -1; }
 }

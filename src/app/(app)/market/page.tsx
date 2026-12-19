@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { COLLECTION_CATEGORIES, COLLECTION_POSITIONS, type RawParams } from "@/server/modules/inventory/collection-query";
 import { hasActiveMarketFilters, marketQueryString, parseMarketQuery } from "@/server/modules/market/market-query";
-import { getMarketCountries, listMarket } from "@/server/modules/market/service";
+import { getMarketClubGroups, getMarketCountries, listMarket } from "@/server/modules/market/service";
+import { LEAGUE_NAMES, LEAGUE_ORDER } from "@/server/modules/cards/club-leagues";
+import { LeagueClubSelect } from "@/components/market/LeagueClubSelect";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { Pagination } from "@/components/collection/Pagination";
@@ -30,7 +32,9 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
 
   const filters = parseMarketQuery(await searchParams);
   const filtered = hasActiveMarketFilters(filters);
-  const [{ items, total, page, pageCount }, countries] = await Promise.all([listMarket(user.id, filters), getMarketCountries()]);
+  const [{ items, total, page, pageCount }, countries, clubGroups] = await Promise.all([listMarket(user.id, filters), getMarketCountries(), getMarketClubGroups()]);
+  // Leagues that have at least one club in the data.
+  const leagues = LEAGUE_ORDER.filter((l) => clubGroups[l].length > 0).map((l) => ({ id: l, name: LEAGUE_NAMES[l] }));
 
   return (
     <>
@@ -41,6 +45,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
 
       <section className="panel">
         <form className="market-filters" method="get">
+          <LeagueClubSelect leagues={leagues} clubs={clubGroups} defaultLeague={filters.league ?? ""} defaultClub={filters.club ?? ""} />
           <div className="mf-wide">
             <Select id="country" label="Ülke" placeholder="Ülke (Hepsi)" defaultValue={filters.country ?? ""}
               options={countries.map((c) => ({ value: c, label: c }))} />
@@ -53,7 +58,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
             <Select id="category" label="Kart türü" placeholder="Kart türü (Hepsi)" defaultValue={filters.category ?? ""}
               options={COLLECTION_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] ?? c }))} />
           </div>
-          <div className="mf-search">
+          <div className="mf-wide">
             <Field id="q" label="Oyuncu ara" placeholder="Oyuncu ara…" defaultValue={filters.q} autoComplete="off" maxLength={40} />
           </div>
           <div className="mf-num">

@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
 import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
 import { PAGE_SIZE } from "@/server/modules/inventory/collection-query";
+import { KNOWN_CLUBS, clubsOfLeague, groupClubsByLeague, type LeagueId } from "@/server/modules/cards/club-leagues";
 import { marketPrice, ovrsInPriceRange } from "./market-logic";
 import type { MarketFilters } from "./market-query";
 
@@ -21,7 +22,13 @@ function marketWhere(f: MarketFilters): Prisma.CardWhereInput {
   if (f.category) and.push({ category: f.category });
   if (f.position) and.push({ positions: { has: f.position } });
   if (f.country) and.push({ country: f.country });
-  if (f.club) and.push({ club: f.club });
+  if (f.club) {
+    and.push({ club: f.club });
+  } else if (f.league === "other") {
+    and.push({ OR: [{ club: null }, { club: { notIn: [...KNOWN_CLUBS] } }] });
+  } else if (f.league) {
+    and.push({ club: { in: [...clubsOfLeague(f.league)] } });
+  }
   if (f.ovrMin !== null) and.push({ ovr: { gte: f.ovrMin } });
   if (f.ovrMax !== null) and.push({ ovr: { lte: f.ovrMax } });
   return { AND: and };
@@ -31,6 +38,12 @@ function marketWhere(f: MarketFilters): Prisma.CardWhereInput {
 export async function getMarketCountries(): Promise<string[]> {
   const rows = await prisma.card.groupBy({ by: ["country"], where: { country: { not: null } }, orderBy: { country: "asc" } });
   return rows.map((r) => r.country).filter((c): c is string => c !== null && !["Unknown", "Unlisted"].includes(c));
+}
+
+/** The clubs that exist in the card data, grouped by league (for the League and Club dropdowns). */
+export async function getMarketClubGroups(): Promise<Record<LeagueId, string[]>> {
+  const rows = await prisma.card.groupBy({ by: ["club"], where: { club: { not: null } }, orderBy: { club: "asc" } });
+  return groupClubsByLeague(rows.flatMap((r) => (r.club ? [r.club] : [])));
 }
 
 /** One page of market cards (best first) with how many copies the player already owns. Read only. */
