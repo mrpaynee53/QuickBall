@@ -126,6 +126,7 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
     </div>
   );
 
+  const cards = (type: MatchEvent["type"], side: Side) => events.filter((e) => e.type === type && e.team === side).length;
   const rows: [string, number, number, string?][] = [
     ["Topla oynama", stats.home.possession, stats.away.possession, "%"],
     ["Şut", stats.home.shots, stats.away.shots],
@@ -134,6 +135,8 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
     ["Direk", stats.home.posts, stats.away.posts],
     ["Korner", stats.home.corners, stats.away.corners],
     ["Faul", stats.home.fouls, stats.away.fouls],
+    ["Sarı kart", cards("yellow_card", "home"), cards("yellow_card", "away")],
+    ["Kırmızı kart", cards("red_card", "home"), cards("red_card", "away")],
     ["Ofsayt", stats.home.offsides, stats.away.offsides],
   ];
 

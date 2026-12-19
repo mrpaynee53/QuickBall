@@ -1,9 +1,10 @@
 // Match simulation: one tick per minute (stoppage time included). PURE and seeded.
 //
-// Each tick: who has the ball -> maybe a foul -> maybe an offside -> maybe an attack.
+// Each tick: who has the ball -> maybe a foul (and a card) -> maybe an offside -> maybe an attack.
 // An attack: shot? -> post? -> on target? -> goal or save. Strength differences only move the
 // probabilities, so a stronger team usually wins but is never guaranteed to (GAME_DESIGN.md section 7).
-// Not built yet (agreed order): injuries, cards, penalties.
+// Cards: after a foul a yellow or red card may follow; a red card (or a second yellow) sends the player off and
+// the team plays on with one man less. Not built yet (agreed order): injuries, penalties.
 
 import { MATCH_CONFIG as C } from "./config.ts";
 import { createRng, type Rng } from "./rng.ts";
@@ -22,6 +23,8 @@ type TeamState = {
   subsUsed: number;
   plannedSubMinutes: number[];
   strength: TeamStrength;
+  /** Players who already have one yellow card in this match. */
+  yellowed: Set<string>;
   stats: Omit<TeamStats, "possession">;
 };
 
@@ -48,6 +51,7 @@ function initTeam(team: MatchTeam, rng: Rng): TeamState {
     subsUsed: 0,
     plannedSubMinutes: [...minutes].sort((a, b) => a - b),
     strength: computeStrength(team.starters),
+    yellowed: new Set(),
     stats: { goals: 0, shots: 0, shotsOnTarget: 0, saves: 0, posts: 0, corners: 0, fouls: 0, offsides: 0 },
   };
 }
@@ -117,6 +121,28 @@ export function simulateMatch(input: MatchInput): MatchResult {
     }
   }
 
+  /** The player leaves the pitch for good; the team plays on with one man less and its strength is recalculated. */
+  function sendOff(side: Side, player: MatchPlayer): void {
+    const t = teams[side];
+    if (t.onPitch.length <= C.cards.minPlayers) return;
+    emit({ type: "red_card", team: side, playerId: player.id });
+    t.onPitch = t.onPitch.filter((p) => p.id !== player.id);
+    t.strength = computeStrength(t.onPitch);
+  }
+
+  /** After a foul: a direct red card, a yellow card, or nothing. A second yellow card for the same player is a red card. */
+  function discipline(side: Side, player: MatchPlayer): void {
+    if (lineOf(player.position) === "GK") return; // goalkeepers never foul in this engine, but never send one off
+    if (rng.chance(C.cards.redChance)) {
+      sendOff(side, player);
+      return;
+    }
+    if (!rng.chance(C.cards.yellowChance)) return;
+    emit({ type: "yellow_card", team: side, playerId: player.id });
+    if (teams[side].yellowed.has(player.id)) sendOff(side, player);
+    else teams[side].yellowed.add(player.id);
+  }
+
   /** A substitute comes on only when he is clearly better than a starter of the same line. */
   function trySubstitution(side: Side): void {
     const t = teams[side];
@@ -150,7 +176,9 @@ export function simulateMatch(input: MatchInput): MatchResult {
     if (rng.chance(C.foulPerTick)) {
       const fouling = rng.chance(C.foulByDefendingShare) ? other(owner) : owner;
       teams[fouling].stats.fouls++;
-      emit({ type: "foul", team: fouling, playerId: pick(fouling, C.foulLineWeight).id });
+      const fouler = pick(fouling, C.foulLineWeight);
+      emit({ type: "foul", team: fouling, playerId: fouler.id });
+      discipline(fouling, fouler);
     }
     if (rng.chance(C.offsidePerTick)) {
       teams[owner].stats.offsides++;

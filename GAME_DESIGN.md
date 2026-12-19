@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.8** – Arkadaşlar, arkadaş maçları, kartlar ve pozisyon eğitimi kararlaştırıldı (sahibinin kararı; ayrıntılar bölüm 5 ve 7). Oyuncular kullanıcı adıyla arama yapıp arkadaşlık isteği gönderir, karşı taraf kabul edince arkadaş olunur. Arkadaşa 10 dakika geçerli maç daveti atılır; iki tarafın da 11 oyunculu kadrosu olmalıdır. Maç sunucuda anında oynanır, istemci kayıtlı olay günlüğünü canlı yayın gibi gösterir. Maç ödülleri (galibiyette 10.000 coin ve düşük ihtimalle paket) ve ödül farm koruması henüz kararlaştırılmadı, bu yüzden şimdilik ödül yok. Maç motoruna kartlar eklendi: her faulden sonra %0,5 doğrudan kırmızı, aksi halde %15 sarı kart; aynı oyuncuya ikinci sarı kırmızıya döner; kırmızı gören oyuncu çıkar ve takım eksik devam eder; sonraki maçlara ceza yok. Pozisyon eğitimi: her yeni pozisyon 10.000 coin, kalıcı, kartın başlangıçtaki pozisyonlarına "yakın" olan pozisyonlardan öğrenilir. Kartların maç kaydı (maç, gol, asist, sarı ve kırmızı kart) kart başına tutulur ve koleksiyonda gösterilir. Test botu (geçici, yalnızca sahip için) eklendi.
 - **v1.7** – Claim havuzu genişletildi (sahibinin kararı): Hourly Claim ve Bulk Claim artık tüm kart havuzundan (Gold, Silver, Bronze, Special ve Icon; şu an 19.748 kart) verir ve her kartın olasılığı aynıdır. Önceki kural (yalnızca Gold, Silver, Bronze) kaldırıldı. Paketlerin havuzları, fiyatları (Gold 27.000, Special 155.000, Icons 550.000) ve diğer kurallar değişmedi. Bilinen etki: claim'lerden gelen kartların ortalama satış değeri kart başına yaklaşık 3.108'den 10.599 coine çıkar; her gün 24 Hourly + 2 Bulk Claim (34 kart) kullanıp hepsini satan bir oyuncu için yaklaşık 106.000'den 360.000 coine; Icon claim'den yaklaşık 3 günde bir, Special günde yaklaşık 1 kez gelir. Paket fiyatlarının dengesi bu yüzden ayrıca gözden geçirilebilir.
 - **v1.6** – Kart havuzu gerçek kart dosyasıyla (`quickball_cards_100pct.csv`) içe aktarıldı: 19.748 kart (Gold 1.974, Silver 9.339, Bronze 7.661, Icon 174, TOTW 478, UCL 30, Thunderstruck 92). Special havuz 623'ten 600 karta indi (23 Thunderstruck ve 1 Silver kart dosyada yok, sahibi önemsiz buldu), bu yüzden Special Pack ortalama kaybı %20,4'ten %26,1'e çıktı. **Special Pack fiyatı 168.000'den 155.000 coine düşürüldü** (ortalama kayıp %20 hedefine döndü). Gold Pack (27.000) ve Icons Pack (550.000) fiyatları değişmedi. Kart dosyasında ülke ve kulüp bilgisi var; lig sütunu 11.043 kartta yer tutucu ("League") olduğu için boş bırakıldı. Oyun mekanikleri değişmedi.
 - **v1.5** – Kart havuzu, paketler, claim'ler, günlük görevler ve ekonomi kararlaştırıldı (ayrıntılar bölüm 2, 3, 9, 12 ve 14). Üç paket (Gold, Special, Icons) coinle satın alınır; Special Pack ikon içermez. Hourly Claim 1, Bulk Claim 5 kart verir (yalnızca Gold, Silver, Bronze havuzu). Kart değeri yalnızca OVR'ye bağlıdır, kart satışında değerin %85'i ödenir. Her yeni oyuncu 100.000 coinle başlar. Beş günlük görevin tamamı bitince 1 Gold Pack verilir. **Geliştirme fazı değişikliği:** minimal coin sistemi (bakiye, kayıt defteri, paket satın alma, kart satışı) Phase 5'ten Phase 2'ye alındı. Paket fiyatları (27.000 / 168.000 / 550.000) temizlenmiş gerçek kart havuzlarıyla ve tam OVR değer tablosuyla kontrol edildi: ortalama kayıp %20,4 ile %21,4 arasında, fiyatlar değişmedi. OVR 76-89 değerleri tabloya işlendi (76-79 öneri olarak kabul edildi). Satış bedelinde küsurat çıkarsa aşağı yuvarlanır.
@@ -47,6 +48,13 @@ Do not apply rating-based probability weighting.
 Do not make high-rated cards more likely or less likely individually.
 
 The probability is calculated across the entire eligible pool of the source being used.
+
+### Card record (v1.8)
+
+- For every card a player owns, the game keeps a match record: matches played, goals, assists, yellow cards and red cards.
+- The record belongs to the player and the card (all copies of the card together), and is shown on the card's detail screen in the Collection.
+- A match counts when the card is in the starting eleven or comes on as a substitute.
+- Selling copies does not delete the record.
 
 ## 3. CARD ACQUISITION
 
@@ -99,7 +107,7 @@ There are five daily tasks:
 
 ### Other planned methods
 
-- Match victory rewards.
+- Match victory rewards (not decided yet: the owner wants 10,000 coins per win and a small chance of a pack; the chances and an anti-farming limit are still to be decided).
 - Future events and special rewards.
 
 ## 4. SQUAD BUILDING
@@ -156,7 +164,13 @@ Rules:
 
 Once a player learns a position, playing in that position should not cause a position-related chemistry penalty.
 
-The compatibility table and prices are still to be determined.
+Decided in v1.8 (owner):
+
+- **Price:** 10,000 coins for every learned position, whatever the card.
+- **Which positions:** a card can learn the "close" positions of the positions it started with (the same neighbour table the Team screen uses for the yellow frame: LB-LWB, RB-RWB, LWB-LM, RWB-RM, LM-LW, RM-RW, CB-CDM, CDM-CM, CM-CAM, CAM-CF, CF-ST, CF-LW, CF-RW, CAM-LM, CAM-RM, CM-LM, CM-RM). Learned positions are not a new starting point, so a card cannot move far away step by step. Nobody can learn GK.
+- **Scope:** a learned position belongs to the player and the card, and applies to every copy of that card. It never removes the card's original positions.
+- **Where it is done:** on the card's detail screen in the Collection ("Pozisyon değiştir"). The server checks ownership, the rules and the balance; the coins and the new position are written in one transaction (ledger type POSITION_TRAINING).
+- Note: LW and RW are not neighbours in this table, so LW does not learn RW. Add the pair here if that should be allowed.
 
 ## 6. TEAM STRENGTH
 
@@ -238,6 +252,15 @@ The engine should support:
 - Half-time
 - Full-time
 
+### Cards (v1.8)
+
+- After every foul: first a 0.5% chance of a direct red card; otherwise a 15% chance of a yellow card.
+- A second yellow card for the same player in the same match is a red card (yellow card, then red card).
+- A player who is sent off leaves the pitch and cannot be replaced; his team plays on with one man less, and the team's strength is recalculated from the players who remain.
+- No suspension: a sent-off player can play the next match.
+- Goalkeepers are never carded. A team is never reduced below 7 players (safety net).
+- Measured with the engine at v1.8 (two equal teams, 2,000 matches): about 2.8 yellow cards and 0.3 red cards per match.
+
 ### Match statistics
 
 Record:
@@ -261,6 +284,15 @@ Record:
 - A team with high attack but weak defense should be capable of scoring and conceding frequently.
 
 The match engine must be tested through many simulated matches to identify unrealistic results.
+
+### Friends and friend matches (v1.8)
+
+- Players find each other by username (at least 3 characters), send a friend request, and the other player accepts or rejects it. Either player can remove a friend later.
+- A player can invite a friend to a match. The invite is valid for 10 minutes. Both players need a full starting eleven.
+- When the friend accepts, the server plays the whole match at once (the pure engine, with a stored seed), saves the event log and the two line-ups, and the browser replays the log over about 2.5 minutes like a live broadcast, with sounds and a goal list under each club name.
+- Match rating of a player is the card OVR only for now (chemistry is not applied until its formula is approved).
+- Match rewards are NOT given yet (see section 3, "Other planned methods").
+- A temporary test bot (owner only) plays a match against the player's squad at once; it has no rewards either and is removed when testing ends.
 
 ## 8. INJURIES AND SUBSTITUTIONS
 
@@ -338,7 +370,7 @@ Coin uses:
 
 - Buying packs.
 - Buying cards (transfer market, Phase 5).
-- Position training.
+- Position training (10,000 coins per learned position, see section 5).
 - Other future features.
 
 ### Pack price target
@@ -492,10 +524,10 @@ Follow this order:
 The following details are intentionally not finalized:
 
 - Source of league data. Country and club come with the card file; the league column is a placeholder ("League") on 11,043 cards, and the values on the other cards have not been checked. Needed for chemistry in Phase 3.
-- Exact reward amounts other than the daily-task Gold Pack.
+- Exact reward amounts other than the daily-task Gold Pack. Match win rewards (owner idea: 10,000 coins per win and a small chance of a pack), the pack chances and an anti-farming limit for friend matches.
 - Exact chemistry formula.
-- Position training prices and compatibility table.
-- Match engine formulas and event probabilities.
+- Match engine formulas and event probabilities (cards are decided, see section 7; the rest is still proposed).
+- How a sent-off player affects team strength: today strength is built from line averages, so a red card changes it only slightly. A stronger penalty needs a decision.
 - Injury probabilities and recovery durations.
 - Betting odds formula.
 - How OVR, position and chemistry combine into the four functional ratings (Attack, Midfield, Defense, Goalkeeper).

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
 
-type Item = { id: string; count: number; value: number | null; details: [string, string][]; card: ReactNode; action: ReactNode };
+type Item = { id: string; count: number; value: number | null; details: [string, string][]; card: ReactNode; action: ReactNode; extra?: ReactNode };
 type Pending = { mode: "selected" | "duplicates"; cardIds: string[]; count: number; payout: number };
 
 /** Card grid with "select and sell" and "sell duplicates". The server counts, decides and pays. */
@@ -154,6 +154,7 @@ export function BulkSell({ items }: { items: Item[] }) {
               ))}
             </dl>
             {open.action ? <div className="card-dialog-actions">{open.action}</div> : null}
+            {open.extra}
             <Button variant="secondary" onClick={() => dialog.current?.close()}>
               Kapat
             </Button>

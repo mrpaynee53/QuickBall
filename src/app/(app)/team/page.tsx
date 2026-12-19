@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { TeamBoard, type SlotView } from "@/components/team/TeamBoard";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
+import { withLearnedPositions } from "@/server/modules/positions/position-logic";
+import { getLearnedPositions } from "@/server/modules/positions/service";
 import { BENCH_COUNT, FORMATIONS, STARTER_COUNT, formationLayout, getFormation, DEFAULT_FORMATION } from "@/server/modules/squad/formations";
 import { positionFit } from "@/server/modules/squad/position-fit";
 import { getSquad } from "@/server/modules/squad/service";
@@ -20,10 +22,14 @@ export default async function TeamPage() {
   const squad = await getSquad(user.id);
   const formation = getFormation(squad.formation) ?? getFormation(DEFAULT_FORMATION)!;
   const layout = formationLayout(formation);
+  // Positions the player learned count as real positions of the card (green frame, full chemistry).
+  const learned = await getLearnedPositions(user.id, squad.slots.flatMap((s) => (s ? [s.card.id] : [])));
 
   const view = (index: number) => {
     const s = squad.slots[index];
-    return s ? { userCardId: s.userCardId, ovr: s.card.ovr, positions: s.card.positions, data: toCardViewData(s.card) } : null;
+    if (!s) return null;
+    const card = withLearnedPositions(s.card, learned);
+    return { userCardId: s.userCardId, ovr: card.ovr, positions: card.positions, data: toCardViewData(card) };
   };
 
   const pitch: SlotView[] = layout.map((l) => {

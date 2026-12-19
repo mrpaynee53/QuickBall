@@ -13,9 +13,12 @@ import {
   type RawParams,
 } from "@/server/modules/inventory/collection-query";
 import { EMPTY_STAT, getPlayerStats } from "@/server/modules/matches/player-stats";
+import { POSITION_TRAINING_PRICE, learnablePositions, withLearnedPositions } from "@/server/modules/positions/position-logic";
+import { getLearnedPositions } from "@/server/modules/positions/service";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { DevGrantPanel } from "@/components/collection/DevGrantPanel";
+import { PositionTrainer } from "@/components/collection/PositionTrainer";
 import { SellCardButton } from "@/components/collection/SellCardButton";
 import { BulkSell } from "@/components/collection/BulkSell";
 import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
@@ -49,7 +52,8 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
     getCollectionFilterOptions(user.id),
   ]);
   const { items, total, copies, page, pageCount } = result;
-  const stats = await getPlayerStats(user.id, items.map((i) => i.card.id));
+  const pageCardIds = items.map((i) => i.card.id);
+  const [stats, learnedByCard] = await Promise.all([getPlayerStats(user.id, pageCardIds), getLearnedPositions(user.id, pageCardIds)]);
   const ownsNothing = total === 0 && !filtered;
   const showDevGrant = isDevGrantUser(user.username, process.env.DEV_GRANT_USERNAME); // TEMPORARY test tool
 
@@ -129,6 +133,8 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                 items={items.map(({ card, count }) => {
                   const value = sellValueOrNull(card.ovr);
                   const stat = stats.get(card.id) ?? EMPTY_STAT;
+                  const learned = learnedByCard.get(card.id) ?? [];
+                  const view = toCardViewData(withLearnedPositions(card, learnedByCard));
                   return {
                     id: card.id,
                     count,
@@ -137,10 +143,10 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                       ["Oyuncu", card.playerName],
                       ["Kart türü", CATEGORY_LABELS[card.category] ?? card.category],
                       ["OVR", String(card.ovr)],
-                      ["Pozisyon", toCardViewData(card).positions_raw ?? "-"],
-                      ["Ülke", toCardViewData(card).country ?? "-"],
-                      ["Kulüp", toCardViewData(card).club ?? "-"],
-                      ["Lig", toCardViewData(card).league ?? "-"],
+                      ["Pozisyon", view.positions_raw || "-"],
+                      ["Ülke", view.country ?? "-"],
+                      ["Kulüp", view.club ?? "-"],
+                      ["Lig", view.league ?? "-"],
                       ["Adet", String(count)],
                       ["Satış değeri", value !== null ? formatCoins(value) : "Satılamaz"],
                       ["Oynadığı maç", String(stat.matches)],
@@ -149,8 +155,9 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                       ["Sarı kart", String(stat.yellowCards)],
                       ["Kırmızı kart", String(stat.redCards)],
                     ] as [string, string][],
-                    card: <PlayerCard card={toCardViewData(card)} />,
+                    card: <PlayerCard card={view} />,
                     action: value !== null ? <SellCardButton cardId={card.id} payout={value} copies={count} /> : null,
+                    extra: <PositionTrainer cardId={card.id} learnable={learnablePositions(card.positions, learned)} learned={learned} price={POSITION_TRAINING_PRICE} />,
                   };
                 })}
               />

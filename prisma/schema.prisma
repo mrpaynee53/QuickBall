@@ -30,6 +30,7 @@ model User {
   matchesHome         Match[]      @relation("MatchHome")
   matchesAway         Match[]      @relation("MatchAway")
   playerStats         PlayerStat[]
+  learnedPositions    LearnedPosition[]
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -94,6 +95,7 @@ model Card {
   owners          UserCard[]
   packOpenings    PackOpening[]
   playerStats     PlayerStat[]
+  learnedPositions LearnedPosition[]
 
   @@index([category])
   @@index([ovr])
@@ -123,6 +125,7 @@ enum CoinTransactionType {
   STARTING_BALANCE
   PACK_PURCHASE
   CARD_SALE
+  POSITION_TRAINING
 }
 
 /// Append-only coin ledger (GAME_DESIGN.md section 9). Rows are only ever inserted, never updated
@@ -296,4 +299,19 @@ model PlayerStat {
 
   @@unique([userId, cardId])
   @@index([cardId])
+}
+
+/// A position a player permanently learned for a card (GAME_DESIGN.md section 5). It applies to every copy of the
+/// card the player owns. The original positions of the card are never changed or removed.
+model LearnedPosition {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId    String
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  position  String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, cardId, position])
+  @@index([userId, cardId])
 }

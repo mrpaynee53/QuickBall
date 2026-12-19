@@ -46,6 +46,17 @@ export const MATCH_CONFIG = {
   foulLineWeight: { ATT: 1, MID: 2, DEF: 3, GK: 0 },
   offsidePerTick: 0.055,
 
+  /**
+   * Cards (owner approved, GAME_DESIGN.md v1.8). Checked after every foul: first a direct red card, otherwise a yellow card.
+   * A second yellow card for the same player is also a red card. No suspension in later matches.
+   */
+  cards: {
+    redChance: 0.005,
+    yellowChance: 0.15,
+    /** Safety net: a team is never reduced below this many players on the pitch. */
+    minPlayers: 7,
+  },
+
   /** Stoppage time in minutes: first half 1-3, second half 2-5. */
   addedTime: { firstHalf: { min: 1, max: 3 }, secondHalf: { min: 2, max: 5 } },
 
