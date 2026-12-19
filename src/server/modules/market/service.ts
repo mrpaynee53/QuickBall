@@ -54,8 +54,8 @@ export async function buyCard(userId: string, cardId: string): Promise<Result<{ 
       const price = marketPrice(card.ovr);
       if (price === null) return { ok: false, error: "Bu kart markette satılmıyor.", status: 400 };
 
-      // The balance check and the change are one statement; the ledger row is written with it.
-      const balance = await applyCoinChange(tx, userId, -price, "MARKET_PURCHASE", `market:${card.id}`);
+      // Uses the existing PACK_PURCHASE ledger type (no schema change); reference "market:<cardId>" marks a market buy.
+      const balance = await applyCoinChange(tx, userId, -price, "PACK_PURCHASE", `market:${card.id}`);
       if (balance === null) return { ok: false, error: "Yeterli coinin yok.", status: 402 };
 
       await tx.userCard.create({ data: { ownerId: userId, cardId: card.id } });
