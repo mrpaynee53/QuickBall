@@ -11,6 +11,11 @@ export function turkeyDayStart(now: Date): Date {
   return new Date(Math.floor(shifted / DAY_MS) * DAY_MS - TURKEY_OFFSET_MS);
 }
 
+/** "2026-12-20": the Turkey calendar day of this instant. Used to give the daily reward once per day. */
+export function turkeyDayKey(now: Date): string {
+  return new Date(now.getTime() + TURKEY_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 export function nextTurkeyReset(now: Date): Date {
   return new Date(turkeyDayStart(now).getTime() + DAY_MS);
 }

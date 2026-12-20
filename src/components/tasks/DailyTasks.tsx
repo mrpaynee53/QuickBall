@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import type { DailyTasks as DailyTasksData } from "@/server/modules/tasks/tasks-logic";
+import { DailyRewardButton } from "./DailyRewardButton";
 
-/** Shows today's task progress. Display only: the server counts everything. */
-export function DailyTasks({ data }: { data: DailyTasksData }) {
+/** Shows today's task progress and the reward. Display only: the server counts everything and gives the reward. */
+export function DailyTasks({ data }: { data: DailyTasksData & { rewardClaimed?: boolean } }) {
   return (
     <section className="panel" aria-label="Günlük görevler">
       <div className="panel-head">
@@ -22,9 +24,18 @@ export function DailyTasks({ data }: { data: DailyTasksData }) {
           </li>
         ))}
       </ul>
-      <p className="task-note">
-        Beş görevi bitirince 1 Gold Pack kazanacaksın; ödülün teslimi yakında eklenecek. Görevler her gün 00:00&apos;da (Türkiye saati) sıfırlanır.
-      </p>
+      {data.allDone ? (
+        data.rewardClaimed ? (
+          <p className="task-note">
+            Bugünün ödülünü aldın. Açılmamış Gold Pack&apos;in varsa <Link href="/packs">Paketler sayfasından</Link> açabilirsin.
+          </p>
+        ) : (
+          <div style={{ marginTop: "var(--space-4)" }}>
+            <DailyRewardButton />
+          </div>
+        )
+      ) : null}
+      <p className="task-note">Beş görevi bitirince 1 Gold Pack kazanırsın. Görevler her gün 00:00&apos;da (Türkiye saati) sıfırlanır.</p>
     </section>
   );
 }

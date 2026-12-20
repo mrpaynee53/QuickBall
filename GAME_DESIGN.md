@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.10** – Günlük görev ödülü teslim şekli kararlaştırıldı: beş görev bitince Dashboard'da "Ödülü al" tuşu çıkar; tuş günde bir kez (Türkiye günü) 1 açılmamış Gold Pack verir. Görevleri sunucu tekrar sayar.
 - **v1.9** – Maç ödülleri ve maç görevleri kararlaştırıldı (sahibinin kararı; ayrıntılar bölüm 3 ve 7). Arkadaş maçında her galibiyet bir ödül verir; ödül şu tablodan çekilir: %55 10.000 coin, %30 Gold Pack, %10 Special Pack, %5 Icons Pack. Beraberlikte iki oyuncuya da 5.000 coin verilir, kaybedene bir şey verilmez. Test botuyla oynanan maçlarda ödül yoktur. Kazanılan paketler "açılmamış paket" envanterine girer ve Paketler sayfasından açılır (açılan kart normal paket gibi Tut/Sat kararı bekler). "Bir maç oyna" ve "Bir maç kazan" günlük görevleri artık aktif; biten her maç (arkadaş maçı ve sahibin test botu maçı) sayılır. Beş görev ödülü olan 1 Gold Pack'in teslim şekli ve ödül farm koruması henüz kararlaştırılmadı. Bilinen etki: bir galibiyetin beklenen değeri, kartlar satılırsa yaklaşık 46.000 coindir (0,55×10.000 + 0,30×21.225 + 0,10×124.077 + 0,05×436.109); bu yüzden farm koruması acil bir karardır.
 - **v1.8** – Arkadaşlar, arkadaş maçları, kartlar ve pozisyon eğitimi kararlaştırıldı (sahibinin kararı; ayrıntılar bölüm 5 ve 7). Oyuncular kullanıcı adıyla arama yapıp arkadaşlık isteği gönderir, karşı taraf kabul edince arkadaş olunur. Arkadaşa 10 dakika geçerli maç daveti atılır; iki tarafın da 11 oyunculu kadrosu olmalıdır. Maç sunucuda anında oynanır, istemci kayıtlı olay günlüğünü canlı yayın gibi gösterir. Maç ödülleri (galibiyette 10.000 coin ve düşük ihtimalle paket) ve ödül farm koruması henüz kararlaştırılmadı, bu yüzden şimdilik ödül yok. Maç motoruna kartlar eklendi: her faulden sonra %0,5 doğrudan kırmızı, aksi halde %15 sarı kart; aynı oyuncuya ikinci sarı kırmızıya döner; kırmızı gören oyuncu çıkar ve takım eksik devam eder; sonraki maçlara ceza yok. Pozisyon eğitimi: her yeni pozisyon 10.000 coin, kalıcı, kartın başlangıçtaki pozisyonlarına "yakın" olan pozisyonlardan öğrenilir. Kartların maç kaydı (maç, gol, asist, sarı ve kırmızı kart) kart başına tutulur ve koleksiyonda gösterilir. Test botu (geçici, yalnızca sahip için) eklendi.
 - **v1.7** – Claim havuzu genişletildi (sahibinin kararı): Hourly Claim ve Bulk Claim artık tüm kart havuzundan (Gold, Silver, Bronze, Special ve Icon; şu an 19.748 kart) verir ve her kartın olasılığı aynıdır. Önceki kural (yalnızca Gold, Silver, Bronze) kaldırıldı. Paketlerin havuzları, fiyatları (Gold 27.000, Special 155.000, Icons 550.000) ve diğer kurallar değişmedi. Bilinen etki: claim'lerden gelen kartların ortalama satış değeri kart başına yaklaşık 3.108'den 10.599 coine çıkar; her gün 24 Hourly + 2 Bulk Claim (34 kart) kullanıp hepsini satan bir oyuncu için yaklaşık 106.000'den 360.000 coine; Icon claim'den yaklaşık 3 günde bir, Special günde yaklaşık 1 kez gelir. Paket fiyatlarının dengesi bu yüzden ayrıca gözden geçirilebilir.
@@ -99,7 +100,7 @@ There are five daily tasks:
 - Completing all five gives 1 unopened Gold Pack. Completing some tasks gives nothing.
 - Tasks reset every day at 00:00 Turkey time.
 - Tasks 3 and 5 count finished matches (friend matches and the owner's test bot matches), won or lost for task 5 and won for task 3 (v1.9).
-- The Gold Pack reward is not given yet: all five tasks are completable now, but how it is delivered (automatically or with a button) is still to be decided.
+- Reward (v1.10): when all five tasks are done a "claim" button appears on the Dashboard; it gives 1 unopened Gold Pack, once per Turkey day. The server counts the tasks again before giving it.
 
 ### Free pack rewards (current rule)
 
@@ -526,7 +527,7 @@ Follow this order:
 The following details are intentionally not finalized:
 
 - Source of league data. Country and club come with the card file; the league column is a placeholder ("League") on 11,043 cards, and the values on the other cards have not been checked. Needed for chemistry in Phase 3.
-- How the daily-task Gold Pack is delivered, and an anti-farming limit for friend match rewards (the expected value of one win is about 46,000 coins if the card is sold).
+- An anti-farming limit for friend match rewards (the expected value of one win is about 46,000 coins if the card is sold).
 - Exact chemistry formula.
 - Match engine formulas and event probabilities (cards are decided, see section 7; the rest is still proposed).
 - How a sent-off player affects team strength: today strength is built from line averages, so a red card changes it only slightly. A stronger penalty needs a decision.

@@ -333,5 +333,7 @@ model UnopenedPack {
   createdAt DateTime  @default(now())
   openedAt  DateTime?
 
+  /// Every source is unique per player ("match:<id>:home", "daily:2026-12-20"), so a reward can never be given twice.
+  @@unique([userId, source])
   @@index([userId, openedAt])
 }

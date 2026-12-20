@@ -14,7 +14,7 @@ import "../social/social.css";
 
 export type PackInfo = { id: string; name: string; price: number; description: string };
 export type PendingInfo = { id: string; packName: string; sellValue: number | null; card: QuickballCardData };
-export type OwnedPackInfo = { id: string; name: string };
+export type OwnedPackInfo = { id: string; name: string; from: string };
 
 const ACCENT: Record<string, string> = { GOLD: "pack-card", SPECIAL: "pack-card pack-card-special", ICONS: "pack-card pack-card-icons" };
 
@@ -126,7 +126,7 @@ export function PackArea({ packs, balance, pending, owned = [] }: { packs: PackI
                   <li key={p.id} className="social-row">
                     <span className="social-who">
                       <strong>{p.name}</strong>
-                      <small>Maç ödülü</small>
+                      <small>{p.from}</small>
                     </span>
                     <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void openOwned(p.id)}>
                       {busy ? "Açılıyor…" : "Aç"}

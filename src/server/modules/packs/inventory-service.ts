@@ -10,15 +10,15 @@ type Fail = { ok: false; error: string; status: number };
 export type Result<T> = { ok: true; value: T } | Fail;
 const fail = (error: string, status: number): Fail => ({ ok: false, error, status });
 
-export type OwnedPackRow = { id: string; name: string };
+export type OwnedPackRow = { id: string; name: string; from: string };
 
 export async function listUnopenedPacks(userId: string): Promise<OwnedPackRow[]> {
   const rows = await prisma.unopenedPack.findMany({
     where: { userId, openedAt: null },
     orderBy: { createdAt: "asc" },
-    select: { id: true, pack: true },
+    select: { id: true, pack: true, source: true },
   });
-  return rows.map((r) => ({ id: r.id, name: PACKS[r.pack].name }));
+  return rows.map((r) => ({ id: r.id, name: PACKS[r.pack].name, from: r.source.startsWith("daily:") ? "Günlük görev ödülü" : "Maç ödülü" }));
 }
 
 export async function openOwnedPack(userId: string, packId: string): Promise<Result<{ openingId: string }>> {
