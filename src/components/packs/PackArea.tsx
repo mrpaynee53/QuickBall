@@ -10,21 +10,23 @@ import { Icon } from "@/components/ui/Icon";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
 import { PackReveal } from "./PackReveal";
+import "../social/social.css";
 
 export type PackInfo = { id: string; name: string; price: number; description: string };
 export type PendingInfo = { id: string; packName: string; sellValue: number | null; card: QuickballCardData };
+export type OwnedPackInfo = { id: string; name: string };
 
 const ACCENT: Record<string, string> = { GOLD: "pack-card", SPECIAL: "pack-card pack-card-special", ICONS: "pack-card pack-card-icons" };
 
-/** Buying (with a confirm step) and the Keep / Sell choice. It only shows and sends; the server decides everything. */
-export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balance: number; pending: PendingInfo | null }) {
+/** Buying (with a confirm step), opening won packs, and the Keep / Sell choice. It only shows and sends; the server decides everything. */
+export function PackArea({ packs, balance, pending, owned = [] }: { packs: PackInfo[]; balance: number; pending: PendingInfo | null; owned?: OwnedPackInfo[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
 
-  // Only a pack bought just now is animated; a waiting card is not replayed on a later visit.
+  // Only a pack opened just now is animated; a waiting card is not replayed on a later visit.
   const [fresh, setFresh] = useState<string | null>(null);
 
   async function buy(pack: PackInfo) {
@@ -35,6 +37,23 @@ export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balan
     const res = await postJson<{ openingId: string }>("/api/packs/buy", { pack: pack.id, key: crypto.randomUUID() });
     setBusy(false);
     setConfirming(null);
+    if (!res.ok) {
+      playSound("error");
+      setError(res.error);
+      router.refresh();
+      return;
+    }
+    setFresh(res.body.openingId);
+    router.refresh();
+  }
+
+  async function openOwned(packId: string) {
+    unlockSound();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const res = await postJson<{ openingId: string }>("/api/packs/open-owned", { packId });
+    setBusy(false);
     if (!res.ok) {
       playSound("error");
       setError(res.error);
@@ -95,40 +114,63 @@ export function PackArea({ packs, balance, pending }: { packs: PackInfo[]; balan
           </div>
         </section>
       ) : (
-        <div className="pack-grid">
-          {packs.map((pack) => {
-            const canAfford = balance >= pack.price;
-            const isConfirming = confirming === pack.id;
-            return (
-              <section key={pack.id} className={ACCENT[pack.id] ?? "pack-card"}>
-                <div className="pack-art">
-                  <Icon name="packs" size={72} />
-                </div>
-                <h2>{pack.name}</h2>
-                <p>{pack.description}</p>
-                <span className="pack-price">
-                  <Icon name="coin" size={20} />
-                  {formatCoins(pack.price)}
-                </span>
-                {!canAfford ? <span className="pack-note">Yeterli coinin yok.</span> : null}
-                {isConfirming ? (
-                  <div className="pack-actions">
-                    <Button variant="primary" disabled={busy} onClick={() => buy(pack)}>
-                      {busy ? "Açılıyor…" : "Onayla"}
+        <>
+          {owned.length > 0 ? (
+            <section className="panel" aria-label="Açılmamış paketler">
+              <div className="panel-head">
+                <h2>Açılmamış paketlerin</h2>
+                <span className="badge">{owned.length}</span>
+              </div>
+              <ul className="social-list">
+                {owned.map((p) => (
+                  <li key={p.id} className="social-row">
+                    <span className="social-who">
+                      <strong>{p.name}</strong>
+                      <small>Maç ödülü</small>
+                    </span>
+                    <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void openOwned(p.id)}>
+                      {busy ? "Açılıyor…" : "Aç"}
                     </Button>
-                    <Button variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
-                      Vazgeç
-                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <div className="pack-grid">
+            {packs.map((pack) => {
+              const canAfford = balance >= pack.price;
+              const isConfirming = confirming === pack.id;
+              return (
+                <section key={pack.id} className={ACCENT[pack.id] ?? "pack-card"}>
+                  <div className="pack-art">
+                    <Icon name="packs" size={72} />
                   </div>
-                ) : (
-                  <Button variant="primary" disabled={busy || !canAfford} onClick={() => setConfirming(pack.id)}>
-                    Satın al ve aç
-                  </Button>
-                )}
-              </section>
-            );
-          })}
-        </div>
+                  <h2>{pack.name}</h2>
+                  <p>{pack.description}</p>
+                  <span className="pack-price">
+                    <Icon name="coin" size={20} />
+                    {formatCoins(pack.price)}
+                  </span>
+                  {!canAfford ? <span className="pack-note">Yeterli coinin yok.</span> : null}
+                  {isConfirming ? (
+                    <div className="pack-actions">
+                      <Button variant="primary" disabled={busy} onClick={() => buy(pack)}>
+                        {busy ? "Açılıyor…" : "Onayla"}
+                      </Button>
+                      <Button variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
+                        Vazgeç
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button variant="primary" disabled={busy || !canAfford} onClick={() => setConfirming(pack.id)}>
+                      Satın al ve aç
+                    </Button>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </>
       )}
     </>
   );

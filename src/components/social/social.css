@@ -49,3 +49,5 @@
 .match-lineups ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .match-lineups li span { display: inline-block; min-width: 38px; color: var(--accent); font-weight: 700; }
 .match-lineups li small { color: var(--gold); margin-left: var(--space-1); }
+
+.match-reward { display: block; margin-top: var(--space-1); color: var(--gold); font-weight: 700; }

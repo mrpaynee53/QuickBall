@@ -1,16 +1,17 @@
 // Friend matches: invite, accept (the server plays the whole match at once), decline, cancel, read. Server only.
 // The result is decided here by the pure engine in src/engine/match and stored with its seed and event log;
 // the browser only replays the log (ARCHITECTURE.md section 4). No coins or packs are given yet (owner: rewards later).
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
 import { simulateMatch } from "@/engine/match";
 import type { MatchEvent, MatchPlayer, MatchTeam, Position as EnginePosition, Side, TeamStats } from "@/engine/match";
-import { lockUser } from "@/server/modules/economy/service";
+import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
 import { buildBotTeam } from "./bot-team";
 import { computeSideStats } from "./stats-logic";
+import { encodeReward, rewardsFor, type Reward } from "./reward-logic";
 
 type Fail = { ok: false; error: string; status: number };
 export type Result<T> = { ok: true; value: T } | Fail;
@@ -57,6 +58,16 @@ async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null>
     cardIds[uc.id] = uc.cardId;
   }
   return { team: { name: squad.user.clubName ?? squad.user.displayName, starters, bench }, cardIds };
+}
+
+/** Pays one reward: coins go through the ledger, a pack goes to the unopened packs. Throwing rolls the whole match back. */
+async function applyReward(tx: Prisma.TransactionClient, userId: string, reward: Reward, matchId: string, side: Side): Promise<void> {
+  if (reward.kind === "COIN") {
+    const balance = await applyCoinChange(tx, userId, reward.amount, "MATCH_REWARD", `match:${matchId}:${side}`);
+    if (balance === null) throw new Error("Match reward could not be paid");
+  } else {
+    await tx.unopenedPack.create({ data: { userId, pack: reward.pack, source: `match:${matchId}:${side}` } });
+  }
 }
 
 /** Adds this match to the match record (appearances, goals, assists, cards) of the player's cards. Same transaction as the match. */
@@ -143,6 +154,8 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
 
       const seed = randomUUID();
       const result = simulateMatch({ seed, home: home.team, away: away.team });
+      // Friend match rewards (GAME_DESIGN.md v1.9): drawn on the server with crypto randomness, not from the match seed.
+      const rewards = rewardsFor(result.winner, (max) => randomInt(max));
       await tx.match.update({
         where: { id: matchId },
         data: {
@@ -151,6 +164,8 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
           homeScore: result.score.home,
           awayScore: result.score.away,
           winner: result.winner,
+          homeReward: rewards.home ? encodeReward(rewards.home) : null,
+          awayReward: rewards.away ? encodeReward(rewards.away) : null,
           lineups: { home: home.team, away: away.team } as unknown as Prisma.InputJsonValue,
           events: result.events as unknown as Prisma.InputJsonValue,
           stats: result.stats as unknown as Prisma.InputJsonValue,
@@ -158,6 +173,10 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
       });
       await recordStats(tx, match.homeUserId, home, result.events, "home");
       await recordStats(tx, userId, away, result.events, "away");
+      // Both players are locked in a fixed order so two matches of the same players can never wait for each other.
+      for (const id of [match.homeUserId, userId].sort()) await lockUser(tx, id);
+      if (rewards.home) await applyReward(tx, match.homeUserId, rewards.home, matchId, "home");
+      if (rewards.away) await applyReward(tx, userId, rewards.away, matchId, "away");
       return ok({ matchId });
     },
     { timeout: 15_000 },
@@ -320,6 +339,10 @@ export type MatchView = {
   viewerSide: Side;
   /** Club logo of each side ("preset:<id>" or a small data: image). The test bot gets a preset crest. */
   logos: Record<Side, string | null>;
+  /** The viewer's own reward code (see reward-logic.ts), or null. */
+  viewerReward: string | null;
+  /** One of the players is the test bot: no rewards in those matches. */
+  vsBot: boolean;
   lineups: Record<Side, MatchTeam>;
   events: MatchEvent[];
   stats: Record<Side, TeamStats>;
@@ -333,6 +356,7 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     where: { id: matchId, status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
     select: {
       homeUserId: true, homeScore: true, awayScore: true, winner: true, lineups: true, events: true, stats: true,
+      homeReward: true, awayReward: true,
       homeUser: { select: { clubLogo: true, passwordHash: true } },
       awayUser: { select: { clubLogo: true, passwordHash: true } },
     },
@@ -340,6 +364,8 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
   if (!m || !m.lineups || !m.events || !m.stats) return null;
   return {
     viewerSide: m.homeUserId === userId ? "home" : "away",
+    viewerReward: m.homeUserId === userId ? m.homeReward : m.awayReward,
+    vsBot: m.homeUser.passwordHash === BOT_PASSWORD_MARKER || m.awayUser.passwordHash === BOT_PASSWORD_MARKER,
     logos: {
       home: m.homeUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.homeUser.clubLogo,
       away: m.awayUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.awayUser.clubLogo,

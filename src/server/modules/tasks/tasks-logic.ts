@@ -17,7 +17,8 @@ export function nextTurkeyReset(now: Date): Date {
 
 export type TaskId = "bulk_claim" | "hourly_claims" | "win_match" | "sell_card" | "play_match";
 
-export type TaskCounts = { bulkClaims: number; hourlyClaims: number; cardSales: number };
+/** matchesPlayed and matchWins count today's finished matches; they only matter once the match tasks are active. */
+export type TaskCounts = { bulkClaims: number; hourlyClaims: number; cardSales: number; matchesPlayed?: number; matchWins?: number };
 
 export type TaskView = {
   id: TaskId;
@@ -25,7 +26,7 @@ export type TaskView = {
   progress: number;
   target: number;
   done: boolean;
-  /** Match tasks stay inactive until the match system exists (Phase 4). */
+  /** Match tasks stay inactive until the match system exists. */
   active: boolean;
 };
 
@@ -49,9 +50,9 @@ export function computeDailyTasks(counts: TaskCounts, matchesExist = false): Dai
   const tasks = [
     make("bulk_claim", "12 saatlik Bulk Claim kullan", counts.bulkClaims, 1, true),
     make("hourly_claims", "3 kez Saatlik Claim kullan", counts.hourlyClaims, 3, true),
-    make("win_match", "Bir maç kazan", 0, 1, matchesExist),
+    make("win_match", "Bir maç kazan", counts.matchWins ?? 0, 1, matchesExist),
     make("sell_card", "Bir kart sat", counts.cardSales, 1, true),
-    make("play_match", "Bir maç oyna", 0, 1, matchesExist),
+    make("play_match", "Bir maç oyna", counts.matchesPlayed ?? 0, 1, matchesExist),
   ];
   return {
     tasks,

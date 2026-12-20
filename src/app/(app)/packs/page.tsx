@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
+import { listUnopenedPacks } from "@/server/modules/packs/inventory-service";
 import { PACKS, PACK_TYPES } from "@/server/modules/packs/pack-logic";
 import { getPendingOpening } from "@/server/modules/packs/service";
 import { toCardViewData } from "@/components/cards/card-adapter";
@@ -16,7 +17,7 @@ export default async function PacksPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const opening = await getPendingOpening(user.id);
+  const [opening, owned] = await Promise.all([getPendingOpening(user.id), listUnopenedPacks(user.id)]);
   const packs: PackInfo[] = PACK_TYPES.map((id) => ({
     id,
     name: PACKS[id].name,
@@ -38,7 +39,7 @@ export default async function PacksPage() {
         <h1>Paketler</h1>
         <p>Paket aç, yeni kartlar kazan. Her paket 1 kart verir.</p>
       </div>
-      <PackArea packs={packs} balance={user.coins} pending={pending} />
+      <PackArea packs={packs} balance={user.coins} pending={pending} owned={owned} />
     </>
   );
 }

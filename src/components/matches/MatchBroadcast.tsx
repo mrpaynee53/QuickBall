@@ -7,11 +7,14 @@ import { Button } from "@/components/ui/Button";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { playSound, unlockSound, type SoundName } from "@/lib/sound";
 import { resultFor } from "@/server/modules/social/social-logic";
+import { rewardLabel } from "@/server/modules/matches/reward-logic";
 import { eventTimes, minuteLabel, scoreAfter, scorers } from "./replay-logic";
 import "../social/social.css";
 
 export type BroadcastData = {
   viewerSide: Side;
+  viewerReward: string | null;
+  vsBot: boolean;
   logos: Record<Side, string | null>;
   lineups: Record<Side, MatchTeam>;
   events: MatchEvent[];
@@ -39,7 +42,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
  * the server already played the match and saved every event.
  */
 export function MatchBroadcast({ data }: { data: BroadcastData }) {
-  const { events, lineups, logos, stats, viewerSide, winner } = data;
+  const { events, lineups, logos, stats, viewerSide, viewerReward, vsBot, winner } = data;
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
   const done = shown >= events.length;
@@ -153,7 +156,10 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
 
       {done ? (
         <div className={`match-outcome is-${outcome}`} role="status">
-          {outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}
+          <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
+          <small className="match-reward">
+            {vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : "Bu maçtan ödül yok."}
+          </small>
         </div>
       ) : (
         <div>

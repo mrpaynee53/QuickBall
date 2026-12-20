@@ -31,6 +31,7 @@ model User {
   matchesAway         Match[]      @relation("MatchAway")
   playerStats         PlayerStat[]
   learnedPositions    LearnedPosition[]
+  unopenedPacks       UnopenedPack[]
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -126,6 +127,7 @@ enum CoinTransactionType {
   PACK_PURCHASE
   CARD_SALE
   POSITION_TRAINING
+  MATCH_REWARD
 }
 
 /// Append-only coin ledger (GAME_DESIGN.md section 9). Rows are only ever inserted, never updated
@@ -275,6 +277,9 @@ model Match {
   awayScore  Int?
   /// "home" | "away" | "draw"
   winner     String?
+  /// Reward each side got, "COIN:10000" or "PACK:GOLD"; null = none (loss, or a match against the test bot).
+  homeReward String?
+  awayReward String?
   lineups    Json?
   events     Json?
   stats      Json?
@@ -314,4 +319,19 @@ model LearnedPosition {
 
   @@unique([userId, cardId, position])
   @@index([userId, cardId])
+}
+
+/// A pack the player owns but has not opened yet (match rewards). Opening it draws a card like a bought pack and
+/// creates a PENDING PackOpening (Keep or Sell). openedAt is set in the same transaction, so a pack opens only once.
+model UnopenedPack {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pack      PackType
+  /// What gave it, e.g. "match:<id>:home".
+  source    String
+  createdAt DateTime  @default(now())
+  openedAt  DateTime?
+
+  @@index([userId, openedAt])
 }

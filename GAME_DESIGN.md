@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.9** – Maç ödülleri ve maç görevleri kararlaştırıldı (sahibinin kararı; ayrıntılar bölüm 3 ve 7). Arkadaş maçında her galibiyet bir ödül verir; ödül şu tablodan çekilir: %55 10.000 coin, %30 Gold Pack, %10 Special Pack, %5 Icons Pack. Beraberlikte iki oyuncuya da 5.000 coin verilir, kaybedene bir şey verilmez. Test botuyla oynanan maçlarda ödül yoktur. Kazanılan paketler "açılmamış paket" envanterine girer ve Paketler sayfasından açılır (açılan kart normal paket gibi Tut/Sat kararı bekler). "Bir maç oyna" ve "Bir maç kazan" günlük görevleri artık aktif; biten her maç (arkadaş maçı ve sahibin test botu maçı) sayılır. Beş görev ödülü olan 1 Gold Pack'in teslim şekli ve ödül farm koruması henüz kararlaştırılmadı. Bilinen etki: bir galibiyetin beklenen değeri, kartlar satılırsa yaklaşık 46.000 coindir (0,55×10.000 + 0,30×21.225 + 0,10×124.077 + 0,05×436.109); bu yüzden farm koruması acil bir karardır.
 - **v1.8** – Arkadaşlar, arkadaş maçları, kartlar ve pozisyon eğitimi kararlaştırıldı (sahibinin kararı; ayrıntılar bölüm 5 ve 7). Oyuncular kullanıcı adıyla arama yapıp arkadaşlık isteği gönderir, karşı taraf kabul edince arkadaş olunur. Arkadaşa 10 dakika geçerli maç daveti atılır; iki tarafın da 11 oyunculu kadrosu olmalıdır. Maç sunucuda anında oynanır, istemci kayıtlı olay günlüğünü canlı yayın gibi gösterir. Maç ödülleri (galibiyette 10.000 coin ve düşük ihtimalle paket) ve ödül farm koruması henüz kararlaştırılmadı, bu yüzden şimdilik ödül yok. Maç motoruna kartlar eklendi: her faulden sonra %0,5 doğrudan kırmızı, aksi halde %15 sarı kart; aynı oyuncuya ikinci sarı kırmızıya döner; kırmızı gören oyuncu çıkar ve takım eksik devam eder; sonraki maçlara ceza yok. Pozisyon eğitimi: her yeni pozisyon 10.000 coin, kalıcı, kartın başlangıçtaki pozisyonlarına "yakın" olan pozisyonlardan öğrenilir. Kartların maç kaydı (maç, gol, asist, sarı ve kırmızı kart) kart başına tutulur ve koleksiyonda gösterilir. Test botu (geçici, yalnızca sahip için) eklendi.
 - **v1.7** – Claim havuzu genişletildi (sahibinin kararı): Hourly Claim ve Bulk Claim artık tüm kart havuzundan (Gold, Silver, Bronze, Special ve Icon; şu an 19.748 kart) verir ve her kartın olasılığı aynıdır. Önceki kural (yalnızca Gold, Silver, Bronze) kaldırıldı. Paketlerin havuzları, fiyatları (Gold 27.000, Special 155.000, Icons 550.000) ve diğer kurallar değişmedi. Bilinen etki: claim'lerden gelen kartların ortalama satış değeri kart başına yaklaşık 3.108'den 10.599 coine çıkar; her gün 24 Hourly + 2 Bulk Claim (34 kart) kullanıp hepsini satan bir oyuncu için yaklaşık 106.000'den 360.000 coine; Icon claim'den yaklaşık 3 günde bir, Special günde yaklaşık 1 kez gelir. Paket fiyatlarının dengesi bu yüzden ayrıca gözden geçirilebilir.
 - **v1.6** – Kart havuzu gerçek kart dosyasıyla (`quickball_cards_100pct.csv`) içe aktarıldı: 19.748 kart (Gold 1.974, Silver 9.339, Bronze 7.661, Icon 174, TOTW 478, UCL 30, Thunderstruck 92). Special havuz 623'ten 600 karta indi (23 Thunderstruck ve 1 Silver kart dosyada yok, sahibi önemsiz buldu), bu yüzden Special Pack ortalama kaybı %20,4'ten %26,1'e çıktı. **Special Pack fiyatı 168.000'den 155.000 coine düşürüldü** (ortalama kayıp %20 hedefine döndü). Gold Pack (27.000) ve Icons Pack (550.000) fiyatları değişmedi. Kart dosyasında ülke ve kulüp bilgisi var; lig sütunu 11.043 kartta yer tutucu ("League") olduğu için boş bırakıldı. Oyun mekanikleri değişmedi.
@@ -97,7 +98,8 @@ There are five daily tasks:
 
 - Completing all five gives 1 unopened Gold Pack. Completing some tasks gives nothing.
 - Tasks reset every day at 00:00 Turkey time.
-- Tasks 3 and 5 stay inactive until the match system exists. The Gold Pack reward is not given until all five tasks are active and completable.
+- Tasks 3 and 5 count finished matches (friend matches and the owner's test bot matches), won or lost for task 5 and won for task 3 (v1.9).
+- The Gold Pack reward is not given yet: all five tasks are completable now, but how it is delivered (automatically or with a button) is still to be decided.
 
 ### Free pack rewards (current rule)
 
@@ -107,7 +109,7 @@ There are five daily tasks:
 
 ### Other planned methods
 
-- Match victory rewards (not decided yet: the owner wants 10,000 coins per win and a small chance of a pack; the chances and an anti-farming limit are still to be decided).
+- Match rewards (v1.9): in a friend match every WIN gives one reward drawn from this table: 55% 10,000 coins, 30% Gold Pack, 10% Special Pack, 5% Icons Pack. A DRAW gives both players 5,000 coins. A loss gives nothing. No rewards in matches against the test bot. Won packs go to the unopened packs and are opened on the Packs page. An anti-farming limit is NOT decided yet (two friends can currently trade wins without limit).
 - Future events and special rewards.
 
 ## 4. SQUAD BUILDING
@@ -291,7 +293,7 @@ The match engine must be tested through many simulated matches to identify unrea
 - A player can invite a friend to a match. The invite is valid for 10 minutes. Both players need a full starting eleven.
 - When the friend accepts, the server plays the whole match at once (the pure engine, with a stored seed), saves the event log and the two line-ups, and the browser replays the log over about 2.5 minutes like a live broadcast, with sounds and a goal list under each club name.
 - Match rating of a player is the card OVR only for now (chemistry is not applied until its formula is approved).
-- Match rewards are NOT given yet (see section 3, "Other planned methods").
+- Match rewards: see section 3, "Other planned methods" (v1.9).
 - A temporary test bot (owner only) plays a match against the player's squad at once; it has no rewards either and is removed when testing ends.
 
 ## 8. INJURIES AND SUBSTITUTIONS
@@ -524,7 +526,7 @@ Follow this order:
 The following details are intentionally not finalized:
 
 - Source of league data. Country and club come with the card file; the league column is a placeholder ("League") on 11,043 cards, and the values on the other cards have not been checked. Needed for chemistry in Phase 3.
-- Exact reward amounts other than the daily-task Gold Pack. Match win rewards (owner idea: 10,000 coins per win and a small chance of a pack), the pack chances and an anti-farming limit for friend matches.
+- How the daily-task Gold Pack is delivered, and an anti-farming limit for friend match rewards (the expected value of one win is about 46,000 coins if the card is sold).
 - Exact chemistry formula.
 - Match engine formulas and event probabilities (cards are decided, see section 7; the rest is still proposed).
 - How a sent-off player affects team strength: today strength is built from line averages, so a red card changes it only slightly. A stronger penalty needs a decision.

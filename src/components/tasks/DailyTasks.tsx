@@ -23,8 +23,7 @@ export function DailyTasks({ data }: { data: DailyTasksData }) {
         ))}
       </ul>
       <p className="task-note">
-        Beş görevi bitirince 1 Gold Pack kazanacaksın. Maç görevleri maç sistemi gelince açılacak; ödül o zamana kadar kilitli.
-        Görevler her gün 00:00&apos;da (Türkiye saati) sıfırlanır.
+        Beş görevi bitirince 1 Gold Pack kazanacaksın; ödülün teslimi yakında eklenecek. Görevler her gün 00:00&apos;da (Türkiye saati) sıfırlanır.
       </p>
     </section>
   );
