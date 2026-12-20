@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { toCardViewData, safeImageUrl, type CardLike } from "../src/components/cards/card-adapter.ts";
+import { leagueForClub } from "../src/components/cards/club-leagues.ts";
+import { linkValue } from "../src/lib/chemistry.ts";
 
 const base: CardLike = {
   id: "gold_erling_haaland_91_false",
@@ -24,7 +26,32 @@ test("maps a Card row to display data without changing ovr or name", () => {
   assert.equal(v.is_holo, false);
   assert.equal(v.country, "Norway");
   assert.equal(v.club, "Manchester City");
-  assert.equal(v.league, null);
+  assert.equal(v.league, "Premier League"); // empty in the data, filled from the club
+});
+
+test("a league that is in the data wins over the club's league", () => {
+  assert.equal(toCardViewData({ ...base, league: "Some Other League" }).league, "Some Other League");
+});
+
+test("unknown club: league stays empty", () => {
+  assert.equal(toCardViewData({ ...base, club: "Nowhere FC" }).league, null);
+  assert.equal(toCardViewData({ ...base, club: null }).league, null);
+});
+
+test("leagueForClub: spellings, accents and case", () => {
+  assert.equal(leagueForClub("Man Utd"), "Premier League");
+  assert.equal(leagueForClub("West Ham"), "Premier League");
+  assert.equal(leagueForClub("Spurs"), "Premier League");
+  assert.equal(leagueForClub("besiktas"), "Süper Lig");
+  assert.equal(leagueForClub("  FC BARCELONA "), "LaLiga");
+  assert.equal(leagueForClub("ICON"), null);
+  assert.equal(leagueForClub(""), null);
+});
+
+test("same league now gives a yellow link: Robertson (Scotland, Spurs) and a West Ham player from another country", () => {
+  const rob = toCardViewData({ ...base, country: "Scotland", club: "Spurs" });
+  const other = toCardViewData({ ...base, country: "Ghana", club: "West Ham" });
+  assert.equal(linkValue(rob, other), 1);
 });
 
 test("every category is passed through", () => {

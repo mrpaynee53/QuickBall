@@ -2,6 +2,7 @@
 // Pure function: no game logic, no database, no React.
 
 import type { CardCategory, QuickballCardData } from "./card-types.ts";
+import { leagueForClub } from "./club-leagues.ts";
 
 /** The fields of a Card row that the display layer reads. */
 export type CardLike = {
@@ -44,6 +45,7 @@ function textOrNull(value: string | null | undefined, category: CardCategory): s
 
 export function toCardViewData(card: CardLike): QuickballCardData {
   const category: CardCategory = KNOWN.has(card.category) ? card.category : "BRONZE";
+  const club = textOrNull(card.club, category);
   return {
     card_key: card.id,
     player_name: card.playerName,
@@ -52,8 +54,9 @@ export function toCardViewData(card: CardLike): QuickballCardData {
     ovr: card.ovr,
     positions_raw: card.positions.join(" "),
     country: textOrNull(card.country, category),
-    club: textOrNull(card.club, category),
-    league: textOrNull(card.league, category),
+    club,
+    // The league in the data wins; when it is empty, the club's league fills in (club-leagues.ts).
+    league: textOrNull(card.league, category) ?? leagueForClub(club),
     avatar_url: safeImageUrl(card.imageUrl),
   };
 }
