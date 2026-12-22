@@ -278,7 +278,10 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
               const invited = matchOutgoing.some((m) => m.username === f.username);
               return (
                 <li key={f.friendshipId} className="social-row">
-                  <Who {...f} />
+                  <Link className="social-profile" href={`/social/${f.username}`}>
+                    <Who {...f} />
+                    <span className="social-tag">Takımı gör ›</span>
+                  </Link>
                   <span className="social-actions">
                     {confirmRemove === f.friendshipId ? (
                       <>
