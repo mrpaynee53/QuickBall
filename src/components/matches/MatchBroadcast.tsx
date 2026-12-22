@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MatchEvent, MatchTeam, Side, TeamStats } from "@/engine/match/types";
 import { Button } from "@/components/ui/Button";
 import { ClubBadge } from "@/components/club/ClubBadge";
@@ -47,7 +47,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
  * Replays the stored event log like a live broadcast (1 minute). Nothing is decided here:
  * the server already played the match and saved every event.
  */
-export function MatchBroadcast({ data }: { data: BroadcastData }) {
+export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: ReactNode }) {
   const { events, lineups, logos, stats, viewerSide, viewerReward, vsBot, winner, outcomeNote, awayEmblem } = data;
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
@@ -179,6 +179,8 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
           </Button>
         </div>
       )}
+
+      {chat}
 
       <section className="panel" aria-label="Canlı anlatım">
         <div className="panel-head">

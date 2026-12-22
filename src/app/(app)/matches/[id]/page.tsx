@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { MatchLobby } from "@/components/matches/MatchLobby";
+import { ChatBox } from "@/components/social/ChatBox";
 import { MatchBroadcast } from "@/components/matches/MatchBroadcast";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
-import { getMatchForUser } from "@/server/modules/matches/service";
+import { getLobby, getMatchForUser } from "@/server/modules/matches/service";
 
 export const metadata: Metadata = { title: "Maç" };
 
@@ -13,7 +15,16 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   if (!user) redirect("/login");
 
   const { id } = await params;
+  const lobby = await getLobby(user.id, id);
+  if (lobby && lobby.startsIn === null) {
+    return (
+      <>
+        <MatchLobby matchId={id} lobby={lobby} />
+        <ChatBox key={lobby.opponent} username={lobby.opponent} />
+      </>
+    );
+  }
   const match = await getMatchForUser(user.id, id);
   if (!match) notFound();
-  return <MatchBroadcast data={match} />;
+  return <MatchBroadcast data={match} chat={match.opponent ? <ChatBox username={match.opponent} /> : null} />;
 }

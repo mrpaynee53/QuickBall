@@ -34,6 +34,8 @@ model User {
   playerStats         PlayerStat[]
   learnedPositions    LearnedPosition[]
   unopenedPacks       UnopenedPack[]
+  messagesSent        Message[] @relation("MessageSender")
+  messagesReceived    Message[] @relation("MessageRecipient")
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -276,6 +278,10 @@ model Match {
   expiresAt  DateTime
   createdAt  DateTime    @default(now())
   playedAt   DateTime?
+  /// Friend match: each side presses "ready"; the broadcast starts at kickoffAt for both.
+  homeReady  Boolean     @default(false)
+  awayReady  Boolean     @default(false)
+  kickoffAt  DateTime?
   seed       String?
   homeScore  Int?
   awayScore  Int?
@@ -379,4 +385,19 @@ model CampaignClear {
   createdAt    DateTime @default(now())
 
   @@unique([userId, level])
+}
+
+/// A direct message between two friends.
+model Message {
+  id          String    @id @default(cuid())
+  senderId    String
+  sender      User      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient   User      @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  body        String
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+
+  @@index([recipientId, readAt])
+  @@index([senderId, recipientId, createdAt])
 }

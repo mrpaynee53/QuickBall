@@ -52,3 +52,14 @@
 
 .match-reward { display: block; margin-top: var(--space-1); color: var(--gold); font-weight: 700; }
 .social-profile { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 220px; min-width: 0; min-height: 44px; }
+
+.nav-dot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--negative); color: #fff; font-size: 0.7rem; font-style: normal; line-height: 1; }
+.nav-dot.is-inline { margin-left: 6px; }
+.bottom-nav a { position: relative; }
+.bottom-nav .nav-dot { position: absolute; top: 4px; right: 6px; }
+.chat-invite { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.chat-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-direction: column; gap: 6px; height: 240px; overflow-y: auto; }
+.chat-list li { align-self: flex-start; max-width: 85%; padding: 6px var(--space-3); border-radius: var(--radius-m); background: var(--bg-2); overflow-wrap: anywhere; }
+.chat-list li.is-mine { align-self: flex-end; border: 1px solid var(--accent); }
+.chat-form { display: flex; gap: var(--space-2); }
+.chat-form input { flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--space-3); background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-s); font: inherit; font-size: 16px; }

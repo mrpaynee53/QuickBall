@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { SocialDot } from "@/components/social/SocialDot";
 import { NAV_ITEMS } from "./nav-items";
 
 export function BottomNav() {
@@ -13,6 +14,7 @@ export function BottomNav() {
         <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
           <Icon name={item.icon} size={22} />
           {item.label}
+          {item.href === "/social" ? <SocialDot /> : null}
         </Link>
       ))}
     </nav>

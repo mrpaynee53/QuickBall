@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { SocialDot } from "@/components/social/SocialDot";
 import { NAV_ITEMS } from "./nav-items";
 
 export function Sidebar() {
@@ -23,6 +24,7 @@ export function Sidebar() {
               >
                 <Icon name={item.icon} />
                 {item.label}
+                {item.href === "/social" ? <SocialDot /> : null}
               </Link>
             </li>
           ))}

@@ -13,7 +13,7 @@ export const MATCH_CONFIG = {
   /** One tick is one minute of play; stoppage-time minutes are ticks too. */
   possession: {
     /** Chance of having the ball in a tick = 0.5 + perRating * (own midfield - opponent midfield). */
-    perRating: 0.006,
+    perRating: 0.0075,
     min: 0.3,
     max: 0.7,
   },
@@ -22,13 +22,13 @@ export const MATCH_CONFIG = {
   attackPerTick: 0.4,
 
   /** An attack becomes a shot: base + perRating * (attack - opponent defense), kept between min and max. */
-  shot: { base: 0.6, perRating: 0.008, min: 0.25, max: 0.85 },
+  shot: { base: 0.6, perRating: 0.01, min: 0.25, max: 0.85 },
   /** A shot hits the post (checked before anything else). */
   postChance: 0.04,
   /** A shot on target: base + perRating * (shooter rating - 75). */
   onTarget: { base: 0.4, perRating: 0.01, min: 0.25, max: 0.6 },
   /** A shot on target is a goal: base + perRating * (shooter rating - goalkeeper rating). */
-  goal: { base: 0.3, perRating: 0.006, min: 0.08, max: 0.6 },
+  goal: { base: 0.3, perRating: 0.0075, min: 0.08, max: 0.6 },
   /** A goal has an assist from another outfield player. */
   assistChance: 0.75,
   /** Corner after a save / after a missed shot. */

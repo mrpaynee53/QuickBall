@@ -243,6 +243,7 @@ export async function playBotMatch(userId: string, level: BotLevel): Promise<Res
           status: "PLAYED",
           expiresAt: now,
           playedAt: now,
+          kickoffAt: now,
           seed,
           homeScore: result.score.home,
           awayScore: result.score.away,
@@ -310,7 +311,8 @@ export type FinishedRow = {
   result: "win" | "loss" | "draw";
 };
 
-const LIVE_MS = LIVE_LEAD_MS + REPLAY_TOTAL_MS;
+/** How long an accepted match waits for both players to press "ready". */
+const LOBBY_MS = 10 * 60 * 1000;
 
 /**
  * The player's finished friend matches, newest first, with the win/draw/loss record. With `opponentUsername`,
@@ -321,7 +323,12 @@ export async function listHistory(userId: string, opponentUsername?: string) {
   const rows = await prisma.match.findMany({
     where: {
       status: "PLAYED",
-      playedAt: { lte: new Date(Date.now() - LIVE_MS) },
+      AND: {
+        OR: [
+          { kickoffAt: { lte: new Date(Date.now() - REPLAY_TOTAL_MS) } },
+          { kickoffAt: null, playedAt: { lte: new Date(Date.now() - LOBBY_MS) } },
+        ],
+      },
       OR: [{ homeUserId: userId, awayUser: other }, { awayUserId: userId, homeUser: other }],
     },
     orderBy: { playedAt: "desc" },
@@ -346,12 +353,17 @@ export async function listHistory(userId: string, opponentUsername?: string) {
   return { record: tally(all), matches: all.slice(0, 50) };
 }
 
-/** The friend match being broadcast right now for this player, if any. */
+/** The friend match waiting for "ready" or being broadcast right now for this player, if any. */
 export async function getLiveMatchId(userId: string): Promise<string | null> {
   const m = await prisma.match.findFirst({
     where: {
       status: "PLAYED",
-      playedAt: { gte: new Date(Date.now() - LIVE_MS) },
+      AND: {
+        OR: [
+          { kickoffAt: { gte: new Date(Date.now() - REPLAY_TOTAL_MS) } },
+          { kickoffAt: null, playedAt: { gte: new Date(Date.now() - LOBBY_MS) } },
+        ],
+      },
       OR: [{ homeUserId: userId }, { awayUserId: userId }],
       awayUser: { passwordHash: { not: BOT_PASSWORD_MARKER } },
     },
@@ -376,6 +388,8 @@ export type MatchView = {
   winner: Side | "draw";
   /** Set while a friend match is live: time since kickoff (negative = countdown). Same for both players. */
   liveMs?: number;
+  /** Username of the other player (for the match chat); null against the bot. */
+  opponent: string | null;
 };
 
 /** A finished match, only for the two players who played it. Null for anyone else. */
@@ -384,19 +398,20 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     where: { id: matchId, status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
     select: {
       homeUserId: true, homeScore: true, awayScore: true, winner: true, lineups: true, events: true, stats: true,
-      homeReward: true, awayReward: true, playedAt: true,
-      homeUser: { select: { clubLogo: true, passwordHash: true } },
-      awayUser: { select: { clubLogo: true, passwordHash: true } },
+      homeReward: true, awayReward: true, kickoffAt: true,
+      homeUser: { select: { clubLogo: true, passwordHash: true, username: true } },
+      awayUser: { select: { clubLogo: true, passwordHash: true, username: true } },
     },
   });
   if (!m || !m.lineups || !m.events || !m.stats) return null;
   const vsBot = m.homeUser.passwordHash === BOT_PASSWORD_MARKER || m.awayUser.passwordHash === BOT_PASSWORD_MARKER;
-  const liveMs = Date.now() - (m.playedAt?.getTime() ?? 0) - LIVE_LEAD_MS;
+  const liveMs = m.kickoffAt ? Date.now() - m.kickoffAt.getTime() : REPLAY_TOTAL_MS;
   return {
     liveMs: !vsBot && liveMs < REPLAY_TOTAL_MS ? liveMs : undefined,
     viewerSide: m.homeUserId === userId ? "home" : "away",
     viewerReward: m.homeUserId === userId ? m.homeReward : m.awayReward,
     vsBot,
+    opponent: vsBot ? null : (m.homeUserId === userId ? m.awayUser : m.homeUser).username,
     logos: {
       home: m.homeUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.homeUser.clubLogo,
       away: m.awayUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.awayUser.clubLogo,
@@ -407,4 +422,38 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     score: { home: m.homeScore ?? 0, away: m.awayScore ?? 0 },
     winner: (m.winner === "home" || m.winner === "away" ? m.winner : "draw") as Side | "draw",
   };
+}
+
+export type Lobby = { myReady: boolean; theirReady: boolean; /** ms until kickoff; null until both are ready */ startsIn: number | null; opponent: string; opponentName: string };
+
+/** The "ready" room of an accepted friend match. Null when the match is not (or no longer) waiting or about to start. */
+export async function getLobby(userId: string, matchId: string): Promise<Lobby | null> {
+  const m = await prisma.match.findFirst({
+    where: { id: matchId, status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
+    select: { homeUserId: true, homeReady: true, awayReady: true, kickoffAt: true, playedAt: true, homeUser: { select: PERSON }, awayUser: { select: PERSON } },
+  });
+  if (!m) return null;
+  if (!m.kickoffAt && (m.playedAt?.getTime() ?? 0) < Date.now() - LOBBY_MS) return null;
+  const home = m.homeUserId === userId;
+  const other = home ? m.awayUser : m.homeUser;
+  return {
+    myReady: home ? m.homeReady : m.awayReady,
+    theirReady: home ? m.awayReady : m.homeReady,
+    startsIn: m.kickoffAt ? m.kickoffAt.getTime() - Date.now() : null,
+    opponent: other.username,
+    opponentName: other.displayName,
+  };
+}
+
+/** Marks this player ready. When both are, the kickoff moment is set once. */
+export async function setReady(userId: string, matchId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    // The first update locks the match row, so two simultaneous clicks run one after the other.
+    await tx.match.updateMany({ where: { id: matchId, homeUserId: userId, status: "PLAYED", kickoffAt: null }, data: { homeReady: true } });
+    await tx.match.updateMany({ where: { id: matchId, awayUserId: userId, status: "PLAYED", kickoffAt: null }, data: { awayReady: true } });
+    await tx.match.updateMany({
+      where: { id: matchId, homeReady: true, awayReady: true, kickoffAt: null },
+      data: { kickoffAt: new Date(Date.now() + LIVE_LEAD_MS) },
+    });
+  });
 }

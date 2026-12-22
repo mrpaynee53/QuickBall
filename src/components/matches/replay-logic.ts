@@ -4,8 +4,8 @@ import type { MatchEvent } from "../../engine/match/types.ts";
 
 /** Every match is replayed in 1 minute (GAME_DESIGN.md section 7, owner decision). */
 export const REPLAY_TOTAL_MS = 60_000;
-/** Friend matches start this long after the accept, so both players are on the screen at kickoff. */
-export const LIVE_LEAD_MS = 5_000;
+/** Friend matches start this long after both players are ready, so the screens kick off together. */
+export const LIVE_LEAD_MS = 3_000;
 
 /**
  * Match clock of every event, never going backwards. First-half stoppage time (45+N) sits before the

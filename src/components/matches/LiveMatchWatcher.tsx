@@ -2,8 +2,9 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { setPulse, type Pulse } from "@/components/social/pulse-store";
 
-/** Opens a friend match as soon as it starts, on whatever page the player is. Each match only once. */
+/** Keeps the Social badge fresh and opens a friend match as soon as it is accepted. Each match only once. */
 export function LiveMatchWatcher() {
   const router = useRouter();
   const pathname = usePathname();
@@ -11,18 +12,22 @@ export function LiveMatchWatcher() {
   path.current = pathname;
 
   useEffect(() => {
-    const timer = setInterval(async () => {
+    const check = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const res = await fetch("/api/social/matches/live", { cache: "no-store" });
-        const { matchId } = (await res.json()) as { matchId?: string | null };
+        const res = await fetch("/api/social/pulse", { cache: "no-store" });
+        if (!res.ok) return;
+        const { matchId, unread, bySender } = (await res.json()) as Pulse & { matchId: string | null };
+        setPulse({ unread, bySender });
         if (!matchId || sessionStorage.getItem("qb_live") === matchId) return;
         sessionStorage.setItem("qb_live", matchId);
         if (path.current !== `/matches/${matchId}`) router.push(`/matches/${matchId}`);
       } catch {
         // no connection: try again on the next tick
       }
-    }, 3000);
+    };
+    void check();
+    const timer = setInterval(check, 2000);
     return () => clearInterval(timer);
   }, [router]);
 

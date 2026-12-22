@@ -9,6 +9,7 @@ import { postJson } from "@/lib/post-json";
 import { unlockSound } from "@/lib/sound";
 import type { FriendRow, SearchHit } from "@/server/modules/social/friends-service";
 import type { InviteRow, ReadyRow } from "@/server/modules/matches/service";
+import { usePulse } from "./pulse-store";
 import "./social.css";
 
 type Props = {
@@ -37,6 +38,9 @@ function Who({ displayName, username, clubName }: { displayName: string; usernam
 /** Search, friend requests, friends and match invites. It only shows and sends: the server decides everything. */
 export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchOutgoing, matchReady, canPlayBot = false }: Props) {
   const router = useRouter();
+  const { unread, bySender } = usePulse();
+  // A new message or invite arrived: reload the lists.
+  useEffect(() => router.refresh(), [unread, router]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -185,7 +189,7 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
                       void matchAction<{ matchId: string }>(`ma:${m.matchId}`, { action: "accept", matchId: m.matchId }, undefined, (b) => router.push(`/matches/${b.matchId}`))
                     }
                   >
-                    {busy === `ma:${m.matchId}` ? "Oynanıyor…" : "Kabul et ve oyna"}
+                    {busy === `ma:${m.matchId}` ? "Açılıyor…" : "Kabul et"}
                   </Button>
                   <Button variant="secondary" className="btn-small" disabled={disabled} onClick={() => void matchAction(`md:${m.matchId}`, { action: "decline", matchId: m.matchId }, "Davet reddedildi.")}>
                     Reddet
@@ -273,6 +277,9 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
                     <span className="social-tag">Takım ve maçlar ›</span>
                   </Link>
                   <span className="social-actions">
+                    <Link className="btn btn-secondary btn-small" href={`/social/${f.username}/chat`}>
+                      Mesaj{bySender[f.username] ? <b className="nav-dot is-inline">{bySender[f.username]}</b> : null}
+                    </Link>
                     {confirmRemove === f.friendshipId ? (
                       <>
                         <Button variant="primary" className="btn-small" disabled={disabled} onClick={() => void friendAction(`rm:${f.friendshipId}`, { action: "remove", friendshipId: f.friendshipId }, `${f.displayName} arkadaşlıktan çıkarıldı.`)}>
