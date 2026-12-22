@@ -1,0 +1,22 @@
+.campaign-detail, .campaign-result { display: flex; flex-direction: column; gap: var(--space-3); max-width: 640px; }
+.campaign-head { display: flex; align-items: center; gap: var(--space-4); }
+.campaign-emblem { display: block; width: 40px; height: 44px; }
+.campaign-emblem.is-big { width: 72px; height: 78px; flex: none; }
+.campaign-emblem svg { width: 100%; height: 100%; }
+.campaign-squad { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); }
+.campaign-squad li { display: grid; grid-template-columns: 44px 1fr 32px; }
+.campaign-squad em { font-style: normal; color: var(--gold); text-align: right; }
+.campaign-note { color: var(--text-2); font-size: 0.85rem; }
+.campaign-score { font-size: 2.6rem; font-weight: 800; color: var(--gold); }
+.campaign-card { width: min(220px, 100%); }
+.campaign-lines { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; display: grid; gap: var(--space-1); font-size: 0.9rem; }
+.campaign-lines .is-home b { color: var(--accent); }
+.campaign-lines .is-goal { font-weight: 800; color: var(--gold); }
+.campaign-grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.campaign-tile { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-2); color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-s); font: inherit; text-align: center; cursor: pointer; }
+.campaign-tile strong { font-size: 0.8rem; line-height: 1.2; }
+.campaign-tile small { color: var(--text-2); font-size: 0.72rem; }
+.campaign-tile[aria-pressed="true"] { border-color: var(--accent); }
+.campaign-tile.is-cleared { border-bottom: 3px solid var(--positive); }
+.campaign-tile.is-locked { opacity: 0.55; }
+.campaign-progress { width: 100%; accent-color: var(--accent); }
