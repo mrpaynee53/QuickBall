@@ -12,7 +12,7 @@ import { simulateMatch } from "@/engine/match";
 import { DEFAULT_FORMATION, SLOT_COUNT } from "@/server/modules/squad/formations";
 import {
   botMatchTeam, getBotTeam, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
-  retryStatus, teamAverage,
+  retryStatus, teamAverage, teamPower,
 } from "./campaign-logic";
 import { BOT_TEAMS } from "./bot-teams";
 import { buildUserTeam, type SquadCopy } from "./user-team";
@@ -38,12 +38,31 @@ export async function getCampaignOverview(userId: string, now = new Date()) {
         name: team.name,
         emblem: team.emblem,
         average: teamAverage(team),
-        players: team.players.map(([position, name, ovr]) => ({ position, name, ovr })),
+        power: teamPower(team),
         coins: levelCoinReward(team.level),
         cardOvr: levelCardRewardOvr(team.level),
         cleared: team.level <= highestCleared,
         unlocked: isLevelUnlocked(team.level, highestCleared),
         remainingMs: retry.ready ? 0 : retry.remainingMs,
+      };
+    }),
+  };
+}
+
+/** One level for its team screen, with the card of every bot player. */
+export async function getCampaignLevel(userId: string, level: number) {
+  const { levels } = await getCampaignOverview(userId);
+  const info = levels[level - 1];
+  const players = getBotTeam(level).players;
+  const cards = await prisma.card.findMany({ where: { id: { in: players.map((p) => p[3]) } }, select: CARD_SELECT });
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  return {
+    ...info,
+    players: players.map(([position, name, ovr, cardId]) => {
+      const card = byId.get(cardId);
+      return {
+        position,
+        card: toCardViewData(card ?? { id: cardId, playerName: name, category: "GOLD", isHolo: false, ovr, positions: [position] }),
       };
     }),
   };

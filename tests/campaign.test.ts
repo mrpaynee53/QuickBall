@@ -1,9 +1,10 @@
 import { test } from "node:test";
+import { bestFormation } from "../src/server/modules/matches/bot-lineup.ts";
 import assert from "node:assert/strict";
 import { BOT_TEAMS } from "../src/server/modules/matches/bot-teams.ts";
 import {
   CAMPAIGN_RETRY_COOLDOWN_MS, botMatchTeam, chemistryBonus, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
-  parseLevel, retryStatus, teamAverage,
+  parseLevel, retryStatus, teamAverage, teamPower,
 } from "../src/server/modules/matches/campaign-logic.ts";
 import { buildUserTeam, type SquadCopy } from "../src/server/modules/matches/user-team.ts";
 import { lineOf, simulateMatch } from "../src/engine/match/index.ts";
@@ -92,4 +93,23 @@ test("higher levels are clearly harder, and the weakest level is not a sure win"
   const [low, mid, top] = [winRate(1), winRate(25), winRate(50)];
   assert.ok(low > mid + 0.15 && mid > top + 0.1, `${low} ${mid} ${top}`);
   assert.ok(low < 0.99);
+});
+
+test("shown team power is the average plus full chemistry, and every bot player points to a card", () => {
+  for (const team of BOT_TEAMS) {
+    assert.equal(teamPower(team), Math.round((teamAverage(team) + 10) * 10) / 10);
+    assert.ok(team.players.every((p) => typeof p[3] === "string" && p[3].length > 0));
+  }
+});
+
+test("every bot team gets a formation that keeps all eleven, goalkeeper first", () => {
+  const used = new Set<string>();
+  for (const team of BOT_TEAMS) {
+    const { formation, order } = bestFormation(team.players.map((p) => [p[0]]));
+    used.add(formation.id);
+    assert.equal(order[0], 0);
+    assert.deepEqual([...order].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  }
+  assert.ok(used.size > 1);
+  console.log("formations used:", [...used].join(", "));
 });

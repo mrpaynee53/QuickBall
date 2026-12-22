@@ -60,6 +60,11 @@ export function teamAverage(team: BotTeam): number {
   return Math.round((team.players.reduce((sum, p) => sum + p[2], 0) / team.players.length) * 10) / 10;
 }
 
+/** "Takım gücü" of a bot: average OVR plus the chemistry bonus. */
+export function teamPower(team: BotTeam): number {
+  return Math.round((teamAverage(team) + chemistryBonus(BOT_CHEMISTRY)) * 10) / 10;
+}
+
 export function botMatchTeam(level: number): MatchTeam {
   const team = getBotTeam(level);
   const bonus = chemistryBonus(BOT_CHEMISTRY);
