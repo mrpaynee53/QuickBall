@@ -6,8 +6,6 @@ import {
   parseLevel, retryStatus, teamAverage,
 } from "../src/server/modules/matches/campaign-logic.ts";
 import { buildUserTeam, type SquadCopy } from "../src/server/modules/matches/user-team.ts";
-import { commentary } from "../src/server/modules/matches/commentary.ts";
-import { broadcastAt, totalTicks } from "../src/components/campaign/live-logic.ts";
 import { lineOf, simulateMatch } from "../src/engine/match/index.ts";
 
 test("50 levels, each a valid 4-4-2 sorted from weakest to strongest", () => {
@@ -79,10 +77,7 @@ test("bot teams get full chemistry and can be played", () => {
   assert.ok(me.ok);
   for (let level = 1; level <= 50; level++) {
     const result = simulateMatch({ seed: level, home: me.team, away: botMatchTeam(level) });
-    const names = new Map([...me.team.starters, ...me.team.bench, ...botMatchTeam(level).starters].map((p) => [p.id, p.name]));
-    const lines = commentary(result.events, names);
-    assert.equal(lines.filter((l) => l.goal).length, result.score.home + result.score.away);
-    assert.ok(lines.every((l) => !l.text.includes("?")), "unknown player name in commentary");
+    assert.ok(result.events.length > 0);
   }
 });
 
@@ -97,28 +92,4 @@ test("higher levels are clearly harder, and the weakest level is not a sure win"
   const [low, mid, top] = [winRate(1), winRate(25), winRate(50)];
   assert.ok(low > mid + 0.15 && mid > top + 0.1, `${low} ${mid} ${top}`);
   assert.ok(low < 0.99);
-});
-
-test("live broadcast reveals events in order and ends on the real score", () => {
-  const me = buildUserTeam("Me", "4-3-3", squad());
-  assert.ok(me.ok);
-  for (let seed = 0; seed < 200; seed++) {
-    const bot = botMatchTeam(1);
-    const result = simulateMatch({ seed, home: me.team, away: bot });
-    const lines = commentary(result.events, new Map([...me.team.starters, ...me.team.bench, ...bot.starters].map((p) => [p.id, p.name])));
-    const total = totalTicks(lines);
-    let seen = 0;
-    for (let tick = 0; tick <= total; tick++) {
-      const now = broadcastAt(lines, tick);
-      assert.deepEqual(now.shown, lines.slice(0, now.shown.length), "events appear in match order");
-      assert.ok(now.shown.length >= seen);
-      seen = now.shown.length;
-      assert.equal(now.finished, tick === total);
-    }
-    const end = broadcastAt(lines, total);
-    assert.equal(end.shown.length, lines.length);
-    assert.deepEqual(end.score, result.score);
-    assert.match(end.clock, /^90\+\d+'$/);
-    assert.equal(broadcastAt(lines, 0).clock, "0'");
-  }
 });

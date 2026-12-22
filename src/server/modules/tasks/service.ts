@@ -12,7 +12,7 @@ const rewardSource = (now: Date) => `daily:${turkeyDayKey(now)}`;
 export async function getDailyTasks(userId: string, now = new Date()) {
   const since = turkeyDayStart(now);
   const played = { status: "PLAYED" as const, playedAt: { gte: since } };
-  const [bulkClaims, hourlyClaims, cardSales, matchesPlayed, matchWins, claimedRow] = await Promise.all([
+  const [bulkClaims, hourlyClaims, cardSales, matchesPlayed, matchWins, claimedRow, campaignPlayed, campaignWins] = await Promise.all([
     prisma.claimEvent.count({ where: { userId, kind: "BULK", createdAt: { gte: since } } }),
     prisma.claimEvent.count({ where: { userId, kind: "HOURLY", createdAt: { gte: since } } }),
     // Every card sale (collection, bulk sale, claim or pack card) writes a CARD_SALE ledger row.
@@ -21,9 +21,12 @@ export async function getDailyTasks(userId: string, now = new Date()) {
     prisma.match.count({ where: { ...played, OR: [{ homeUserId: userId }, { awayUserId: userId }] } }),
     prisma.match.count({ where: { ...played, OR: [{ homeUserId: userId, winner: "home" }, { awayUserId: userId, winner: "away" }] } }),
     prisma.unopenedPack.findFirst({ where: { userId, source: rewardSource(now) }, select: { id: true } }),
+    // Campaign matches count like friend matches, replays of cleared levels too.
+    prisma.campaignMatch.count({ where: { userId, createdAt: { gte: since } } }),
+    prisma.campaignMatch.count({ where: { userId, result: "WIN", createdAt: { gte: since } } }),
   ]);
   return {
-    ...computeDailyTasks({ bulkClaims, hourlyClaims, cardSales, matchesPlayed, matchWins }, true),
+    ...computeDailyTasks({ bulkClaims, hourlyClaims, cardSales, matchesPlayed: matchesPlayed + campaignPlayed, matchWins: matchWins + campaignWins }, true),
     resetAt: nextTurkeyReset(now),
     /** Today's reward was already taken. */
     rewardClaimed: claimedRow !== null,

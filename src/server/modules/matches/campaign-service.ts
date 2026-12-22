@@ -2,17 +2,19 @@
 // and rewards happen in one transaction with the player's row locked, so two tabs cannot play twice.
 import { randomInt, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
+import type { MatchEvent, MatchTeam, Side, TeamStats } from "@/engine/match";
+import { withLearnedPositions } from "@/server/modules/positions/position-logic";
+import { computeSideStats } from "./stats-logic";
 import { prisma } from "@/server/db/client";
 import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { simulateMatch } from "@/engine/match";
 import { DEFAULT_FORMATION, SLOT_COUNT } from "@/server/modules/squad/formations";
 import {
-  CAMPAIGN_RETRY_COOLDOWN_MS, botMatchTeam, getBotTeam, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
+  botMatchTeam, getBotTeam, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
   retryStatus, teamAverage,
 } from "./campaign-logic";
 import { BOT_TEAMS } from "./bot-teams";
-import { commentary } from "./commentary";
 import { buildUserTeam, type SquadCopy } from "./user-team";
 
 const CARD_SELECT = {
@@ -68,7 +70,15 @@ export async function playLevel(userId: string, level: number) {
         select: { formation: true, slots: { select: { slotIndex: true, userCardId: true, userCard: { select: { card: { select: CARD_SELECT } } } } } },
       });
       const slots: SquadCopy[] = Array.from({ length: SLOT_COUNT }, () => null);
-      for (const s of squad?.slots ?? []) slots[s.slotIndex] = { userCardId: s.userCardId, card: s.userCard.card };
+      // Trained positions count as real positions, exactly like on the Team page.
+      const learnedRows = await tx.learnedPosition.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { cardId: true, position: true } });
+      const learned = new Map<string, string[]>();
+      for (const r of learnedRows) learned.set(r.cardId, [...(learned.get(r.cardId) ?? []), r.position]);
+      const cardIds: Record<string, string> = {};
+      for (const s of squad?.slots ?? []) {
+        slots[s.slotIndex] = { userCardId: s.userCardId, card: withLearnedPositions(s.userCard.card, learned) };
+        cardIds[s.userCardId] = s.userCard.card.id;
+      }
       const mine = buildUserTeam(user.clubName ?? "Takımım", squad?.formation ?? DEFAULT_FORMATION, slots);
       if (!mine.ok) return { ok: false as const, error: mine.error, status: 409 };
 
@@ -76,8 +86,7 @@ export async function playLevel(userId: string, level: number) {
       const seed = randomUUID();
       const match = simulateMatch({ seed, home: mine.team, away: bot });
       const result: "WIN" | "DRAW" | "LOSS" = match.winner === "home" ? "WIN" : match.winner === "away" ? "LOSS" : "DRAW";
-      const lineup = (t: typeof bot) => [...t.starters, ...t.bench].map((p) => ({ id: p.id, name: p.name, position: p.position, rating: p.rating }));
-      const lineups = { home: lineup(mine.team), away: lineup(bot) };
+      const lineups = { home: mine.team, away: bot };
 
       const saved = await tx.campaignMatch.create({
         data: {
@@ -112,25 +121,57 @@ export async function playLevel(userId: string, level: number) {
         reward = { coins, card };
       }
 
-      const names = new Map([...lineups.home, ...lineups.away].map((p) => [p.id, p.name]));
-      return {
-        ok: true as const,
-        value: {
-          level,
-          result,
-          score: match.score,
-          opponent: getBotTeam(level).name,
-          chemistry: mine.chemistry,
-          stats: match.stats,
-          lines: commentary(match.events, names),
-          reward,
-          retryMs: CAMPAIGN_RETRY_COOLDOWN_MS,
-        },
-      };
+      // Card records (appearances, goals, assists, cards), same as in friend matches.
+      for (const d of computeSideStats(mine.team, cardIds, match.events, "home")) {
+        const { cardId, ...add } = d;
+        await tx.playerStat.upsert({
+          where: { userId_cardId: { userId, cardId } },
+          create: { userId, cardId, ...add },
+          update: {
+            matches: { increment: add.matches },
+            goals: { increment: add.goals },
+            assists: { increment: add.assists },
+            yellowCards: { increment: add.yellowCards },
+            redCards: { increment: add.redCards },
+          },
+        });
+      }
+
+      return { ok: true as const, value: { matchId: saved.id } };
     },
     { timeout: 20_000 },
   );
 }
 
+/** A stored campaign match in the shape the broadcast screen reads. Only for the player who played it. */
+export async function getCampaignMatch(userId: string, matchId: string) {
+  const m = await prisma.campaignMatch.findFirst({
+    where: { id: matchId, userId },
+    select: { level: true, result: true, userGoals: true, botGoals: true, lineups: true, events: true, stats: true, user: { select: { clubLogo: true } } },
+  });
+  if (!m) return null;
+  const clear = await prisma.campaignClear.findFirst({ where: { userId, matchId }, select: { coins: true, rewardCardId: true } });
+  const card = clear?.rewardCardId
+    ? await prisma.card.findUnique({ where: { id: clear.rewardCardId }, select: { playerName: true, ovr: true } })
+    : null;
+  const note = clear
+    ? `Ödül: ${clear.coins.toLocaleString("tr-TR")} coin${card ? ` ve ${card.playerName} (${card.ovr}) kartı` : ""}`
+    : m.result === "WIN"
+      ? "Bu level daha önce geçildi, ödül yok."
+      : "Level geçilemedi. 1 saat sonra tekrar deneyebilirsin.";
+  return {
+    viewerSide: "home" as Side,
+    viewerReward: null,
+    vsBot: true,
+    outcomeNote: `Level ${m.level} · ${note}`,
+    awayEmblem: getBotTeam(m.level).emblem,
+    logos: { home: m.user.clubLogo, away: null },
+    lineups: m.lineups as unknown as Record<Side, MatchTeam>,
+    events: m.events as unknown as MatchEvent[],
+    stats: m.stats as unknown as Record<Side, TeamStats>,
+    score: { home: m.userGoals, away: m.botGoals },
+    winner: (m.result === "WIN" ? "home" : m.result === "LOSS" ? "away" : "draw") as Side | "draw",
+  };
+}
+
 export type CampaignOverview = Awaited<ReturnType<typeof getCampaignOverview>>;
-export type PlayOutcome = Extract<Awaited<ReturnType<typeof playLevel>>, { ok: true }>["value"];

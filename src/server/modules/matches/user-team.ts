@@ -34,7 +34,7 @@ export function buildUserTeam(name: string, formationId: string, slots: readonly
     id: copy.userCardId,
     name: copy.card.playerName,
     position,
-    rating: copy.card.ovr + bonus,
+    rating: Math.round((copy.card.ovr + bonus) * 10) / 10,
   });
 
   return {

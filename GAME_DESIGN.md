@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.11** – 50 levellik bot kampanyası eklendi (bölüm 15). Kampanya maçları günlük maç görevlerine ve kart maç kayıtlarına sayılır. Arkadaş maçı kuralları değişmedi.
 - **v1.10** – Günlük görev ödülü teslim şekli kararlaştırıldı: beş görev bitince Dashboard'da "Ödülü al" tuşu çıkar; tuş günde bir kez (Türkiye günü) 1 açılmamış Gold Pack verir. Görevleri sunucu tekrar sayar.
 - **v1.9** – Maç ödülleri ve maç görevleri kararlaştırıldı (sahibinin kararı; ayrıntılar bölüm 3 ve 7). Arkadaş maçında her galibiyet bir ödül verir; ödül şu tablodan çekilir: %55 10.000 coin, %30 Gold Pack, %10 Special Pack, %5 Icons Pack. Beraberlikte iki oyuncuya da 5.000 coin verilir, kaybedene bir şey verilmez. Test botuyla oynanan maçlarda ödül yoktur. Kazanılan paketler "açılmamış paket" envanterine girer ve Paketler sayfasından açılır (açılan kart normal paket gibi Tut/Sat kararı bekler). "Bir maç oyna" ve "Bir maç kazan" günlük görevleri artık aktif; biten her maç (arkadaş maçı ve sahibin test botu maçı) sayılır. Beş görev ödülü olan 1 Gold Pack'in teslim şekli ve ödül farm koruması henüz kararlaştırılmadı. Bilinen etki: bir galibiyetin beklenen değeri, kartlar satılırsa yaklaşık 46.000 coindir (0,55×10.000 + 0,30×21.225 + 0,10×124.077 + 0,05×436.109); bu yüzden farm koruması acil bir karardır.
 - **v1.8** – Arkadaşlar, arkadaş maçları, kartlar ve pozisyon eğitimi kararlaştırıldı (sahibinin kararı; ayrıntılar bölüm 5 ve 7). Oyuncular kullanıcı adıyla arama yapıp arkadaşlık isteği gönderir, karşı taraf kabul edince arkadaş olunur. Arkadaşa 10 dakika geçerli maç daveti atılır; iki tarafın da 11 oyunculu kadrosu olmalıdır. Maç sunucuda anında oynanır, istemci kayıtlı olay günlüğünü canlı yayın gibi gösterir. Maç ödülleri (galibiyette 10.000 coin ve düşük ihtimalle paket) ve ödül farm koruması henüz kararlaştırılmadı, bu yüzden şimdilik ödül yok. Maç motoruna kartlar eklendi: her faulden sonra %0,5 doğrudan kırmızı, aksi halde %15 sarı kart; aynı oyuncuya ikinci sarı kırmızıya döner; kırmızı gören oyuncu çıkar ve takım eksik devam eder; sonraki maçlara ceza yok. Pozisyon eğitimi: her yeni pozisyon 10.000 coin, kalıcı, kartın başlangıçtaki pozisyonlarına "yakın" olan pozisyonlardan öğrenilir. Kartların maç kaydı (maç, gol, asist, sarı ve kırmızı kart) kart başına tutulur ve koleksiyonda gösterilir. Test botu (geçici, yalnızca sahip için) eklendi.
@@ -537,3 +538,12 @@ The following details are intentionally not finalized:
 - When and how the six outfield attributes and goalkeeper attributes will be introduced (deferred).
 
 Do not silently decide these details. Propose options and request approval before implementing them.
+
+## 15. BOT CAMPAIGN
+
+- 50 levels. Level n+1 opens after level n is won. A draw is not a win.
+- Bot teams: 4-4-2, clubs and all-star sides, special cards allowed; level 50 is an Icon team. List: `src/server/modules/matches/bot-teams.ts`.
+- Campaign only: bots have chemistry 100 and every player's rating is OVR + team chemistry / 10 (same as "Takım gücü"). Friend matches still use OVR only.
+- After any attempt the same level is closed for 1 hour. No daily limit. Cleared levels can be replayed without reward.
+- Rewards for the first win only: coins from 10,000 (L1) to 81,000 (L50), 2,275,000 in total; a random card with exactly 78 / 82 / 85 / 88 / 90 OVR at levels 10 / 20 / 30 / 40 / 50 (equal probability). No friend match reward.
+- Campaign matches count for the "play a match" and "win a match" daily tasks and for the card match record.

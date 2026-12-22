@@ -9,6 +9,7 @@ import { playSound, unlockSound, type SoundName } from "@/lib/sound";
 import { resultFor } from "@/server/modules/social/social-logic";
 import { rewardLabel } from "@/server/modules/matches/reward-logic";
 import { eventTimes, minuteLabel, scoreAfter, scorers } from "./replay-logic";
+import { BotEmblem } from "@/components/campaign/BotEmblem";
 import "../social/social.css";
 
 export type BroadcastData = {
@@ -21,6 +22,9 @@ export type BroadcastData = {
   stats: Record<Side, TeamStats>;
   score: { home: number; away: number };
   winner: Side | "draw";
+  /** Campaign only: the text under the result and the bot team's emblem (away side). */
+  outcomeNote?: string;
+  awayEmblem?: string;
 };
 
 /** Sound for each kind of event; events not listed are silent. */
@@ -42,7 +46,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
  * the server already played the match and saved every event.
  */
 export function MatchBroadcast({ data }: { data: BroadcastData }) {
-  const { events, lineups, logos, stats, viewerSide, viewerReward, vsBot, winner } = data;
+  const { events, lineups, logos, stats, viewerSide, viewerReward, vsBot, winner, outcomeNote, awayEmblem } = data;
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
   const done = shown >= events.length;
@@ -117,7 +121,7 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
 
   const teamBlock = (side: Side) => (
     <div className={`match-team side-${side}`}>
-      <ClubBadge logo={logos[side]} size={56} />
+      {side === "away" && awayEmblem ? <BotEmblem club={awayEmblem} big /> : <ClubBadge logo={logos[side]} size={56} />}
       <span className="match-team-name">{lineups[side].name}</span>
       <ul className="match-scorers" aria-label={`${lineups[side].name} golleri`}>
         {scorers(events, shown, side).map((s) => (
@@ -158,7 +162,7 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
         <div className={`match-outcome is-${outcome}`} role="status">
           <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
           <small className="match-reward">
-            {vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : "Bu maçtan ödül yok."}
+            {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : "Bu maçtan ödül yok."}
           </small>
         </div>
       ) : (

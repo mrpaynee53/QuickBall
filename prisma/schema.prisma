@@ -27,6 +27,13 @@ model User {
   squad        Squad?
   campaignMatches CampaignMatch[]
   campaignClears  CampaignClear[]
+  friendshipsSent     Friendship[] @relation("FriendshipRequester")
+  friendshipsReceived Friendship[] @relation("FriendshipAddressee")
+  matchesHome         Match[]      @relation("MatchHome")
+  matchesAway         Match[]      @relation("MatchAway")
+  playerStats         PlayerStat[]
+  learnedPositions    LearnedPosition[]
+  unopenedPacks       UnopenedPack[]
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -90,6 +97,8 @@ model Card {
   updatedAt       DateTime     @updatedAt
   owners          UserCard[]
   packOpenings    PackOpening[]
+  playerStats     PlayerStat[]
+  learnedPositions LearnedPosition[]
 
   @@index([category])
   @@index([ovr])
@@ -119,6 +128,8 @@ enum CoinTransactionType {
   STARTING_BALANCE
   PACK_PURCHASE
   CARD_SALE
+  POSITION_TRAINING
+  MATCH_REWARD
   CAMPAIGN_REWARD
 }
 
@@ -221,6 +232,113 @@ model SquadSlot {
 
   @@unique([squadId, slotIndex])
   @@unique([squadId, cardId])
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+/// A friend request and the friendship it becomes are ONE row. pairKey = both user ids sorted and joined,
+/// so A->B and B->A are the same row and cannot exist twice.
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String
+  requester   User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String
+  addressee   User             @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  pairKey     String           @unique
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  respondedAt DateTime?
+
+  @@index([requesterId, status])
+  @@index([addresseeId, status])
+}
+
+enum MatchStatus {
+  INVITED
+  DECLINED
+  CANCELLED
+  PLAYED
+}
+
+/// A friend match. homeUser sent the invite, awayUser accepted it. On accept the server plays the whole match;
+/// seed + event log + lineups are stored and the browser only replays the log like a live broadcast.
+model Match {
+  id         String      @id @default(cuid())
+  homeUserId String
+  homeUser   User        @relation("MatchHome", fields: [homeUserId], references: [id], onDelete: Cascade)
+  awayUserId String
+  awayUser   User        @relation("MatchAway", fields: [awayUserId], references: [id], onDelete: Cascade)
+  status     MatchStatus @default(INVITED)
+  expiresAt  DateTime
+  createdAt  DateTime    @default(now())
+  playedAt   DateTime?
+  seed       String?
+  homeScore  Int?
+  awayScore  Int?
+  /// "home" | "away" | "draw"
+  winner     String?
+  /// Reward each side got, "COIN:10000" or "PACK:GOLD"; null = none (loss, or a match against the test bot).
+  homeReward String?
+  awayReward String?
+  lineups    Json?
+  events     Json?
+  stats      Json?
+
+  @@index([homeUserId, status])
+  @@index([awayUserId, status])
+}
+
+/// Match record of one card for one player, summed over all copies of the card. Written in the same transaction
+/// that stores a finished match. Matches = appearances (starting eleven or came on as a substitute).
+model PlayerStat {
+  id          String @id @default(cuid())
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId      String
+  card        Card   @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  matches     Int    @default(0)
+  goals       Int    @default(0)
+  assists     Int    @default(0)
+  yellowCards Int    @default(0)
+  redCards    Int    @default(0)
+
+  @@unique([userId, cardId])
+  @@index([cardId])
+}
+
+/// A position a player permanently learned for a card (GAME_DESIGN.md section 5). It applies to every copy of the
+/// card the player owns. The original positions of the card are never changed or removed.
+model LearnedPosition {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId    String
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  position  String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, cardId, position])
+  @@index([userId, cardId])
+}
+
+/// A pack the player owns but has not opened yet (match rewards). Opening it draws a card like a bought pack and
+/// creates a PENDING PackOpening (Keep or Sell). openedAt is set in the same transaction, so a pack opens only once.
+model UnopenedPack {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pack      PackType
+  /// What gave it, e.g. "match:<id>:home".
+  source    String
+  createdAt DateTime  @default(now())
+  openedAt  DateTime?
+
+  /// Every source is unique per player ("match:<id>:home", "daily:2026-12-20"), so a reward can never be given twice.
+  @@unique([userId, source])
+  @@index([userId, openedAt])
 }
 
 enum CampaignResult {
