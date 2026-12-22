@@ -547,3 +547,5 @@ Do not silently decide these details. Propose options and request approval befor
 - After any attempt the same level is closed for 1 hour. No daily limit. Cleared levels can be replayed without reward.
 - Rewards for the first win only: coins from 10,000 (L1) to 81,000 (L50), 2,275,000 in total; a random card with exactly 78 / 82 / 85 / 88 / 90 OVR at levels 10 / 20 / 30 / 40 / 50 (equal probability). No friend match reward.
 - Campaign matches count for the "play a match" and "win a match" daily tasks and for the card match record.
+
+- Admin coin grant (owner request): admins listed in ADMIN_USERNAME can give coins to a player on /admin; logged in the ledger as ADMIN_GRANT.

@@ -131,6 +131,7 @@ enum CoinTransactionType {
   POSITION_TRAINING
   MATCH_REWARD
   CAMPAIGN_REWARD
+  ADMIN_GRANT
 }
 
 /// Append-only coin ledger (GAME_DESIGN.md section 9). Rows are only ever inserted, never updated

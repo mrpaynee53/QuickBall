@@ -1,0 +1,1 @@
+ALTER TYPE "CoinTransactionType" ADD VALUE 'ADMIN_GRANT';
