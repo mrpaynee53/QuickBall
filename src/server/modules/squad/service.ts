@@ -4,7 +4,7 @@ import { prisma } from "@/server/db/client";
 import { lockUser, type Tx } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, SLOT_COUNT, STARTER_COUNT, BENCH_COUNT, getFormation } from "./formations";
 import { PICKER_PAGE_SIZE, type PickerQuery } from "./copies-query";
-import { isValidSquad, placeCard, removeCard, swapSlots, type EditResult, type SquadState, type TeamAction } from "./squad-logic";
+import { isValidSquad, placeCard, playerKey, removeCard, swapSlots, type EditResult, type SquadState, type TeamAction } from "./squad-logic";
 
 type Fail = { ok: false; error: string; status: number };
 export type Result<T> = { ok: true; value: T } | Fail;
@@ -13,6 +13,8 @@ const CARD_SELECT = {
   id: true, playerName: true, category: true, isHolo: true, ovr: true,
   positions: true, country: true, club: true, league: true, imageUrl: true,
 } as const;
+
+const PLAYER_SELECT = { normName: true, country: true } as const;
 
 async function ensureSquad(tx: Pick<Tx, "squad">, userId: string) {
   return tx.squad.upsert({
@@ -51,29 +53,55 @@ export async function editSquad(userId: string, action: TeamAction): Promise<Res
         return { ok: true, value: { formation: formation.id } };
       }
 
-      const rows = await tx.squadSlot.findMany({ where: { squadId: squad.id }, select: { slotIndex: true, userCardId: true, cardId: true } });
+      const rows = await tx.squadSlot.findMany({
+        where: { squadId: squad.id },
+        select: { slotIndex: true, userCardId: true, cardId: true, userCard: { select: { card: { select: PLAYER_SELECT } } } },
+      });
       const state: SquadState = Array.from({ length: SLOT_COUNT }, () => null);
-      for (const r of rows) state[r.slotIndex] = { userCardId: r.userCardId, cardId: r.cardId };
+      for (const r of rows) {
+        const c = r.userCard.card;
+        state[r.slotIndex] = { userCardId: r.userCardId, cardId: r.cardId, playerKey: playerKey(c.normName, c.country) };
+      }
 
       let edit: EditResult;
       if (action.action === "place") {
         // The copy must belong to this player; the client's word is never trusted.
-        const owned = await tx.userCard.findFirst({ where: { id: action.userCardId, ownerId: userId }, select: { id: true, cardId: true } });
+        const owned = await tx.userCard.findFirst({
+          where: { id: action.userCardId, ownerId: userId },
+          select: { id: true, cardId: true, card: { select: PLAYER_SELECT } },
+        });
         if (!owned) return { ok: false, error: "Bu karta sahip değilsin.", status: 404 };
-        edit = placeCard(state, action.slotIndex, { userCardId: owned.id, cardId: owned.cardId });
+        edit = placeCard(state, action.slotIndex, {
+          userCardId: owned.id,
+          cardId: owned.cardId,
+          playerKey: playerKey(owned.card.normName, owned.card.country),
+        });
       } else if (action.action === "autobench") {
-        // The bench becomes the highest rated owned cards that are not in the starting 11.
+        // The bench becomes the highest rated owned footballers who are not in the starting 11.
         const starters = state.slice(0, STARTER_COUNT);
-        const best = await tx.card.findMany({
-          where: { owners: { some: { ownerId: userId } }, id: { notIn: starters.flatMap((s) => (s ? [s.cardId] : [])) } },
+        const taken = new Set(starters.flatMap((s) => (s?.playerKey ? [s.playerKey] : [])));
+        const owned = await tx.card.findMany({
+          where: { owners: { some: { ownerId: userId } } },
           orderBy: [{ ovr: "desc" }, { playerName: "asc" }, { id: "asc" }],
-          take: BENCH_COUNT,
-          select: { id: true, owners: { where: { ownerId: userId }, orderBy: { acquiredAt: "asc" }, take: 1, select: { id: true } } },
+          select: { id: true, ...PLAYER_SELECT },
         });
-        const bench = Array.from({ length: BENCH_COUNT }, (_, i) => {
-          const card = best[i];
-          return card?.owners[0] ? { userCardId: card.owners[0].id, cardId: card.id } : null;
-        });
+        const picked: { cardId: string; playerKey: string }[] = [];
+        for (const c of owned) {
+          if (picked.length === BENCH_COUNT) break;
+          const key = playerKey(c.normName, c.country);
+          if (taken.has(key)) continue;
+          taken.add(key);
+          picked.push({ cardId: c.id, playerKey: key });
+        }
+        const bench: SquadState = Array.from({ length: BENCH_COUNT }, () => null);
+        for (const [i, p] of picked.entries()) {
+          const copy = await tx.userCard.findFirst({
+            where: { ownerId: userId, cardId: p.cardId },
+            orderBy: { acquiredAt: "asc" },
+            select: { id: true },
+          });
+          if (copy) bench[i] = { userCardId: copy.id, ...p };
+        }
         edit = { ok: true, state: [...starters, ...bench] };
       } else if (action.action === "remove") {
         edit = removeCard(state, action.slotIndex);

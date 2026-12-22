@@ -1,11 +1,19 @@
 // Pure squad editing rules. A squad is 16 slots: 0-10 starters, 11-15 substitutes.
-// Rules (owner approved): one squad per player; a copy sits in at most one slot; the same CARD can
-// appear only once in a squad (two copies of one card cannot both be in it).
+// Rules (owner approved): one squad per player; a copy sits in at most one slot; the same FOOTBALLER
+// can appear only once in a squad, even with two different cards (GAME_DESIGN.md v1.8).
 import { SLOT_COUNT } from "./formations.ts";
 
-export type SlotEntry = { userCardId: string; cardId: string };
+export type SlotEntry = { userCardId: string; cardId: string; playerKey?: string };
 export type SquadState = (SlotEntry | null)[];
 export type EditResult = { ok: true; state: SquadState } | { ok: false; error: string; status: number };
+
+/** Identifies a footballer across card versions. The country keeps most namesakes apart. */
+export function playerKey(normName: string, country: string | null): string {
+  return `${normName}|${country ?? ""}`;
+}
+
+const samePlayer = (a: SlotEntry, b: SlotEntry): boolean =>
+  a.cardId === b.cardId || (a.playerKey !== undefined && a.playerKey === b.playerKey);
 
 export const emptySquad = (): SquadState => Array.from({ length: SLOT_COUNT }, () => null);
 
@@ -26,8 +34,10 @@ export function placeCard(state: SquadState, slotIndex: number, entry: SlotEntry
     next[slotIndex] = entry;
     return { ok: true, state: next };
   }
-  const sameCard = next.findIndex((s, i) => s?.cardId === entry.cardId && i !== slotIndex);
-  if (sameCard !== -1) return bad("Bu kart zaten takımında.", 409);
+  // The target slot is excluded: replacing a footballer with another of his cards is allowed.
+  if (next.some((s, i) => i !== slotIndex && s !== null && samePlayer(s, entry))) {
+    return bad("Bu oyuncu zaten takımında.", 409);
+  }
   next[slotIndex] = entry;
   return { ok: true, state: next };
 }
@@ -46,7 +56,10 @@ export function swapSlots(state: SquadState, a: number, b: number): EditResult {
   return { ok: true, state: next };
 }
 
-/** True when no copy and no card appears twice. Used as a safety check before writing. */
+/**
+ * True when no copy and no card appears twice. Used as a safety check before writing. The footballer
+ * rule is not checked here, so squads saved before v1.8 can still be edited and fixed.
+ */
 export function isValidSquad(state: SquadState): boolean {
   if (state.length !== SLOT_COUNT) return false;
   const copies = new Set<string>();
