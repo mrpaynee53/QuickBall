@@ -209,7 +209,7 @@ The exact formulas are not finalized. Do not invent arbitrary formulas without t
 
 Matches are automated simulations.
 
-The target match duration is approximately 2–3 minutes in real time, representing a complete 90-minute football match.
+The match duration is 1 minute in real time (owner decision; friend matches are shown to both players at the same time), representing a complete 90-minute football match.
 
 The match should feel like a live football broadcast.
 

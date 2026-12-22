@@ -2,8 +2,10 @@
 // The server already decided everything; this only paces the stored event log.
 import type { MatchEvent } from "../../engine/match/types.ts";
 
-/** The whole match is replayed in about 2.5 minutes (GAME_DESIGN.md section 7: 2-3 minutes). */
-export const REPLAY_TOTAL_MS = 150_000;
+/** Every match is replayed in 1 minute (GAME_DESIGN.md section 7, owner decision). */
+export const REPLAY_TOTAL_MS = 60_000;
+/** Friend matches start this long after the accept, so both players are on the screen at kickoff. */
+export const LIVE_LEAD_MS = 5_000;
 
 /**
  * Match clock of every event, never going backwards. First-half stoppage time (45+N) sits before the

@@ -10,6 +10,8 @@ import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
 import { buildBotTeam } from "./bot-team";
+import { LIVE_LEAD_MS, REPLAY_TOTAL_MS } from "@/components/matches/replay-logic";
+import { tally } from "./history-logic";
 import { computeSideStats } from "./stats-logic";
 import { encodeReward, rewardsFor, type Reward } from "./reward-logic";
 
@@ -308,31 +310,55 @@ export type FinishedRow = {
   result: "win" | "loss" | "draw";
 };
 
-/** The player's latest finished matches. Read only. */
-export async function listFinished(userId: string, take = 20): Promise<FinishedRow[]> {
+const LIVE_MS = LIVE_LEAD_MS + REPLAY_TOTAL_MS;
+
+/**
+ * The player's finished friend matches, newest first, with the win/draw/loss record. With `opponentUsername`,
+ * only the matches between these two. A match still being broadcast is left out so the score is not given away.
+ */
+export async function listHistory(userId: string, opponentUsername?: string) {
+  const other = opponentUsername ? { username: opponentUsername } : { passwordHash: { not: BOT_PASSWORD_MARKER } };
   const rows = await prisma.match.findMany({
-    where: { status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
+    where: {
+      status: "PLAYED",
+      playedAt: { lte: new Date(Date.now() - LIVE_MS) },
+      OR: [{ homeUserId: userId, awayUser: other }, { awayUserId: userId, homeUser: other }],
+    },
     orderBy: { playedAt: "desc" },
-    take,
     select: {
       id: true, playedAt: true, homeUserId: true, homeScore: true, awayScore: true, winner: true,
       homeUser: { select: PERSON }, awayUser: { select: PERSON },
     },
   });
-  return rows.map((r) => {
+  const all: FinishedRow[] = rows.map((r) => {
     const side: Side = r.homeUserId === userId ? "home" : "away";
-    const other = side === "home" ? r.awayUser : r.homeUser;
     const home = r.homeScore ?? 0;
     const away = r.awayScore ?? 0;
     return {
       matchId: r.id,
       playedAt: r.playedAt ?? new Date(0),
-      opponent: other.displayName,
+      opponent: (side === "home" ? r.awayUser : r.homeUser).displayName,
       myScore: side === "home" ? home : away,
       theirScore: side === "home" ? away : home,
       result: resultFor(side, r.winner),
     };
   });
+  return { record: tally(all), matches: all.slice(0, 50) };
+}
+
+/** The friend match being broadcast right now for this player, if any. */
+export async function getLiveMatchId(userId: string): Promise<string | null> {
+  const m = await prisma.match.findFirst({
+    where: {
+      status: "PLAYED",
+      playedAt: { gte: new Date(Date.now() - LIVE_MS) },
+      OR: [{ homeUserId: userId }, { awayUserId: userId }],
+      awayUser: { passwordHash: { not: BOT_PASSWORD_MARKER } },
+    },
+    orderBy: { playedAt: "desc" },
+    select: { id: true },
+  });
+  return m?.id ?? null;
 }
 
 export type MatchView = {
@@ -348,6 +374,8 @@ export type MatchView = {
   stats: Record<Side, TeamStats>;
   score: { home: number; away: number };
   winner: Side | "draw";
+  /** Set while a friend match is live: time since kickoff (negative = countdown). Same for both players. */
+  liveMs?: number;
 };
 
 /** A finished match, only for the two players who played it. Null for anyone else. */
@@ -356,16 +384,19 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     where: { id: matchId, status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
     select: {
       homeUserId: true, homeScore: true, awayScore: true, winner: true, lineups: true, events: true, stats: true,
-      homeReward: true, awayReward: true,
+      homeReward: true, awayReward: true, playedAt: true,
       homeUser: { select: { clubLogo: true, passwordHash: true } },
       awayUser: { select: { clubLogo: true, passwordHash: true } },
     },
   });
   if (!m || !m.lineups || !m.events || !m.stats) return null;
+  const vsBot = m.homeUser.passwordHash === BOT_PASSWORD_MARKER || m.awayUser.passwordHash === BOT_PASSWORD_MARKER;
+  const liveMs = Date.now() - (m.playedAt?.getTime() ?? 0) - LIVE_LEAD_MS;
   return {
+    liveMs: !vsBot && liveMs < REPLAY_TOTAL_MS ? liveMs : undefined,
     viewerSide: m.homeUserId === userId ? "home" : "away",
     viewerReward: m.homeUserId === userId ? m.homeReward : m.awayReward,
-    vsBot: m.homeUser.passwordHash === BOT_PASSWORD_MARKER || m.awayUser.passwordHash === BOT_PASSWORD_MARKER,
+    vsBot,
     logos: {
       home: m.homeUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.homeUser.clubLogo,
       away: m.awayUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.awayUser.clubLogo,

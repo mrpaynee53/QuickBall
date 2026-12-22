@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { postJson } from "@/lib/post-json";
@@ -43,16 +43,6 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-
-  // A friend accepted my invite while I was on this page: take me to the match. Matches that were already
-  // listed when the page opened are only offered with a button.
-  const seenReady = useRef(new Set(matchReady.map((m) => m.matchId)));
-  useEffect(() => {
-    const fresh = matchReady.find((m) => !seenReady.current.has(m.matchId));
-    if (!fresh) return;
-    seenReady.current.add(fresh.matchId);
-    router.push(`/matches/${fresh.matchId}`);
-  }, [matchReady, router]);
 
   // While one of my invites is waiting for an answer, check again every few seconds (only while the tab is visible).
   useEffect(() => {
@@ -131,7 +121,7 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
               <li key={m.matchId} className="social-row">
                 <span className="social-who">
                   <strong>{m.displayName}</strong>
-                  <small>Davetini kabul etti, maç oynandı</small>
+                  <small>Davetini kabul etti</small>
                 </span>
                 <Link className="btn btn-primary btn-small" href={`/matches/${m.matchId}`}>
                   Maçı izle
@@ -280,7 +270,7 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
                 <li key={f.friendshipId} className="social-row">
                   <Link className="social-profile" href={`/social/${f.username}`}>
                     <Who {...f} />
-                    <span className="social-tag">Takımı gör ›</span>
+                    <span className="social-tag">Takım ve maçlar ›</span>
                   </Link>
                   <span className="social-actions">
                     {confirmRemove === f.friendshipId ? (

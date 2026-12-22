@@ -25,6 +25,8 @@ export type BroadcastData = {
   /** Campaign only: the text under the result and the bot team's emblem (away side). */
   outcomeNote?: string;
   awayEmblem?: string;
+  /** Live friend match: time since kickoff when the page was built. */
+  liveMs?: number;
 };
 
 /** Sound for each kind of event; events not listed are silent. */
@@ -42,7 +44,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
 };
 
 /**
- * Replays the stored event log like a live broadcast (about 2.5 minutes). Nothing is decided here:
+ * Replays the stored event log like a live broadcast (1 minute). Nothing is decided here:
  * the server already played the match and saved every event.
  */
 export function MatchBroadcast({ data }: { data: BroadcastData }) {
@@ -50,22 +52,27 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
   const done = shown >= events.length;
+  // Kickoff moment on this device; taken once, so a page refresh never restarts a live match.
+  const [kickoff] = useState(() => (data.liveMs === undefined ? null : performance.now() - data.liveMs));
+  const live = kickoff !== null;
+  const [countdown, setCountdown] = useState(() => Math.ceil(Math.max(0, -(data.liveMs ?? 0)) / 1000));
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (kickoff === null && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setShown(events.length);
       return;
     }
-    const start = performance.now();
+    const start = kickoff ?? performance.now();
     const timer = setInterval(() => {
       const elapsed = performance.now() - start;
+      setCountdown(Math.ceil(Math.max(0, -elapsed) / 1000));
       let n = 0;
       while (n < times.length && times[n] <= elapsed) n++;
       setShown((prev) => Math.max(prev, n)); // "skip" can only move forward
       if (n >= times.length) clearInterval(timer);
     }, 200);
     return () => clearInterval(timer);
-  }, [events.length, times]);
+  }, [events.length, times, kickoff]);
 
   // Browsers start audio only after a tap or click: the first one on this page unlocks it.
   useEffect(() => {
@@ -153,7 +160,7 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
         {teamBlock("home")}
         <div className="match-score" role="status" aria-live="polite">
           <strong>{score.home} - {score.away}</strong>
-          <small>{done ? "Maç bitti" : last ? minuteLabel(last) : "0'"}</small>
+          <small>{done ? "Maç bitti" : countdown > 0 ? `${countdown} sn sonra başlıyor` : last ? minuteLabel(last) : "0'"}</small>
         </div>
         {teamBlock("away")}
       </section>
@@ -165,7 +172,7 @@ export function MatchBroadcast({ data }: { data: BroadcastData }) {
             {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : "Bu maçtan ödül yok."}
           </small>
         </div>
-      ) : (
+      ) : live ? null : (
         <div>
           <Button variant="secondary" className="btn-small" onClick={() => setShown(events.length)}>
             Sonucu göster

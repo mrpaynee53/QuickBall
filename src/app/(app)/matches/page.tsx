@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LevelPath } from "@/components/campaign/LevelPath";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
@@ -19,6 +20,7 @@ export default async function MatchesPage() {
       <div className="page-head">
         <h1>Maçlar</h1>
         <p>{overview.highestCleared}/50 level geçildi. Bir takıma dokun.</p>
+        <Link className="btn btn-secondary btn-small" href="/matches/history">Maç geçmişi</Link>
       </div>
       <LevelPath overview={overview} />
     </>

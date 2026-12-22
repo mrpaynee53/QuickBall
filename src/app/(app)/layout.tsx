@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
+import { LiveMatchWatcher } from "@/components/matches/LiveMatchWatcher";
 import { BottomNav } from "@/components/shell/BottomNav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <main className="content">{children}</main>
       </div>
       <BottomNav />
+      <LiveMatchWatcher />
     </div>
   );
 }

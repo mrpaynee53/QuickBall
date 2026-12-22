@@ -2,6 +2,7 @@
 // Nothing private is returned (no user id, coins, copy ids or the rest of the collection).
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { prisma } from "@/server/db/client";
+import { listHistory } from "@/server/modules/matches/service";
 import { EMPTY_STAT, getPlayerStats } from "@/server/modules/matches/player-stats";
 import { withLearnedPositions } from "@/server/modules/positions/position-logic";
 import { getLearnedPositions } from "@/server/modules/positions/service";
@@ -43,7 +44,10 @@ export async function getFriendProfile(viewerId: string, username: string) {
   const bench = squad.slots.slice(STARTER_COUNT).flatMap((_, i) => view(STARTER_COUNT + i) ?? []);
   const starterOvrs = pitch.flatMap((p) => (p.entry ? [p.entry.card.ovr] : []));
 
+  const history = await listHistory(viewerId, friend.username);
+
   return {
+    history,
     username: friend.username,
     displayName: friend.displayName,
     clubName: friend.clubName,
