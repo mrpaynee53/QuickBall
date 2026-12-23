@@ -9,6 +9,7 @@ import { playSound, unlockSound, type SoundName } from "@/lib/sound";
 import { resultFor } from "@/server/modules/social/social-logic";
 import { rewardLabel } from "@/server/modules/matches/reward-logic";
 import { eventTimes, minuteLabel, scoreAfter, scorers } from "./replay-logic";
+import { MatchPitch } from "./MatchPitch";
 import { BotEmblem } from "@/components/campaign/BotEmblem";
 import "../social/social.css";
 
@@ -47,7 +48,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
 };
 
 /**
- * Replays the stored event log like a live broadcast (1 minute). Nothing is decided here:
+ * Replays the stored event log like a live broadcast (90 seconds). Nothing is decided here:
  * the server already played the match and saved every event.
  */
 export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: ReactNode }) {
@@ -58,6 +59,7 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
   // Kickoff moment on this device; taken once, so a page refresh never restarts a live match.
   const [kickoff] = useState(() => (data.liveMs === undefined ? null : performance.now() - data.liveMs));
   const live = kickoff !== null;
+  const startRef = useRef<number | null>(null);
   const [countdown, setCountdown] = useState(() => Math.ceil(Math.max(0, -(data.liveMs ?? 0)) / 1000));
 
   useEffect(() => {
@@ -66,6 +68,7 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
       return;
     }
     const start = kickoff ?? performance.now();
+    startRef.current = start;
     const timer = setInterval(() => {
       const elapsed = performance.now() - start;
       setCountdown(Math.ceil(Math.max(0, -elapsed) / 1000));
@@ -185,6 +188,8 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
           </Button>
         </div>
       )}
+
+      {done ? null : <MatchPitch lineups={lineups} events={events} times={times} startRef={startRef} />}
 
       {chat}
 

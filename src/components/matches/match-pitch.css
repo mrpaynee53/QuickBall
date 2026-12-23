@@ -1,0 +1,13 @@
+/* 2D match view. Home dots use the second accent, away dots gold; keepers are ringed. */
+.match-pitch { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-m); }
+.match-pitch svg { display: block; width: 100%; height: auto; }
+.mp-grass { fill: #153d2a; }
+.mp-lines { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 0.35; }
+.mp-player { stroke: var(--bg); stroke-width: 0.45; }
+.mp-player.is-home { fill: var(--accent-2); }
+.mp-player.is-away { fill: var(--gold); }
+.mp-player.is-keeper { stroke: #fff; stroke-width: 0.7; }
+.mp-ball { fill: #fff; stroke: #000; stroke-width: 0.3; }
+.mp-name { fill: #fff; stroke: #000; stroke-width: 0.6; paint-order: stroke; font-size: 3.2px; font-weight: 700; text-anchor: middle; }
+.mp-banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 2px 14px; border-radius: 999px; background: rgba(5, 8, 18, 0.88); white-space: nowrap; }
+.mp-banner.is-goal { background: var(--accent); color: var(--on-accent); font-size: 1.5rem; }

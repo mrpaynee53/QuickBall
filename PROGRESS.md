@@ -84,3 +84,7 @@ Step (d), Hourly and Bulk Claim and daily tasks: done, owner confirmed everythin
 Next: Phase 3 (squad builder). Open design questions are listed in the chat and must be decided first.
 
 Not done / open: league data quality; password change; ESLint config; full pack-opening animation; coin card on the Dashboard; unopened pack inventory (needed for the daily-task reward).
+
+## 2D match view (v1.12)
+
+`pitch-logic.ts` (pure), `MatchPitch.tsx`, `match-pitch.css`; replay length 90 s with more time for shot minutes. Engine unchanged. NOT yet checked in a browser or on production.

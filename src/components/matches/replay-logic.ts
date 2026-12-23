@@ -2,8 +2,8 @@
 // The server already decided everything; this only paces the stored event log.
 import type { MatchEvent } from "../../engine/match/types.ts";
 
-/** Every match is replayed in 1 minute (GAME_DESIGN.md section 7, owner decision). */
-export const REPLAY_TOTAL_MS = 60_000;
+/** Every match is replayed in 90 seconds (GAME_DESIGN.md section 7, owner decision). */
+export const REPLAY_TOTAL_MS = 90_000;
 /** Friend matches start this long after both players are ready, so the screens kick off together. */
 export const LIVE_LEAD_MS = 3_000;
 
@@ -28,11 +28,28 @@ export function eventClocks(events: readonly MatchEvent[]): number[] {
   });
 }
 
-/** Milliseconds after the start of the broadcast at which each event appears. */
+/** Screen time of a match minute compared with a quiet one. */
+const SHOT_WEIGHT = 3;
+const HALFTIME_WEIGHT = 5;
+const SHOT_TYPES: ReadonlySet<MatchEvent["type"]> = new Set(["goal", "save", "miss", "post", "penalty_miss"]);
+
+/**
+ * Milliseconds after the start of the broadcast at which each event appears. Minutes with a shot and the
+ * half-time break get more screen time, quiet minutes pass faster; the total length stays the same.
+ */
 export function eventTimes(events: readonly MatchEvent[], totalMs = REPLAY_TOTAL_MS): number[] {
   const clocks = eventClocks(events);
   const total = clocks[clocks.length - 1] ?? 0;
-  return clocks.map((c) => (total > 0 ? Math.round((c / total) * totalMs) : 0));
+  const weights: number[] = Array.from({ length: total + 1 }, (_, i) => (i === 0 ? 0 : 1));
+  events.forEach((e, i) => {
+    const clock = clocks[i];
+    if (clock > 0 && SHOT_TYPES.has(e.type)) weights[clock] = Math.max(weights[clock], SHOT_WEIGHT);
+    // The break is the pause between the half-time whistle and the next minute.
+    if (e.type === "halftime" && clock < total) weights[clock + 1] = Math.max(weights[clock + 1], HALFTIME_WEIGHT);
+  });
+  let sum = 0;
+  const upTo = weights.map((w) => (sum += w));
+  return clocks.map((c) => (sum > 0 ? Math.round((upTo[c] / sum) * totalMs) : 0));
 }
 
 /** Score after the first `count` events (read from the goal events the engine stored). */

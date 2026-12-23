@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { simulateMatch } from "../src/engine/match/index.ts";
+import type { MatchTeam, Position } from "../src/engine/match/types.ts";
+import { eventTimes, REPLAY_TOTAL_MS } from "../src/components/matches/replay-logic.ts";
+import { frameAt, PITCH_H, PITCH_W } from "../src/components/matches/pitch-logic.ts";
+
+const POSITIONS: Position[] = ["GK", "LB", "CB", "CB", "RB", "CM", "CM", "CM", "LW", "ST", "RW"];
+const team = (tag: string): MatchTeam => ({
+  name: tag,
+  starters: POSITIONS.map((position, i) => ({ id: `${tag}${i}`, name: `${tag}${i}`, position, rating: 75 })),
+  bench: POSITIONS.slice(6).map((position, i) => ({ id: `${tag}b${i}`, name: `${tag}b${i}`, position, rating: 80 })),
+});
+const lineups = { home: team("h"), away: team("a") };
+
+test("replay is between 1 and 2 minutes and times never go backwards", () => {
+  assert.ok(REPLAY_TOTAL_MS > 60_000 && REPLAY_TOTAL_MS < 120_000);
+  const times = eventTimes(simulateMatch({ seed: 1, ...lineups }).events);
+  assert.equal(times.at(-1), REPLAY_TOTAL_MS);
+  times.forEach((t, i) => assert.ok(i === 0 || t >= times[i - 1]));
+});
+
+test("every frame of many matches is drawable and repeatable", () => {
+  for (let seed = 0; seed < 60; seed++) {
+    const { events } = simulateMatch({ seed, ...lineups });
+    const times = eventTimes(events);
+    for (let ms = 0; ms <= REPLAY_TOTAL_MS; ms += 250) {
+      const f = frameAt(lineups, events, times, ms);
+      assert.ok(Number.isFinite(f.ball.x) && Number.isFinite(f.ball.y));
+      assert.ok(f.dots.length <= 22 && f.dots.length >= 14);
+      assert.equal(new Set(f.dots.map((d) => d.id)).size, f.dots.length);
+      for (const d of f.dots) assert.ok(d.x >= 0 && d.x <= PITCH_W && d.y >= 0 && d.y <= PITCH_H);
+    }
+    assert.deepEqual(frameAt(lineups, events, times, 30_000), frameAt(lineups, events, times, 30_000));
+  }
+});
+
+test("the ball is in the right goal when a goal appears", () => {
+  let goals = 0;
+  for (let seed = 0; seed < 40; seed++) {
+    const { events } = simulateMatch({ seed, ...lineups });
+    const times = eventTimes(events);
+    events.forEach((e, i) => {
+      if (e.type !== "goal") return;
+      // Two shots at the same instant cannot both be drawn.
+      if (events.some((x, j) => j !== i && times[j] === times[i] && ["goal", "save", "miss", "post", "penalty_miss"].includes(x.type))) return;
+      const f = frameAt(lineups, events, times, times[i]);
+      assert.ok(e.team === "home" ? f.ball.x > PITCH_W : f.ball.x < 0);
+      assert.equal(f.banner, "GOL!");
+      goals++;
+    });
+  }
+  assert.ok(goals > 20);
+});
