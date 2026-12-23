@@ -3,7 +3,7 @@ import { toCardViewData, type CardLike } from "../../../components/cards/card-ad
 import { teamChemistry, type ChemSlot } from "../../../lib/chemistry.ts";
 import type { MatchPlayer, MatchTeam, Position } from "../../../engine/match/types.ts";
 import { STARTER_COUNT, DEFAULT_FORMATION, formationLayout, getFormation } from "../squad/formations.ts";
-import { FIT_PENALTY, positionFit } from "../squad/position-fit.ts";
+import { positionFit } from "../squad/position-fit.ts";
 import { chemistryBonus } from "./campaign-logic.ts";
 
 /** One squad slot, index 0-15 (0-10 starters, 11-15 bench). */
@@ -30,11 +30,11 @@ export function buildUserTeam(name: string, formationId: string, slots: readonly
 
   const chemistry = teamChemistry(chemSlots).total;
   const bonus = chemistryBonus(chemistry);
-  const player = (copy: NonNullable<SquadCopy>, position: Position, penalty = 0): MatchPlayer => ({
+  const player = (copy: NonNullable<SquadCopy>, position: Position): MatchPlayer => ({
     id: copy.userCardId,
     name: copy.card.playerName,
     position,
-    rating: Math.max(1, Math.round((copy.card.ovr + bonus - penalty) * 10) / 10),
+    rating: Math.round((copy.card.ovr + bonus) * 10) / 10,
   });
 
   return {
@@ -42,7 +42,7 @@ export function buildUserTeam(name: string, formationId: string, slots: readonly
     chemistry,
     team: {
       name,
-      starters: layout.map((l) => player(slots[l.index]!, l.position, FIT_PENALTY[chemSlots[l.index].entry!.fit!])),
+      starters: layout.map((l) => player(slots[l.index]!, l.position)),
       bench: slots.slice(STARTER_COUNT).flatMap((c) => (c ? [player(c, c.card.positions[0] as Position)] : [])),
     },
   };

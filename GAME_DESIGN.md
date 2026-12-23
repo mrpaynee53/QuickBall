@@ -553,5 +553,5 @@ Do not silently decide these details. Propose options and request approval befor
 
 - Admin coin grant (owner request): admins listed in ADMIN_USERNAME can give coins to a player on /admin; logged in the ledger as ADMIN_GRANT.
 
-- Match rating (owner decision): friend matches use OVR + team chemistry / 10, like the campaign. Out of position: -3 (close, or a card side position not activated), -10 (wrong). Card side positions and neighbours of the main position are learned with the paid training (10,000 coins).
+- Match rating (owner decision): friend matches use OVR + team chemistry / 10, like the campaign. Out of position lowers chemistry only, never a player rating (owner decision). Card side positions and neighbours of the main position are learned with the paid training (10,000 coins).
 - Matches have penalties and in-match injuries (owner decision). No manual substitutions.

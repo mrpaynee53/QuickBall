@@ -44,6 +44,3 @@ export function positionFit(cardPositions: readonly string[], learned: readonly 
   if (near) for (const p of near) if (known.has(p)) return "close";
   return "wrong";
 }
-
-/** Rating points lost in a match for playing out of position (owner decision: a sleeping side position is -3). */
-export const FIT_PENALTY: Readonly<Record<Fit, number>> = { exact: 0, close: 3, wrong: 10 };
