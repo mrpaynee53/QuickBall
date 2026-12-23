@@ -2,7 +2,7 @@
 
 ## CHANGELOG
 
-- **v1.12** – Maç izleme süresi 1 dakikadan 90 saniyeye çıkarıldı ve maç ekranına kuş bakışı 2D saha eklendi (sahibinin kararı). Saha yalnızca kayıtlı olayları canlandırır; maç motoru ve sonuçlar değişmedi.
+- **v1.12** – Maç izleme süresi 1 dakikadan 1 dakika 50 saniyeye çıkarıldı ve maç ekranına kuş bakışı 2D saha eklendi (sahibinin kararı). Saha yalnızca kayıtlı olayları canlandırır; maç motoru ve sonuçlar değişmedi.
 - **v1.11** – 50 levellik bot kampanyası eklendi (bölüm 15). Kampanya maçları günlük maç görevlerine ve kart maç kayıtlarına sayılır. Arkadaş maçı kuralları değişmedi.
 - **v1.10** – Günlük görev ödülü teslim şekli kararlaştırıldı: beş görev bitince Dashboard'da "Ödülü al" tuşu çıkar; tuş günde bir kez (Türkiye günü) 1 açılmamış Gold Pack verir. Görevleri sunucu tekrar sayar.
 - **v1.9** – Maç ödülleri ve maç görevleri kararlaştırıldı (sahibinin kararı; ayrıntılar bölüm 3 ve 7). Arkadaş maçında her galibiyet bir ödül verir; ödül şu tablodan çekilir: %55 10.000 coin, %30 Gold Pack, %10 Special Pack, %5 Icons Pack. Beraberlikte iki oyuncuya da 5.000 coin verilir, kaybedene bir şey verilmez. Test botuyla oynanan maçlarda ödül yoktur. Kazanılan paketler "açılmamış paket" envanterine girer ve Paketler sayfasından açılır (açılan kart normal paket gibi Tut/Sat kararı bekler). "Bir maç oyna" ve "Bir maç kazan" günlük görevleri artık aktif; biten her maç (arkadaş maçı ve sahibin test botu maçı) sayılır. Beş görev ödülü olan 1 Gold Pack'in teslim şekli ve ödül farm koruması henüz kararlaştırılmadı. Bilinen etki: bir galibiyetin beklenen değeri, kartlar satılırsa yaklaşık 46.000 coindir (0,55×10.000 + 0,30×21.225 + 0,10×124.077 + 0,05×436.109); bu yüzden farm koruması acil bir karardır.
@@ -210,7 +210,7 @@ The exact formulas are not finalized. Do not invent arbitrary formulas without t
 
 Matches are automated simulations.
 
-The match duration is 90 seconds in real time (owner decision; friend matches are shown to both players at the same time), representing a complete 90-minute football match.
+The match duration is 1 minute 50 seconds in real time (owner decision; friend matches are shown to both players at the same time), representing a complete 90-minute football match.
 
 The match should feel like a live football broadcast.
 

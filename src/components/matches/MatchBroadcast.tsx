@@ -48,7 +48,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
 };
 
 /**
- * Replays the stored event log like a live broadcast (90 seconds). Nothing is decided here:
+ * Replays the stored event log like a live broadcast (1 minute 50 seconds). Nothing is decided here:
  * the server already played the match and saved every event.
  */
 export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: ReactNode }) {

@@ -52,3 +52,20 @@ test("the ball is in the right goal when a goal appears", () => {
   }
   assert.ok(goals > 20);
 });
+
+test("play restarts from the centre spot after a goal", () => {
+  let checked = 0;
+  for (let seed = 0; seed < 40; seed++) {
+    const { events } = simulateMatch({ seed, ...lineups });
+    const times = eventTimes(events);
+    events.forEach((e, i) => {
+      const at = times[i] + 1900;
+      // Only goals with nothing else happening during the restart.
+      if (e.type !== "goal" || at >= REPLAY_TOTAL_MS || events.some((_, j) => j > i && times[j] <= at + 100)) return;
+      const f = frameAt(lineups, events, times, at);
+      assert.deepEqual(f.ball, { x: PITCH_W / 2, y: PITCH_H / 2 });
+      checked++;
+    });
+  }
+  assert.ok(checked > 10);
+});
