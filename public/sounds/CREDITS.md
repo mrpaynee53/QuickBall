@@ -1,9 +1,13 @@
-# Ses kayıtları
+# Ses kayıtları (Freesound)
 
-Dosya adları: `goal`, `miss`, `save`, `post`, `whistle`, `halftime`, `fulltime`, `offside`, `card`, `redcard`, `pick` (.mp3). Olmayan dosyanın yerine sentetik ses çalar.
+Kısaltıldı, seviyeleri eşitlendi, MP3'e çevrildi. Lisans bilgileri, dosyaların alındığı depoların
+(github.com/cjnatella/BetClub, github.com/fly0c8/kickoff) kayıtlarına göredir.
 
-Her eklenen kayıt için burada kaynak, yazar ve lisans yazılmalı. Aşağıdakiler ÖNERİDİR; dosyayı eklediğinde bırak,
-eklemediysen sil:
+- goal.mp3: "Football-crowd-GOAL.wav", paulw2k, https://freesound.org/s/196461/, CC BY 4.0 (ad belirtmek şart)
+- whistle, offside, halftime, fulltime: "Referee whistle blow, gymnasium", SpliceSound, https://freesound.org/s/218318/, CC0
+- miss, save: "Soccer stadium Oehh", Sandermotions, https://freesound.org/s/494362/, CC0
+- card, redcard: "To_Be_Booed_ses1", https://freesound.org/s/25271/, CC0
+- sub: "Crowd Applause 7", https://freesound.org/s/875909/, CC0
+- crowd.mp3: Millerntor stadyum ambiyansı, itmightgetloud, https://freesound.org/s/829454/, CC0
 
-- goal.mp3: "Football-crowd-GOAL.wav", paulw2k, https://freesound.org/s/196461 (CC BY 4.0), kırpıldı
-- miss.mp3: "Football Crowd - Near miss ooh 2", Quistard, https://freesound.org/s/237684 (CC BY 3.0), kırpıldı
+Dosya yoksa (ör. post.mp3) sentetik ses çalar.

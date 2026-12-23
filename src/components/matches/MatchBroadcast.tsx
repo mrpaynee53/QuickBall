@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MatchEvent, MatchTeam, Side, TeamStats } from "@/engine/match/types";
 import { Button } from "@/components/ui/Button";
 import { ClubBadge } from "@/components/club/ClubBadge";
-import { playSound, unlockSound, type SoundName } from "@/lib/sound";
+import { playSound, startCrowd, unlockSound, type SoundName } from "@/lib/sound";
 import { resultFor } from "@/server/modules/social/social-logic";
 import { rewardLabel } from "@/server/modules/matches/reward-logic";
 import { eventTimes, minuteLabel, scoreAfter, scorers } from "./replay-logic";
@@ -38,7 +38,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
   post: "post",
   miss: "miss",
   offside: "offside",
-  substitution: "pick",
+  substitution: "sub",
   yellow_card: "card",
   red_card: "redcard",
   penalty: "whistle",
@@ -49,7 +49,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
 };
 
 /**
- * Replays the stored event log like a live broadcast (1 minute 50 seconds). Nothing is decided here:
+ * Replays the stored event log like a live broadcast (1 minute 58 seconds). Nothing is decided here:
  * the server already played the match and saved every event.
  */
 export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: ReactNode }) {
@@ -57,6 +57,8 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
   const done = shown >= events.length;
+  // Quiet stadium murmur while the match is on screen.
+  useEffect(() => (done ? undefined : startCrowd()), [done]);
   // Kickoff moment on this device; taken once, so a page refresh never restarts a live match.
   const [kickoff] = useState(() => (data.liveMs === undefined ? null : performance.now() - data.liveMs));
   const live = kickoff !== null;
@@ -191,6 +193,8 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
       )}
 
       {done ? null : <MatchPitch lineups={lineups} events={events} times={times} startRef={startRef} />}
+
+      <small className="mp-credit">Gol sesi: paulw2k (Freesound, CC BY 4.0)</small>
 
       {chat}
 

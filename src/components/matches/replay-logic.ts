@@ -2,8 +2,8 @@
 // The server already decided everything; this only paces the stored event log.
 import type { MatchEvent } from "../../engine/match/types.ts";
 
-/** Every match is replayed in 1 minute 50 seconds (GAME_DESIGN.md section 7, owner decision). */
-export const REPLAY_TOTAL_MS = 110_000;
+/** Every match is replayed in 1 minute 58 seconds (GAME_DESIGN.md section 7, owner decision). */
+export const REPLAY_TOTAL_MS = 118_000;
 /** Friend matches start this long after both players are ready, so the screens kick off together. */
 export const LIVE_LEAD_MS = 3_000;
 
@@ -28,33 +28,50 @@ export function eventClocks(events: readonly MatchEvent[]): number[] {
   });
 }
 
-/** Screen time of a match minute compared with a quiet one. */
+/** Screen time of a match minute with a shot or a corner, compared with a quiet one. */
 const SHOT_WEIGHT = 3;
-const HALFTIME_WEIGHT = 5;
-/** The minute after a goal (celebration, kickoff) or a corner needs room for that scene. */
-const AFTER_GOAL_WEIGHT = 3.5;
-const AFTER_CORNER_WEIGHT = 3;
+const CORNER_WEIGHT = 3;
+/** Fixed pauses: the goal celebration and restart, and the half-time break. */
+export const GOAL_PAUSE_MS = 3500;
+export const HALFTIME_PAUSE_MS = 5000;
 const SHOT_TYPES: ReadonlySet<MatchEvent["type"]> = new Set(["goal", "save", "miss", "post", "penalty_miss"]);
 
 /**
- * Milliseconds after the start of the broadcast at which each event appears. Minutes with a shot and the
- * half-time break get more screen time, quiet minutes pass faster; the total length stays the same.
+ * Milliseconds after the start of the broadcast at which each event appears. The pauses are taken out of
+ * the total first, the rest is shared between the match minutes, so the total length stays the same.
  */
 export function eventTimes(events: readonly MatchEvent[], totalMs = REPLAY_TOTAL_MS): number[] {
   const clocks = eventClocks(events);
   const total = clocks[clocks.length - 1] ?? 0;
   const weights: number[] = Array.from({ length: total + 1 }, (_, i) => (i === 0 ? 0 : 1));
+  const goals = new Set<number>();
+  const breaks = new Set<number>();
   events.forEach((e, i) => {
     const clock = clocks[i];
     if (clock > 0 && SHOT_TYPES.has(e.type)) weights[clock] = Math.max(weights[clock], SHOT_WEIGHT);
-    if (e.type === "goal" && clock < total) weights[clock + 1] = Math.max(weights[clock + 1], AFTER_GOAL_WEIGHT);
-    if (e.type === "corner" && clock < total) weights[clock + 1] = Math.max(weights[clock + 1], AFTER_CORNER_WEIGHT);
-    // The break is the pause between the half-time whistle and the next minute.
-    if (e.type === "halftime" && clock < total) weights[clock + 1] = Math.max(weights[clock + 1], HALFTIME_WEIGHT);
+    if (e.type === "corner" && clock < total) weights[clock + 1] = Math.max(weights[clock + 1], CORNER_WEIGHT);
+    if (e.type === "goal") goals.add(clock);
+    if (e.type === "halftime") breaks.add(clock);
   });
   let sum = 0;
   const upTo = weights.map((w) => (sum += w));
-  return clocks.map((c) => (sum > 0 ? Math.round((upTo[c] / sum) * totalMs) : 0));
+  const pauses: number[] = weights.map((_, c) => (goals.has(c) ? GOAL_PAUSE_MS : 0) + (breaks.has(c) ? HALFTIME_PAUSE_MS : 0));
+  // A very high scoring match gets shorter pauses instead of running out of time for the play.
+  const wanted = pauses.reduce((a, b) => a + b, 0);
+  const scale = wanted > totalMs * 0.45 ? (totalMs * 0.45) / wanted : 1;
+  let waited = 0;
+  const before = pauses.map((p) => {
+    const value = waited;
+    waited += p * scale;
+    return value;
+  });
+  const playMs = totalMs - waited;
+  return events.map((e, i) => {
+    const c = clocks[i];
+    // A whistle in the same minute as a goal waits for the celebration.
+    const late = (e.type === "halftime" || e.type === "fulltime") && goals.has(c) ? GOAL_PAUSE_MS * scale : 0;
+    return sum > 0 ? Math.round((upTo[c] / sum) * playMs + before[c] + late) : 0;
+  });
 }
 
 /** Score after the first `count` events (read from the goal events the engine stored). */

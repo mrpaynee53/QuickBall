@@ -2,7 +2,7 @@
 // (see public/sounds/CREDITS.md); everything else, and any missing file, is synthesized.
 export type SoundName =
   | "pick" | "place" | "coin" | "suspense" | "reveal" | "fanfare" | "error"
-  | "goal" | "miss" | "whistle" | "halftime" | "fulltime" | "offside" | "save" | "post" | "card" | "redcard";
+  | "goal" | "miss" | "sub" | "whistle" | "halftime" | "fulltime" | "offside" | "save" | "post" | "card" | "redcard";
 
 const KEY = "qb_muted";
 let ctx: AudioContext | null = null;
@@ -12,11 +12,12 @@ export function isMuted(): boolean {
 }
 export function setMuted(muted: boolean): void {
   try { localStorage.setItem(KEY, muted ? "1" : "0"); } catch {}
+  if (crowdGain) crowdGain.gain.value = muted ? 0 : CROWD_VOLUME;
 }
 
 /** Recordings and the most seconds of each that are played (long ones fade out). */
 const FILES: Partial<Record<SoundName, number>> = {
-  goal: 6, miss: 3, save: 3, post: 2.5, whistle: 2, halftime: 3, fulltime: 4, offside: 1.5, card: 2.5, redcard: 3, pick: 1,
+  goal: 6, miss: 3, save: 3, post: 2.5, whistle: 2, halftime: 3, fulltime: 4, offside: 1.5, card: 2.5, redcard: 3, sub: 3,
 };
 const buffers = new Map<SoundName, AudioBuffer>();
 let loading = false;
@@ -34,14 +35,16 @@ function loadFiles(context: AudioContext): void {
   }
 }
 
+const RECORDING_VOLUME = 0.3;
+
 function playBuffer(context: AudioContext, buffer: AudioBuffer, seconds: number): void {
   const source = context.createBufferSource();
   const gain = context.createGain();
   const length = Math.min(buffer.duration, seconds);
   const t = context.currentTime;
   source.buffer = buffer;
-  gain.gain.setValueAtTime(0.7, t);
-  gain.gain.setValueAtTime(0.7, t + Math.max(0, length - 0.6));
+  gain.gain.setValueAtTime(RECORDING_VOLUME, t);
+  gain.gain.setValueAtTime(RECORDING_VOLUME, t + Math.max(0, length - 0.6));
   gain.gain.linearRampToValueAtTime(0, t + length);
   source.connect(gain).connect(context.destination);
   source.start(t);
@@ -71,6 +74,7 @@ const NOTES: Record<SoundName, { wave: OscillatorType; notes: [number, number, n
   halftime: { wave: "sine", notes: [[2800, 0, 0.15], [2800, 0.25, 0.15], [2800, 0.5, 0.5]] },
   fulltime: { wave: "sine", notes: [[2800, 0, 0.2], [2800, 0.3, 0.2], [2800, 0.6, 0.8]] },
   offside: { wave: "square", notes: [[1500, 0, 0.06], [1500, 0.12, 0.06], [1100, 0.24, 0.16]] },
+  sub: { wave: "triangle", notes: [[520, 0, 0.07]] },
   miss: { wave: "sine", notes: [[260, 0, 0.18], [196, 0.14, 0.4]] },
   save: { wave: "triangle", notes: [[200, 0, 0.08], [150, 0.06, 0.12]] },
   post: { wave: "triangle", notes: [[1760, 0, 0.12], [1320, 0.03, 0.35]] },
@@ -98,4 +102,34 @@ export function playSound(name: SoundName): void {
     osc.start(t);
     osc.stop(t + length);
   }
+}
+
+const CROWD_VOLUME = 0.15;
+let crowdGain: GainNode | null = null;
+
+/** Loops a quiet stadium murmur (public/sounds/crowd.mp3) until the returned function is called. */
+export function startCrowd(): () => void {
+  unlockSound();
+  const context = ctx;
+  if (!context) return () => {};
+  let stopped = false;
+  let source: AudioBufferSourceNode | null = null;
+  void fetch("/sounds/crowd.mp3")
+    .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error("no file"))))
+    .then((data) => context.decodeAudioData(data))
+    .then((buffer) => {
+      if (stopped) return;
+      source = context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      crowdGain = context.createGain();
+      crowdGain.gain.value = isMuted() ? 0 : CROWD_VOLUME;
+      source.connect(crowdGain).connect(context.destination);
+      source.start();
+    })
+    .catch(() => {});
+  return () => {
+    stopped = true;
+    source?.stop();
+  };
 }

@@ -10,8 +10,8 @@ const MID_Y = PITCH_H / 2;
 const ATTACK_MS = 2600;
 const AFTER_MS = 600;
 const PASS_MS = 850;
-const CELEBRATE_MS = 1500;
-const KICKOFF_MS = 2400;
+const CELEBRATE_MS = 2500;
+const KICKOFF_MS = 3800;
 const CORNER_MS = 2100;
 const FREEKICK_MS = 900;
 const REPLAY_END = (times: readonly number[]) => times[times.length - 1] ?? 0;
@@ -123,7 +123,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   else if (corner && since < CORNER_MS) scene = "corner";
   else if (untilShot <= ATTACK_MS) scene = "attack";
   else if (foul && since < FREEKICK_MS) scene = "freekick";
-  else if (elapsed < 900 || (events[shown]?.type === "halftime" && since < 4000)) scene = "kickoff";
+  else if (elapsed < 900 || (events[shown]?.type === "halftime" && since < 5000)) scene = "kickoff";
 
   /** Open play: the side that shoots next works the ball forward pass by pass. */
   const passing = (time: number) => {
@@ -289,7 +289,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   // Banner of the newest event, preferring a shot result over the corner that follows it.
   let banner: string | null = null;
   if (scene === "corner") banner = since < AFTER_MS + 300 ? banner : BANNERS.corner!;
-  else if (shown >= 0 && since < (events[shown].type === "halftime" ? 4000 : 1200)) {
+  else if (shown >= 0 && since < (events[shown].type === "halftime" ? 5000 : 1200)) {
     const main = together.find((e) => e.type === "goal") ?? together.find((e) => SHOTS.has(e.type)) ?? together[together.length - 1];
     banner = BANNERS[main.type] ?? null;
   }

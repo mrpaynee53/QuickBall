@@ -53,7 +53,7 @@ Rules:
 - `src/engine/match` is pure TypeScript: input (two lineups with effective ratings, seed) -> output (ordered event log + stats + result).
 - It must not import Next.js, Prisma or anything from `server/`. Enforced with an ESLint import restriction.
 - Seeded RNG, so a match is reproducible for debugging (GAME_DESIGN.md section 7).
-- Flow: server simulates the whole match instantly, stores seed + event log + result. The client replays the log over 1 minute 50 seconds as a live broadcast with a 2D pitch view. The client never decides anything.
+- Flow: server simulates the whole match instantly, stores seed + event log + result. The client replays the log over 1 minute 58 seconds as a live broadcast with a 2D pitch view. The client never decides anything.
 - Moving it to a separate service later means wrapping this folder in its own process; callers use a `MatchSimulator` interface, so only the adapter changes.
 - Formulas stay undecided until approved (GAME_DESIGN.md section 14).
 

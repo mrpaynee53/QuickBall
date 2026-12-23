@@ -87,4 +87,4 @@ Not done / open: league data quality; password change; ESLint config; full pack-
 
 ## 2D match view (v1.12)
 
-`pitch-logic.ts` (pure), `MatchPitch.tsx`, `match-pitch.css`; replay length 110 s; passing build-ups, pressing, kickoff after goals, corner and free-kick scenes with more time for shot minutes. Engine unchanged. NOT yet checked in a browser or on production.
+`pitch-logic.ts` (pure), `MatchPitch.tsx`, `match-pitch.css`; replay length 118 s with goal and half-time pauses; passing build-ups, pressing, kickoff after goals, corner and free-kick scenes with more time for shot minutes. Engine unchanged. NOT yet checked in a browser or on production.

@@ -59,7 +59,7 @@ test("play restarts from the centre spot after a goal", () => {
     const { events } = simulateMatch({ seed, ...lineups });
     const times = eventTimes(events);
     events.forEach((e, i) => {
-      const at = times[i] + 1900;
+      const at = times[i] + 3100;
       // Only goals with nothing else happening during the restart.
       if (e.type !== "goal" || at >= REPLAY_TOTAL_MS || events.some((_, j) => j > i && times[j] <= at + 100)) return;
       const f = frameAt(lineups, events, times, at);
