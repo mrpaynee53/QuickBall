@@ -61,3 +61,16 @@ export function leagueForClub(club: string | null | undefined): LeagueName | nul
   if (typeof club !== "string" || !club.trim()) return null;
   return BY_CLUB.get(key(club)) ?? null;
 }
+
+/** Sponsor spellings in the card file that mean a league we already name differently. */
+const ALIASES: Record<string, LeagueName> = {
+  "trendyol super lig": "Süper Lig",
+  "laliga ea sports": "LaLiga",
+  "serie a enilive": "Serie A",
+  "ligue 1 mcdonald's": "Ligue 1",
+};
+
+/** One name per league, so the same league is shown once and links in chemistry. Other names stay as they are. */
+export function leagueName(league: string): string {
+  return ALIASES[key(league)] ?? league;
+}

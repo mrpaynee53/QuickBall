@@ -89,3 +89,13 @@ test("unknown category falls back to BRONZE instead of crashing a grid", () => {
   const v = toCardViewData({ ...base, category: "WEIRD" as unknown as CardLike["category"] });
   assert.equal(v.card_category, "BRONZE");
 });
+
+test("sponsor spellings of a league get the same name as the club-based one", () => {
+  const base = { id: "x", playerName: "X", category: "GOLD" as const, isHolo: false, ovr: 80, positions: ["ST"] };
+  const league = (value: string) => toCardViewData({ ...base, club: "Galatasaray", league: value }).league;
+  assert.equal(league("Trendyol Süper Lig"), "Süper Lig");
+  assert.equal(league("LALIGA EA SPORTS"), "LaLiga");
+  assert.equal(league("Serie A Enilive"), "Serie A");
+  assert.equal(league("Ligue 1 McDonald's"), "Ligue 1");
+  assert.equal(league("EFL Championship"), "EFL Championship");
+});
