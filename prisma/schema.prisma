@@ -37,6 +37,7 @@ model User {
   messagesSent        Message[] @relation("MessageSender")
   messagesReceived    Message[] @relation("MessageRecipient")
   bets                Bet[]
+  feedback            Feedback[]
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -426,4 +427,15 @@ model Bet {
 
   @@unique([matchId, userId])
   @@index([userId, settledAt])
+}
+
+/// A player's idea or bug report. Read only by the admin.
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

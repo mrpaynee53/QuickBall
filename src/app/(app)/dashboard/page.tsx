@@ -57,6 +57,7 @@ export default async function DashboardPage() {
       text: starterOvrs.length === 0 ? "İlk 11'ini kur" : `${squad.formation} formasyonu, ${starterOvrs.length}/${STARTER_COUNT} oyuncu`,
       icon: "team",
     },
+    { href: "/feedback", title: "Geri bildirim", text: "Fikrini ya da hatayı yaz", icon: "box" },
   ];
 
   return (

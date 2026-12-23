@@ -467,3 +467,11 @@ h2 { font-size: 1.3rem; font-weight: 700; }
   .squad { grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
   .tray { bottom: 0; }
 }
+
+/* ---------- Feedback ---------- */
+.field textarea { width: 100%; padding: var(--space-3); background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-s); font: inherit; resize: vertical; }
+.field textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.feedback-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.feedback-list li { border-bottom: 1px solid var(--border); padding-bottom: var(--space-3); }
+.feedback-list small { color: var(--text-2); }
+.feedback-list p { white-space: pre-wrap; overflow-wrap: anywhere; }
