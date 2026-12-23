@@ -5,7 +5,7 @@ Kısaltıldı, seviyeleri eşitlendi, MP3'e çevrildi. Lisans bilgileri, dosyala
 
 - goal.mp3: "Football-crowd-GOAL.wav", paulw2k, https://freesound.org/s/196461/, CC BY 4.0 (ad belirtmek şart)
 - whistle, offside, halftime, fulltime: "Referee whistle blow, gymnasium", SpliceSound, https://freesound.org/s/218318/, CC0
-- miss, save: "Soccer stadium Oehh", Sandermotions, https://freesound.org/s/494362/, CC0
+- aut ve kurtarışta ayrı kayıt yok: tribün uğultusu kısa süre yükselir
 - card, redcard: "To_Be_Booed_ses1", https://freesound.org/s/25271/, CC0
 - sub: "Crowd Applause 7", https://freesound.org/s/875909/, CC0
 - crowd.mp3: Millerntor stadyum ambiyansı, itmightgetloud, https://freesound.org/s/829454/, CC0

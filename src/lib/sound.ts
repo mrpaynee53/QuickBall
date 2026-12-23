@@ -12,12 +12,15 @@ export function isMuted(): boolean {
 }
 export function setMuted(muted: boolean): void {
   try { localStorage.setItem(KEY, muted ? "1" : "0"); } catch {}
-  if (crowdGain) crowdGain.gain.value = muted ? 0 : CROWD_VOLUME;
+  if (crowdGain) {
+    crowdGain.gain.cancelScheduledValues(0);
+    crowdGain.gain.value = muted ? 0 : CROWD_VOLUME;
+  }
 }
 
 /** Recordings and the most seconds of each that are played (long ones fade out). */
 const FILES: Partial<Record<SoundName, number>> = {
-  goal: 6, miss: 3, save: 3, post: 2.5, whistle: 2, halftime: 3, fulltime: 4, offside: 1.5, card: 2.5, redcard: 3, sub: 3,
+  goal: 6, post: 2.5, whistle: 2, halftime: 3, fulltime: 4, offside: 1.5, card: 2.5, redcard: 3, sub: 3,
 };
 const buffers = new Map<SoundName, AudioBuffer>();
 let loading = false;
@@ -86,6 +89,8 @@ export function playSound(name: SoundName): void {
   if (isMuted()) return;
   unlockSound();
   if (!ctx) return;
+  // Shots off target and saves happen often: the murmur just rises instead of repeating a clip.
+  if ((name === "miss" || name === "save") && swellCrowd(ctx)) return;
   const recording = buffers.get(name);
   if (recording) return playBuffer(ctx, recording, FILES[name] ?? recording.duration);
   const { wave, notes } = NOTES[name];
@@ -130,6 +135,19 @@ export function startCrowd(): () => void {
     .catch(() => {});
   return () => {
     stopped = true;
+    crowdGain = null;
     source?.stop();
   };
+}
+
+/** Raises the murmur for a moment. False when the recording is not playing. */
+function swellCrowd(context: AudioContext): boolean {
+  if (!crowdGain) return false;
+  const t = context.currentTime;
+  const level = crowdGain.gain;
+  level.cancelScheduledValues(t);
+  level.setValueAtTime(CROWD_VOLUME, t);
+  level.linearRampToValueAtTime(CROWD_VOLUME * 2.8, t + 0.35);
+  level.linearRampToValueAtTime(CROWD_VOLUME, t + 2);
+  return true;
 }

@@ -210,7 +210,7 @@ The exact formulas are not finalized. Do not invent arbitrary formulas without t
 
 Matches are automated simulations.
 
-The match duration is 1 minute 58 seconds in real time (including a 5 second half-time break and a short pause after each goal) (owner decision; friend matches are shown to both players at the same time), representing a complete 90-minute football match.
+The match duration is 1 minute 58 seconds in real time (including a 3 second half-time break and a short pause after each goal) (owner decision; friend matches are shown to both players at the same time), representing a complete 90-minute football match.
 
 The match should feel like a live football broadcast.
 

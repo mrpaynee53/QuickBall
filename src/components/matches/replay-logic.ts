@@ -33,7 +33,7 @@ const SHOT_WEIGHT = 3;
 const CORNER_WEIGHT = 3;
 /** Fixed pauses: the goal celebration and restart, and the half-time break. */
 export const GOAL_PAUSE_MS = 3500;
-export const HALFTIME_PAUSE_MS = 5000;
+export const HALFTIME_PAUSE_MS = 3000;
 const SHOT_TYPES: ReadonlySet<MatchEvent["type"]> = new Set(["goal", "save", "miss", "post", "penalty_miss"]);
 
 /**
