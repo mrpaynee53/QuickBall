@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { BetPanel } from "@/components/bets/BetPanel";
 import { MatchLobby } from "@/components/matches/MatchLobby";
 import { ChatBox } from "@/components/social/ChatBox";
 import { MatchBroadcast } from "@/components/matches/MatchBroadcast";
@@ -20,6 +21,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     return (
       <>
         <MatchLobby matchId={id} lobby={lobby} />
+        <BetPanel matchId={id} />
         <ChatBox key={lobby.opponent} username={lobby.opponent} />
       </>
     );

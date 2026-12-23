@@ -11,7 +11,7 @@ const rewardSource = (now: Date) => `daily:${turkeyDayKey(now)}`;
 
 export async function getDailyTasks(userId: string, now = new Date()) {
   const since = turkeyDayStart(now);
-  const played = { status: "PLAYED" as const, playedAt: { gte: since } };
+  const played = { status: "PLAYED" as const, winner: { not: null }, playedAt: { gte: since } };
   const [bulkClaims, hourlyClaims, cardSales, matchesPlayed, matchWins, claimedRow, campaignPlayed, campaignWins] = await Promise.all([
     prisma.claimEvent.count({ where: { userId, kind: "BULK", createdAt: { gte: since } } }),
     prisma.claimEvent.count({ where: { userId, kind: "HOURLY", createdAt: { gte: since } } }),

@@ -1,4 +1,4 @@
-// Friend matches: invite, accept (the server plays the whole match at once), decline, cancel, read. Server only.
+// Friend matches: invite, accept (the server plays the match once both are ready), decline, cancel, read. Server only.
 // The result is decided here by the pure engine in src/engine/match and stored with its seed and event log;
 // the browser only replays the log (ARCHITECTURE.md section 4). No coins or packs are given yet (owner: rewards later).
 import { randomInt, randomUUID } from "node:crypto";
@@ -10,6 +10,7 @@ import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
 import { buildBotTeam } from "./bot-team";
+import { matchOdds } from "@/server/modules/bets/bet-logic";
 import { buildUserTeam, type SquadCopy } from "./user-team";
 import { getLearnedPositions } from "@/server/modules/positions/service";
 import { withLearnedPositions } from "@/server/modules/positions/position-logic";
@@ -156,35 +157,53 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
       });
       if (claimed.count !== 1) return fail("Bu davet artık geçerli değil.", 409);
 
-      const seed = randomUUID();
-      const result = simulateMatch({ seed, home: home.team, away: away.team });
-      // Friend match rewards (GAME_DESIGN.md v1.9): drawn on the server with crypto randomness, not from the match seed.
-      const rewards = rewardsFor(result.winner, (max) => randomInt(max));
+      // Only the squads are locked in now. The match is played when both press "ready" (so no result exists
+      // while bets are open); the odds come from these squads.
+      const odds = matchOdds(matchId, home.team, away.team);
       await tx.match.update({
         where: { id: matchId },
         data: {
           playedAt: new Date(),
-          seed,
-          homeScore: result.score.home,
-          awayScore: result.score.away,
-          winner: result.winner,
-          homeReward: rewards.home ? encodeReward(rewards.home) : null,
-          awayReward: rewards.away ? encodeReward(rewards.away) : null,
-          lineups: { home: home.team, away: away.team } as unknown as Prisma.InputJsonValue,
-          events: result.events as unknown as Prisma.InputJsonValue,
-          stats: result.stats as unknown as Prisma.InputJsonValue,
+          oddsHome: odds.home,
+          oddsDraw: odds.draw,
+          oddsAway: odds.away,
+          lineups: { home: home.team, away: away.team, homeCards: home.cardIds, awayCards: away.cardIds } as unknown as Prisma.InputJsonValue,
         },
       });
-      await recordStats(tx, match.homeUserId, home, result.events, "home");
-      await recordStats(tx, userId, away, result.events, "away");
-      // Both players are locked in a fixed order so two matches of the same players can never wait for each other.
-      for (const id of [match.homeUserId, userId].sort()) await lockUser(tx, id);
-      if (rewards.home) await applyReward(tx, match.homeUserId, rewards.home, matchId, "home");
-      if (rewards.away) await applyReward(tx, userId, rewards.away, matchId, "away");
       return ok({ matchId });
     },
     { timeout: 15_000 },
   );
+}
+
+/** Plays a started friend match from the squads locked in at accept, records it and pays the match rewards. */
+async function playMatch(tx: Prisma.TransactionClient, matchId: string): Promise<void> {
+  const m = await tx.match.findUniqueOrThrow({ where: { id: matchId }, select: { homeUserId: true, awayUserId: true, winner: true, lineups: true } });
+  if (m.winner) return; // accepted before this change: already played
+  const l = m.lineups as unknown as { home: MatchTeam; away: MatchTeam; homeCards: Record<string, string>; awayCards: Record<string, string> };
+  const seed = randomUUID();
+  const result = simulateMatch({ seed, home: l.home, away: l.away });
+  // Friend match rewards (GAME_DESIGN.md v1.9): drawn on the server with crypto randomness, not from the match seed.
+  const rewards = rewardsFor(result.winner, (max) => randomInt(max));
+  await tx.match.update({
+    where: { id: matchId },
+    data: {
+      seed,
+      homeScore: result.score.home,
+      awayScore: result.score.away,
+      winner: result.winner,
+      homeReward: rewards.home ? encodeReward(rewards.home) : null,
+      awayReward: rewards.away ? encodeReward(rewards.away) : null,
+      events: result.events as unknown as Prisma.InputJsonValue,
+      stats: result.stats as unknown as Prisma.InputJsonValue,
+    },
+  });
+  await recordStats(tx, m.homeUserId, { team: l.home, cardIds: l.homeCards }, result.events, "home");
+  await recordStats(tx, m.awayUserId, { team: l.away, cardIds: l.awayCards }, result.events, "away");
+  // Both players are locked in a fixed order so two matches of the same players can never wait for each other.
+  for (const id of [m.homeUserId, m.awayUserId].sort()) await lockUser(tx, id);
+  if (rewards.home) await applyReward(tx, m.homeUserId, rewards.home, matchId, "home");
+  if (rewards.away) await applyReward(tx, m.awayUserId, rewards.away, matchId, "away");
 }
 
 async function setStatus(where: Prisma.MatchWhereInput, status: "DECLINED" | "CANCELLED"): Promise<Result<{ done: true }>> {
@@ -325,6 +344,7 @@ export async function listHistory(userId: string, opponentUsername?: string) {
   const rows = await prisma.match.findMany({
     where: {
       status: "PLAYED",
+      winner: { not: null },
       AND: {
         OR: [
           { kickoffAt: { lte: new Date(Date.now() - REPLAY_TOTAL_MS) } },
@@ -453,9 +473,10 @@ export async function setReady(userId: string, matchId: string): Promise<void> {
     // The first update locks the match row, so two simultaneous clicks run one after the other.
     await tx.match.updateMany({ where: { id: matchId, homeUserId: userId, status: "PLAYED", kickoffAt: null }, data: { homeReady: true } });
     await tx.match.updateMany({ where: { id: matchId, awayUserId: userId, status: "PLAYED", kickoffAt: null }, data: { awayReady: true } });
-    await tx.match.updateMany({
+    const started = await tx.match.updateMany({
       where: { id: matchId, homeReady: true, awayReady: true, kickoffAt: null },
       data: { kickoffAt: new Date(Date.now() + LIVE_LEAD_MS) },
     });
-  });
+    if (started.count === 1) await playMatch(tx, matchId);
+  }, { timeout: 15_000 });
 }

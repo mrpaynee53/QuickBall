@@ -555,3 +555,5 @@ Do not silently decide these details. Propose options and request approval befor
 
 - Match rating (owner decision): friend matches use OVR + team chemistry / 10, like the campaign. Out of position: -3 (close, or a card side position not activated), -10 (wrong). Card side positions and neighbours of the main position are learned with the paid training (10,000 coins).
 - Matches have penalties and in-match injuries (owner decision). No manual substitutions.
+
+- Betting, first version (owner decision): only win / draw / loss on friend matches, game coins, 100-50,000 per bet. A player in the match may only back their own win; friends may pick anything. Odds come from the engine (8% house edge) on the squads locked at accept. The match is played when both are ready; bets are paid after the broadcast and refunded if the match never starts.

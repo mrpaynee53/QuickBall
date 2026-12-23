@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BetPanel } from "@/components/bets/BetPanel";
 import { redirect } from "next/navigation";
 import { LevelPath } from "@/components/campaign/LevelPath";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
@@ -22,6 +23,7 @@ export default async function MatchesPage() {
         <p>{overview.highestCleared}/50 level geçildi. Bir takıma dokun.</p>
         <Link className="btn btn-secondary btn-small" href="/matches/history">Maç geçmişi</Link>
       </div>
+      <BetPanel />
       <LevelPath overview={overview} />
     </>
   );

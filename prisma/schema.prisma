@@ -36,6 +36,7 @@ model User {
   unopenedPacks       UnopenedPack[]
   messagesSent        Message[] @relation("MessageSender")
   messagesReceived    Message[] @relation("MessageRecipient")
+  bets                Bet[]
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -134,6 +135,8 @@ enum CoinTransactionType {
   MATCH_REWARD
   CAMPAIGN_REWARD
   ADMIN_GRANT
+  BET_STAKE
+  BET_PAYOUT
 }
 
 /// Append-only coin ledger (GAME_DESIGN.md section 9). Rows are only ever inserted, never updated
@@ -282,6 +285,11 @@ model Match {
   homeReady  Boolean     @default(false)
   awayReady  Boolean     @default(false)
   kickoffAt  DateTime?
+  /// Betting odds in hundredths, fixed when the invite is accepted.
+  oddsHome   Int?
+  oddsDraw   Int?
+  oddsAway   Int?
+  bets       Bet[]
   seed       String?
   homeScore  Int?
   awayScore  Int?
@@ -400,4 +408,22 @@ model Message {
 
   @@index([recipientId, readAt])
   @@index([senderId, recipientId, createdAt])
+}
+
+model Bet {
+  id        String    @id @default(cuid())
+  matchId   String
+  match     Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "home" | "draw" | "away"
+  pick      String
+  stake     Int
+  odds      Int
+  payout    Int?
+  createdAt DateTime  @default(now())
+  settledAt DateTime?
+
+  @@unique([matchId, userId])
+  @@index([userId, settledAt])
 }
