@@ -12,6 +12,7 @@ import { eventTimes, minuteLabel, scoreAfter, scorers } from "./replay-logic";
 import { MatchPitch } from "./MatchPitch";
 import { BotEmblem } from "@/components/campaign/BotEmblem";
 import "../social/social.css";
+import "./scoreboard.css";
 
 export type BroadcastData = {
   viewerSide: Side;
@@ -168,10 +169,10 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
 
   return (
     <div className="match-page">
-      <section className="panel match-board" aria-label="Skor">
+      <section className="panel is-key match-board" aria-label="Skor">
         {teamBlock("home")}
         <div className="match-score" role="status" aria-live="polite">
-          <strong>{score.home} - {score.away}</strong>
+          <strong key={score.home + score.away} className={score.home + score.away > 0 && !done ? "is-goal" : ""}>{score.home} - {score.away}</strong>
           <small>{done ? "Maç bitti" : countdown > 0 ? `${countdown} sn sonra başlıyor` : last ? minuteLabel(last) : "0'"}</small>
         </div>
         {teamBlock("away")}

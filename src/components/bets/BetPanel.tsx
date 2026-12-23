@@ -5,8 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
+import "./bets.css";
 import type { BetList } from "@/server/modules/bets/service";
 
+const QUICK = [1000, 5000, 25000, 50000];
+const SIGN = { home: "1", draw: "X", away: "2" } as const;
 const odds = (n: number) => (n / 100).toFixed(2);
 
 /** 1-X-2 bets. With `matchId`, only that match (the lobby); otherwise all open matches and the latest bets. */
@@ -46,30 +49,42 @@ export function BetPanel({ matchId }: { matchId?: string }) {
   const name = (pick: string, home: string, away: string) => (pick === "home" ? home : pick === "away" ? away : "Beraberlik");
 
   return (
-    <section className="panel" aria-label="Bahis">
+    <section className="panel is-key" aria-label="Bahis">
       <div className="panel-head">
         <h2>Bahis</h2>
       </div>
       {error ? <div className="form-error" role="alert">{error}</div> : null}
       {open.some((m) => m.picks.length > 0) ? (
-        <div className="field">
-          <label htmlFor="stake">Miktar (en fazla 50.000)</label>
-          <input id="stake" type="number" inputMode="numeric" min={100} max={50000} value={stake} onChange={(e) => setStake(Number(e.target.value))} />
+        <div className="bet-stake" role="group" aria-label="Bahis miktarı">
+          {QUICK.map((n) => (
+            <button key={n} type="button" aria-pressed={stake === n} onClick={() => setStake(n)}>{n / 1000}K</button>
+          ))}
+          <input type="number" inputMode="numeric" min={100} max={50000} value={stake} aria-label="Başka miktar (en fazla 50.000)" onChange={(e) => setStake(Number(e.target.value))} />
         </div>
       ) : null}
       {open.map((m) => (
-        <div key={m.matchId}>
+        <div key={m.matchId} className="bet-match">
           <p><strong>{m.home} - {m.away}</strong></p>
-          <p>1: {odds(m.odds.home)} · X: {odds(m.odds.draw)} · 2: {odds(m.odds.away)}</p>
+          <div className="bet-odds">
+            {(["home", "draw", "away"] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={m.myBet?.pick === p ? "is-picked" : ""}
+                disabled={busy || !m.picks.includes(p)}
+                aria-label={`${name(p, m.home, m.away)}, oran ${odds(m.odds[p])}`}
+                onClick={() => void bet(m.matchId, p)}
+              >
+                <span>{SIGN[p]}</span>
+                <strong>{odds(m.odds[p])}</strong>
+              </button>
+            ))}
+          </div>
           {m.myBet ? (
-            <p>Bahsin: {name(m.myBet.pick, m.home, m.away)} · {formatCoins(m.myBet.stake)} coin ({odds(m.myBet.odds)})</p>
-          ) : (
-            m.picks.map((p) => (
-              <Button key={p} variant="secondary" className="btn-small" disabled={busy} onClick={() => void bet(m.matchId, p)}>
-                {name(p, m.home, m.away)} · {odds(m.odds[p])}
-              </Button>
-            ))
-          )}
+            <p>Bahsin: {name(m.myBet.pick, m.home, m.away)}, {formatCoins(m.myBet.stake)} coin. Kazanırsan {formatCoins(Math.floor((m.myBet.stake * m.myBet.odds) / 100))} alırsın.</p>
+          ) : m.picks.length > 0 ? (
+            <p>Orana dokununca {formatCoins(stake)} coin yatar.</p>
+          ) : null}
         </div>
       ))}
       {mine.length > 0 ? (

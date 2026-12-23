@@ -20,7 +20,7 @@ export async function getThread(userId: string, username: string) {
       where: { OR: [{ senderId: userId, recipientId: friend.id }, { senderId: friend.id, recipientId: userId }] },
       orderBy: { createdAt: "desc" },
       take: 50,
-      select: { id: true, senderId: true, body: true },
+      select: { id: true, senderId: true, body: true, createdAt: true },
     }),
     listInvites(userId),
   ]);
@@ -29,7 +29,7 @@ export async function getThread(userId: string, username: string) {
     friendshipId: friend.friendshipId,
     incomingInvite: invites.incoming.find((i) => i.username === username)?.matchId ?? null,
     outgoingInvite: invites.outgoing.find((i) => i.username === username)?.matchId ?? null,
-    messages: rows.reverse().map((r) => ({ id: r.id, mine: r.senderId === userId, body: r.body })),
+    messages: rows.reverse().map((r) => ({ id: r.id, mine: r.senderId === userId, body: r.body, at: r.createdAt.toISOString() })),
   };
 }
 

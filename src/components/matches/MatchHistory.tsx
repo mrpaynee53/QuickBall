@@ -3,6 +3,7 @@ import type { FinishedRow } from "@/server/modules/matches/service";
 import "../social/social.css";
 
 const LABEL = { win: "Galibiyet", draw: "Beraberlik", loss: "Mağlubiyet" } as const;
+const MARK = { win: "G", draw: "B", loss: "M" } as const;
 
 export function MatchHistory({ title, record, matches }: { title: string; record: { played: number; win: number; draw: number; loss: number }; matches: FinishedRow[] }) {
   const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Istanbul" });
@@ -21,6 +22,7 @@ export function MatchHistory({ title, record, matches }: { title: string; record
         <ul className="social-list">
           {matches.map((m) => (
             <li key={m.matchId} className="social-row">
+              <b className={`result-mark is-${m.result}`} title={LABEL[m.result]}>{MARK[m.result]}</b>
               <span className="social-who">
                 <strong>{m.myScore} - {m.theirScore} · {m.opponent}</strong>
                 <small>{LABEL[m.result]} · {date.format(m.playedAt)}</small>

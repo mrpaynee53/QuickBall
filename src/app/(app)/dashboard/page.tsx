@@ -11,6 +11,7 @@ import { STARTER_COUNT } from "@/server/modules/squad/formations";
 import { starterAverage } from "@/server/modules/squad/squad-logic";
 import { DailyTasks } from "@/components/tasks/DailyTasks";
 import { ClaimPanel, type ClaimInfo } from "@/components/claims/ClaimPanel";
+import { BetPanel } from "@/components/bets/BetPanel";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { formatCoins } from "@/lib/format";
@@ -88,6 +89,7 @@ export default async function DashboardPage() {
       </section>
 
       <ClaimPanel claims={claims} userId={user.id} />
+      <BetPanel />
       <div className="grid">
         {tiles.map((t) => (
           <Link key={t.title} href={t.href} className="panel tile">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { isMuted, playSound, setMuted } from "@/lib/sound";
 
 export function SoundToggle() {
@@ -18,7 +19,7 @@ export function SoundToggle() {
         if (muted) playSound("place");
       }}
     >
-      {muted ? "🔇" : "🔊"}
+      <Icon name={muted ? "muted" : "sound"} size={20} />
     </Button>
   );
 }

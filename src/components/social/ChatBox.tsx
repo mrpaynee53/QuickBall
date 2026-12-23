@@ -85,7 +85,10 @@ export function ChatBox({ username, invites = false }: { username: string; invit
 
       <ul className="chat-list" ref={list} aria-live="polite">
         {thread?.messages.map((m) => (
-          <li key={m.id} className={m.mine ? "is-mine" : ""}>{m.body}</li>
+          <li key={m.id} className={m.mine ? "is-mine" : ""}>
+            {m.body}
+            <time dateTime={m.at}>{new Date(m.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</time>
+          </li>
         ))}
         {thread && thread.messages.length === 0 ? <li>Henüz mesaj yok.</li> : null}
       </ul>
