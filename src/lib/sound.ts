@@ -1,7 +1,8 @@
-// Short synthesized effects (Web Audio): no sound files, nothing to license.
+// Sound effects (Web Audio). Match moments use real recordings from public/sounds/ when the file exists
+// (see public/sounds/CREDITS.md); everything else, and any missing file, is synthesized.
 export type SoundName =
   | "pick" | "place" | "coin" | "suspense" | "reveal" | "fanfare" | "error"
-  | "goal" | "whistle" | "halftime" | "fulltime" | "offside" | "save" | "post" | "card" | "redcard";
+  | "goal" | "miss" | "whistle" | "halftime" | "fulltime" | "offside" | "save" | "post" | "card" | "redcard";
 
 const KEY = "qb_muted";
 let ctx: AudioContext | null = null;
@@ -13,10 +14,45 @@ export function setMuted(muted: boolean): void {
   try { localStorage.setItem(KEY, muted ? "1" : "0"); } catch {}
 }
 
+/** Recordings and the most seconds of each that are played (long ones fade out). */
+const FILES: Partial<Record<SoundName, number>> = {
+  goal: 6, miss: 3, save: 3, post: 2.5, whistle: 2, halftime: 3, fulltime: 4, offside: 1.5, card: 2.5, redcard: 3, pick: 1,
+};
+const buffers = new Map<SoundName, AudioBuffer>();
+let loading = false;
+
+/** Fetches the recordings once. A missing or broken file simply leaves the synthesized effect in place. */
+function loadFiles(context: AudioContext): void {
+  if (loading) return;
+  loading = true;
+  for (const name of Object.keys(FILES) as SoundName[]) {
+    void fetch(`/sounds/${name}.mp3`)
+      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error("no file"))))
+      .then((data) => context.decodeAudioData(data))
+      .then((buffer) => void buffers.set(name, buffer))
+      .catch(() => {});
+  }
+}
+
+function playBuffer(context: AudioContext, buffer: AudioBuffer, seconds: number): void {
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  const length = Math.min(buffer.duration, seconds);
+  const t = context.currentTime;
+  source.buffer = buffer;
+  gain.gain.setValueAtTime(0.7, t);
+  gain.gain.setValueAtTime(0.7, t + Math.max(0, length - 0.6));
+  gain.gain.linearRampToValueAtTime(0, t + length);
+  source.connect(gain).connect(context.destination);
+  source.start(t);
+  source.stop(t + length);
+}
+
 /** Call from a click before any await: browsers only start audio after a user action. */
 export function unlockSound(): void {
   if (typeof window === "undefined" || !window.AudioContext) return;
   ctx ??= new AudioContext();
+  loadFiles(ctx);
   if (ctx.state === "suspended") void ctx.resume();
 }
 
@@ -35,6 +71,7 @@ const NOTES: Record<SoundName, { wave: OscillatorType; notes: [number, number, n
   halftime: { wave: "sine", notes: [[2800, 0, 0.15], [2800, 0.25, 0.15], [2800, 0.5, 0.5]] },
   fulltime: { wave: "sine", notes: [[2800, 0, 0.2], [2800, 0.3, 0.2], [2800, 0.6, 0.8]] },
   offside: { wave: "square", notes: [[1500, 0, 0.06], [1500, 0.12, 0.06], [1100, 0.24, 0.16]] },
+  miss: { wave: "sine", notes: [[260, 0, 0.18], [196, 0.14, 0.4]] },
   save: { wave: "triangle", notes: [[200, 0, 0.08], [150, 0.06, 0.12]] },
   post: { wave: "triangle", notes: [[1760, 0, 0.12], [1320, 0.03, 0.35]] },
   card: { wave: "square", notes: [[330, 0, 0.07], [220, 0.07, 0.14]] },
@@ -45,6 +82,8 @@ export function playSound(name: SoundName): void {
   if (isMuted()) return;
   unlockSound();
   if (!ctx) return;
+  const recording = buffers.get(name);
+  if (recording) return playBuffer(ctx, recording, FILES[name] ?? recording.duration);
   const { wave, notes } = NOTES[name];
   for (const [freq, start, length] of notes) {
     const osc = ctx.createOscillator();
