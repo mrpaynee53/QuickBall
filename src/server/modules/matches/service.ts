@@ -10,6 +10,9 @@ import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
 import { buildBotTeam } from "./bot-team";
+import { buildUserTeam, type SquadCopy } from "./user-team";
+import { getLearnedPositions } from "@/server/modules/positions/service";
+import { withLearnedPositions } from "@/server/modules/positions/position-logic";
 import { LIVE_LEAD_MS, REPLAY_TOTAL_MS } from "@/components/matches/replay-logic";
 import { tally } from "./history-logic";
 import { computeSideStats } from "./stats-logic";
@@ -35,31 +38,30 @@ async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null>
     select: {
       formation: true,
       user: { select: { clubName: true, displayName: true } },
-      slots: { select: { slotIndex: true, userCard: { select: { id: true, cardId: true, card: { select: { playerName: true, ovr: true, positions: true } } } } } },
+      slots: {
+        select: {
+          slotIndex: true,
+          userCard: {
+            select: {
+              id: true,
+              card: { select: { id: true, playerName: true, category: true, isHolo: true, ovr: true, positions: true, country: true, club: true, league: true } },
+            },
+          },
+        },
+      },
     },
   });
   if (!squad) return null;
-  const bySlot = new Map(squad.slots.map((s) => [s.slotIndex, s.userCard]));
-  const formation = getFormation(squad.formation) ?? getFormation(DEFAULT_FORMATION)!;
+  const learned = await getLearnedPositions(userId, squad.slots.map((s) => s.userCard.card.id));
+  const slots: SquadCopy[] = Array.from({ length: SLOT_COUNT }, () => null);
   const cardIds: Record<string, string> = {};
-
-  const starters: MatchPlayer[] = [];
-  for (const l of formationLayout(formation)) {
-    const uc = bySlot.get(l.index);
-    if (!uc) return null;
-    starters.push({ id: uc.id, name: uc.card.playerName, position: l.position as EnginePosition, rating: uc.card.ovr });
-    cardIds[uc.id] = uc.cardId;
+  for (const s of squad.slots) {
+    slots[s.slotIndex] = { userCardId: s.userCard.id, card: withLearnedPositions(s.userCard.card, learned) };
+    cardIds[s.userCard.id] = s.userCard.card.id;
   }
-  if (starters.length !== STARTER_COUNT) return null;
-
-  const bench: MatchPlayer[] = [];
-  for (let i = STARTER_COUNT; i < SLOT_COUNT; i++) {
-    const uc = bySlot.get(i);
-    if (!uc) continue;
-    bench.push({ id: uc.id, name: uc.card.playerName, position: (uc.card.positions[0] ?? "CM") as EnginePosition, rating: uc.card.ovr });
-    cardIds[uc.id] = uc.cardId;
-  }
-  return { team: { name: squad.user.clubName ?? squad.user.displayName, starters, bench }, cardIds };
+  // Same rating rule as the campaign: OVR + chemistry / 10, minus the out-of-position penalty.
+  const built = buildUserTeam(squad.user.clubName ?? squad.user.displayName, squad.formation, slots);
+  return built.ok ? { team: built.team, cardIds } : null;
 }
 
 /** Pays one reward: coins go through the ledger, a pack goes to the unopened packs. Throwing rolls the whole match back. */

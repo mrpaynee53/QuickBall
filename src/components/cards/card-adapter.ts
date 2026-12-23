@@ -13,6 +13,7 @@ export type CardLike = {
   ovr: number;
   /** Primary position first. */
   positions: readonly string[];
+  learned?: readonly string[];
   country?: string | null;
   club?: string | null;
   league?: string | null;
@@ -53,6 +54,7 @@ export function toCardViewData(card: CardLike): QuickballCardData {
     is_holo: card.isHolo,
     ovr: card.ovr,
     positions_raw: card.positions.join(" "),
+    ...(card.learned ? { active_positions: card.learned } : {}),
     country: textOrNull(card.country, category),
     club,
     // The league in the data wins; when it is empty, the club's league fills in (club-leagues.ts).

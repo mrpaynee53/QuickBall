@@ -51,7 +51,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const shown = (s: SlotView): SlotView => {
     if (!(s.index in edits)) return s;
     const e = edits[s.index];
-    const fit = e && s.position ? positionFit(e.card.positions_raw.split(" "), [], s.position) : null;
+    const fit = e && s.position ? positionFit(e.card.positions_raw.split(" "), e.card.active_positions ?? [], s.position) : null;
     return { ...s, entry: e ? { ...e, fit } : null };
   };
   const starters = pitch.map(shown);

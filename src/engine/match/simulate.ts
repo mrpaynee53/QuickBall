@@ -167,6 +167,46 @@ export function simulateMatch(input: MatchInput): MatchResult {
     emit({ type: "substitution", team: side, playerId: coming.id, outId: leaving.id });
   }
 
+  /** The best attacking player on the pitch takes it. */
+  function penalty(att: Side): void {
+    const def = other(att);
+    emit({ type: "penalty", team: att });
+    const outfield = teams[att].onPitch.filter((p) => p.position !== "GK");
+    const taker = outfield.reduce((best, p) => (lineOf(p.position) !== "DEF" && p.rating > best.rating ? p : best), outfield[outfield.length - 1]);
+    const keeper = keeperOf(def);
+    teams[att].stats.shots++;
+    const g = C.penaltyGoal;
+    if (rng.chance(clamp(g.base + g.perRating * (taker.rating - keeper.rating), g.min, g.max))) {
+      teams[att].stats.shotsOnTarget++;
+      teams[att].stats.goals++;
+      score[att]++;
+      emit({ type: "goal", team: att, playerId: taker.id, score: { ...score } });
+      return;
+    }
+    emit({ type: "penalty_miss", team: att, playerId: taker.id, keeperId: keeper.id });
+  }
+
+  /** An injured outfield player leaves; a substitute of the same line (else any outfield one) replaces him. */
+  function injure(side: Side): void {
+    const t = teams[side];
+    const outfield = t.onPitch.filter((p) => p.position !== "GK");
+    if (outfield.length === 0 || t.onPitch.length <= C.cards.minPlayers) return;
+    const hurt = outfield[rng.int(outfield.length)];
+    emit({ type: "injury", team: side, playerId: hurt.id });
+    const fit = t.bench.filter((p) => p.position !== "GK").sort((a, b) => Number(lineOf(b.position) === lineOf(hurt.position)) - Number(lineOf(a.position) === lineOf(hurt.position)) || b.rating - a.rating);
+    const coming = t.subsUsed < C.substitutions.max ? fit[0] : undefined;
+    const index = t.onPitch.indexOf(hurt);
+    if (coming) {
+      t.onPitch[index] = { ...coming, position: hurt.position };
+      t.bench.splice(t.bench.indexOf(coming), 1);
+      t.subsUsed++;
+      emit({ type: "substitution", team: side, playerId: coming.id, outId: hurt.id });
+    } else {
+      t.onPitch.splice(index, 1);
+    }
+    t.strength = computeStrength(t.onPitch);
+  }
+
   function tick(): void {
     const midDiff = teams.home.strength.midfield - teams.away.strength.midfield;
     const pHome = clamp(0.5 + C.possession.perRating * midDiff, C.possession.min, C.possession.max);
@@ -179,6 +219,8 @@ export function simulateMatch(input: MatchInput): MatchResult {
       const fouler = pick(fouling, C.foulLineWeight);
       emit({ type: "foul", team: fouling, playerId: fouler.id });
       discipline(fouling, fouler);
+      if (rng.chance(C.injuryChance)) injure(other(fouling));
+      if (fouling !== owner && rng.chance(C.penaltyChance)) penalty(owner);
     }
     if (rng.chance(C.offsidePerTick)) {
       teams[owner].stats.offsides++;

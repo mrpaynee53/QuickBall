@@ -16,6 +16,8 @@ export interface QuickballCardData {
   is_holo: boolean;
   ovr: number;
   positions_raw: string;
+  /** Side positions activated or trained by the owner. */
+  active_positions?: readonly string[];
   /** Not in any imported file yet (GAME_DESIGN.md section 14). Hidden on the card when empty. */
   country?: string | null;
   club?: string | null;

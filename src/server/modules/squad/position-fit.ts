@@ -32,11 +32,18 @@ export function closePositions(position: Position): readonly Position[] {
   return [...(CLOSE.get(position) ?? [])];
 }
 
-/** `cardPositions` = every position on the card; `learned` = positions bought with coins (Phase 3b). */
+/**
+ * `cardPositions[0]` is the card's main position. `learned` = positions the player activated or trained.
+ * A side position on the card that is not activated yet only counts as close.
+ */
 export function positionFit(cardPositions: readonly string[], learned: readonly string[], slot: Position): Fit {
+  if (cardPositions[0] === slot || learned.includes(slot)) return "exact";
   const known = new Set<string>([...cardPositions, ...learned]);
-  if (known.has(slot)) return "exact";
+  if (known.has(slot)) return "close";
   const near = CLOSE.get(slot);
   if (near) for (const p of near) if (known.has(p)) return "close";
   return "wrong";
 }
+
+/** Rating points lost in a match for playing out of position (owner decision: a sleeping side position is -3). */
+export const FIT_PENALTY: Readonly<Record<Fit, number>> = { exact: 0, close: 3, wrong: 10 };

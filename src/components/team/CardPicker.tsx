@@ -90,7 +90,7 @@ export function CardPicker({ slotPosition, busy, onPick }: { slotPosition: Posit
 
       <ul className="picker-list">
         {data?.items.map((it) => {
-          const fit: Fit | null = slotPosition ? positionFit(it.card.positions_raw.split(" "), [], slotPosition) : null;
+          const fit: Fit | null = slotPosition ? positionFit(it.card.positions_raw.split(" "), it.card.active_positions ?? [], slotPosition) : null;
           return (
             <li key={it.card.card_key}>
               <button

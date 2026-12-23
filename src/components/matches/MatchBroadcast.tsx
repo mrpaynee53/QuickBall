@@ -39,6 +39,9 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
   substitution: "pick",
   yellow_card: "card",
   red_card: "redcard",
+  penalty: "whistle",
+  penalty_miss: "save",
+  injury: "card",
   halftime: "halftime",
   fulltime: "fulltime",
 };
@@ -116,6 +119,9 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
       case "substitution": return `Oyuncu değişikliği (${team(e.team)}) · Giren: ${who(e.playerId)}, çıkan: ${who(e.outId)}`;
       case "yellow_card": return `Sarı kart · ${who(e.playerId)} (${team(e.team)})`;
       case "red_card": return `Kırmızı kart · ${who(e.playerId)} (${team(e.team)})`;
+      case "penalty": return `PENALTI! ${team(e.team)}`;
+      case "penalty_miss": return `Penaltı kaçtı! ${who(e.playerId)}, kaleci: ${who(e.keeperId)}`;
+      case "injury": return `Sakatlık · ${who(e.playerId)} (${team(e.team)}) oyundan çıkıyor`;
       case "halftime": return "Devre arası";
       case "fulltime": return "Maç bitti!";
     }

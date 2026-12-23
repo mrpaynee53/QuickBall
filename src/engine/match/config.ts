@@ -46,6 +46,13 @@ export const MATCH_CONFIG = {
   foulLineWeight: { ATT: 1, MID: 2, DEF: 3, GK: 0 },
   offsidePerTick: 0.055,
 
+  /** A foul by the defending side is a penalty with this chance (about one match in four has one). */
+  penaltyChance: 0.025,
+  /** Penalty scored: base + perRating * (taker - goalkeeper). */
+  penaltyGoal: { base: 0.76, perRating: 0.005, min: 0.55, max: 0.9 },
+  /** After a foul the fouled side loses a player to injury with this chance. */
+  injuryChance: 0.012,
+
   /**
    * Cards (owner approved, GAME_DESIGN.md v1.8). Checked after every foul: first a direct red card, otherwise a yellow card.
    * A second yellow card for the same player is also a red card. No suspension in later matches.

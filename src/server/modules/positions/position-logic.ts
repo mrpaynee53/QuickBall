@@ -13,19 +13,21 @@ export function isPosition(value: unknown): value is Position {
   return typeof value === "string" && (ORDER as readonly string[]).includes(value);
 }
 
-/** Positions this card could still learn, in pitch order (goalkeeper to striker). */
+/**
+ * Positions this card can still buy, in pitch order: the side positions printed on it (not bought yet) and the
+ * neighbours of its MAIN position (owner decision), so a striker never learns centre back.
+ */
 export function learnablePositions(cardPositions: readonly string[], learned: readonly string[]): Position[] {
-  const known = new Set<string>([...cardPositions, ...learned]);
-  const out = new Set<Position>();
-  for (const base of cardPositions) {
-    if (!isPosition(base)) continue;
-    for (const near of closePositions(base)) if (!known.has(near)) out.add(near);
-  }
+  const main = cardPositions[0];
+  const out = new Set<string>(cardPositions.slice(1));
+  if (isPosition(main)) for (const near of closePositions(main)) out.add(near);
+  for (const p of learned) out.delete(p);
+  if (main) out.delete(main);
   return ORDER.filter((p) => out.has(p));
 }
 
-/** The card with the player's learned positions added after its own, so every screen treats them as real positions. */
-export function withLearnedPositions<T extends { id: string; positions: readonly string[] }>(card: T, learned: ReadonlyMap<string, string[]>): T {
+/** The card with the player's activated/trained positions: listed once in `positions`, and in `learned`. */
+export function withLearnedPositions<T extends { id: string; positions: readonly string[] }>(card: T, learned: ReadonlyMap<string, string[]>): T & { learned?: string[] } {
   const extra = learned.get(card.id);
-  return extra && extra.length > 0 ? ({ ...card, positions: [...card.positions, ...extra] } as T) : card;
+  return extra && extra.length > 0 ? ({ ...card, positions: [...new Set([...card.positions, ...extra])], learned: extra } as T & { learned: string[] }) : card;
 }

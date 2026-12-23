@@ -39,7 +39,7 @@ export async function getFriendProfile(viewerId: string, username: string) {
 
   const pitch = formationLayout(formation).map((l) => {
     const v = view(l.index);
-    return { ...l, entry: v ? { ...v, fit: positionFit(v.positions, [], l.position) } : null };
+    return { ...l, entry: v ? { ...v, fit: positionFit(v.positions, v.card.active_positions ?? [], l.position) } : null };
   });
   const bench = squad.slots.slice(STARTER_COUNT).flatMap((_, i) => view(STARTER_COUNT + i) ?? []);
   const starterOvrs = pitch.flatMap((p) => (p.entry ? [p.entry.card.ovr] : []));

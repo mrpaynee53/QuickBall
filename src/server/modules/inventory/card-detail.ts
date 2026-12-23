@@ -24,7 +24,7 @@ export async function getCardDetail(userId: string, cardId: string): Promise<Car
   const learned = learnedByCard.get(cardId) ?? [];
   return {
     copies,
-    positions: [...card.positions, ...learned],
+    positions: [...new Set([...card.positions, ...learned])],
     stat: stats.get(cardId) ?? EMPTY_STAT,
     learned,
     learnable: learnablePositions(card.positions, learned),

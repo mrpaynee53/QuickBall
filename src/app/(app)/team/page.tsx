@@ -40,7 +40,7 @@ export default async function TeamPage() {
       position: l.position,
       x: l.x,
       y: l.y,
-      entry: v ? { userCardId: v.userCardId, card: v.data, fit: positionFit(v.positions, [], l.position) } : null,
+      entry: v ? { userCardId: v.userCardId, card: v.data, fit: positionFit(v.positions, v.data.active_positions ?? [], l.position) } : null,
     };
   });
   const bench: SlotView[] = Array.from({ length: BENCH_COUNT }, (_, i) => {

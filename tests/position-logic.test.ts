@@ -13,7 +13,7 @@ test("learnable positions come from the close-position table", () => {
 });
 
 test("positions the card already has or has learned are not offered again", () => {
-  assert.deepEqual(learnablePositions(["ST", "CF"], []), ["CAM", "LW", "RW"]);
+  assert.deepEqual(learnablePositions(["ST", "CF"], []), ["CF"]);
   assert.deepEqual(learnablePositions(["LW"], ["LM"]), ["CF"]);
 });
 
@@ -37,4 +37,9 @@ test("withLearnedPositions adds them after the card's own positions", () => {
   assert.deepEqual(withLearnedPositions(card, learned).positions, ["LW", "ST", "LM"]);
   assert.equal(withLearnedPositions(card, new Map()), card);
   assert.equal(withLearnedPositions({ id: "c2", positions: ["CB"] }, learned).positions.length, 1);
+});
+
+test("side positions on the card are bought too; only main-position neighbours are added", () => {
+  assert.deepEqual(learnablePositions(["ST", "CDM"], []), ["CDM", "CF"]); // not CB, although CB is next to CDM
+  assert.deepEqual(learnablePositions(["ST", "CDM"], ["CDM"]), ["CF"]);
 });

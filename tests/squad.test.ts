@@ -54,7 +54,8 @@ test("getFormation rejects unknown ids", () => {
 
 test("fit: own position is exact (green), also for secondary positions", () => {
   assert.equal(positionFit(["LW", "ST"], [], "LW"), "exact");
-  assert.equal(positionFit(["LW", "ST"], [], "ST"), "exact");
+  assert.equal(positionFit(["LW", "ST"], [], "ST"), "close");
+  assert.equal(positionFit(["LW", "ST"], ["ST"], "ST"), "exact");
 });
 test("fit: LW in an LM slot is close (yellow), as the owner described", () => {
   assert.equal(positionFit(["LW"], [], "LM"), "close");

@@ -23,7 +23,7 @@ export function bestFormation(players: readonly (readonly string[])[]): { format
       const slot = slots[state.order.length];
       for (let p = 0; p < slots.length; p++) {
         if (used & (1 << p)) continue;
-        const score = state.score + SCORE[positionFit(players[p + 1], [], slot)];
+        const score = state.score + SCORE[positionFit(players[p + 1], players[p + 1], slot)];
         const next = used | (1 << p);
         if (!dp[next] || score > dp[next]!.score) dp[next] = { score, order: [...state.order, p + 1] };
       }

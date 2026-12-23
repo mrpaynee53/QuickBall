@@ -53,6 +53,9 @@ export type EventType =
   | "foul"
   | "offside"
   | "substitution"
+  | "penalty"
+  | "penalty_miss"
+  | "injury"
   /** Cards are part of the event vocabulary (GAME_DESIGN.md section 7) but the engine does not produce them yet. */
   | "yellow_card"
   | "red_card"

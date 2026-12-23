@@ -40,6 +40,9 @@ function series(n: number, home: MatchTeam, away: MatchTeam, label: string) {
   };
 }
 
+/** Substitutions that were not forced by an injury. */
+const planned = (r: MatchResult): MatchEvent[] => r.events.filter((e, i) => e.type === "substitution" && r.events[i - 1]?.type !== "injury");
+
 const orderKey = (e: MatchEvent): number => e.minute + e.extra / 10;
 
 test("same seed and input give exactly the same match; other seeds differ", () => {
@@ -75,7 +78,7 @@ test("result is consistent: score, stats, events, order", () => {
     assert.equal(r.stats.home.possession + r.stats.away.possession, 100);
     for (const s of ["home", "away"] as const) {
       const st = r.stats[s];
-      const shotEvents = r.events.filter((e) => ["goal", "save", "miss", "post"].includes(e.type) && e.team === s).length;
+      const shotEvents = r.events.filter((e) => ["goal", "save", "miss", "post", "penalty_miss"].includes(e.type) && e.team === s).length;
       assert.equal(st.shots, shotEvents);
       assert.ok(st.shots >= st.shotsOnTarget && st.shotsOnTarget >= st.goals);
       assert.equal(st.shotsOnTarget, r.events.filter((e) => (e.type === "goal" || e.type === "save") && e.team === s).length);
@@ -169,7 +172,7 @@ test("bench players do not count for strength; they only come on when clearly be
   // weaker bench: nobody comes on
   for (let i = 0; i < 100; i++) {
     const r = simulateMatch({ seed: `wb${i}`, home: team("H", 80, { bench: bench("H", 60) }), away: team("A", 80, { bench: bench("A", 60) }) });
-    assert.equal(r.events.filter((e) => e.type === "substitution").length, 0);
+    assert.equal(planned(r).length, 0);
   }
 });
 
@@ -187,10 +190,10 @@ test("substitutions: at most 3, bench in / starter out, never a goalkeeper, off-
     for (const e of r.events) {
       if (e.type === "substitution") {
         assert.ok(e.playerId!.startsWith("H-b"), "comes from the bench");
-        assert.ok(e.outId!.startsWith("H-s"), "a starter goes off");
+        if (planned(r).includes(e)) assert.ok(e.outId!.startsWith("H-s"), "a starter goes off");
         assert.notEqual(e.outId, "H-s0", "the goalkeeper is never replaced");
         assert.ok(!e.playerId!.endsWith("b0"), "the substitute goalkeeper never comes on for an outfield player");
-        assert.ok(e.minute >= 58 && e.minute <= 82 && e.extra === 0);
+        if (planned(r).includes(e)) assert.ok(e.minute >= 58 && e.minute <= 82 && e.extra === 0);
         off.add(e.outId!);
         on.add(e.playerId!);
         continue;
@@ -212,4 +215,19 @@ test("a substitute who comes on makes the team stronger from then on", () => {
   const weak = series(2000, team("H", 70), team("A", 70), "nosub");
   const withSubs = series(2000, team("H", 70, { bench: bench("H", 90) }), team("A", 70), "withsub");
   assert.ok(withSubs.homeGoals > weak.homeGoals, `${withSubs.homeGoals} vs ${weak.homeGoals}`);
+});
+
+test("penalties and injuries happen, at a believable rate, and an injured player plays no further part", () => {
+  let penalties = 0, injuries = 0;
+  for (let i = 0; i < 2000; i++) {
+    const r = simulateMatch({ seed: `pi${i}`, home: team("H", 80, { bench: bench("H", 70) }), away: team("A", 80) });
+    const hurt = new Set<string>();
+    for (const e of r.events) {
+      if (e.type === "penalty") penalties++;
+      if (e.type === "injury") { injuries++; hurt.add(e.playerId!); continue; }
+      if (e.type !== "substitution" && e.playerId) assert.ok(!hurt.has(e.playerId), "an injured player came back");
+    }
+  }
+  assert.ok(penalties > 300 && penalties < 900, `penalties in 2000 matches: ${penalties}`);
+  assert.ok(injuries > 200 && injuries < 800, `injuries in 2000 matches: ${injuries}`);
 });
