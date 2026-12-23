@@ -15,6 +15,7 @@ import {
   retryStatus, teamAverage, teamPower,
 } from "./campaign-logic";
 import { BOT_TEAMS } from "./bot-teams";
+import { REPLAY_TOTAL_MS } from "@/components/matches/replay-logic";
 import { buildUserTeam, type SquadCopy } from "./user-team";
 
 const CARD_SELECT = {
@@ -166,7 +167,7 @@ export async function playLevel(userId: string, level: number) {
 export async function getCampaignMatch(userId: string, matchId: string) {
   const m = await prisma.campaignMatch.findFirst({
     where: { id: matchId, userId },
-    select: { level: true, result: true, userGoals: true, botGoals: true, lineups: true, events: true, stats: true, user: { select: { clubLogo: true } } },
+    select: { level: true, result: true, userGoals: true, botGoals: true, lineups: true, events: true, stats: true, createdAt: true, user: { select: { clubLogo: true } } },
   });
   if (!m) return null;
   const clear = await prisma.campaignClear.findFirst({ where: { userId, matchId }, select: { coins: true, rewardCardId: true } });
@@ -178,7 +179,12 @@ export async function getCampaignMatch(userId: string, matchId: string) {
     : m.result === "WIN"
       ? "Bu level daha önce geçildi, ödül yok."
       : "Level geçilemedi. 1 saat sonra tekrar deneyebilirsin.";
+  const liveMs = Date.now() - m.createdAt.getTime();
   return {
+    // Still on air: the replay continues from the current moment instead of starting again.
+    liveMs,
+    matchId,
+    skippable: true,
     viewerSide: "home" as Side,
     viewerReward: null,
     vsBot: true,
@@ -191,6 +197,16 @@ export async function getCampaignMatch(userId: string, matchId: string) {
     score: { home: m.userGoals, away: m.botGoals },
     winner: (m.result === "WIN" ? "home" : m.result === "LOSS" ? "away" : "draw") as Side | "draw",
   };
+}
+
+/** The campaign match still being broadcast for this player, if any (the broadcast starts when the match is created). */
+export async function getLiveCampaignMatchId(userId: string): Promise<string | null> {
+  const m = await prisma.campaignMatch.findFirst({
+    where: { userId, createdAt: { gt: new Date(Date.now() - REPLAY_TOTAL_MS) } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  return m?.id ?? null;
 }
 
 export type CampaignOverview = Awaited<ReturnType<typeof getCampaignOverview>>;

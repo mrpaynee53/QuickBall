@@ -1,0 +1,5 @@
+.live-dot { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--negative); animation: live-pulse 1.4s ease-in-out infinite; }
+.bottom-nav .live-dot { position: absolute; top: 6px; right: calc(50% - 18px); }
+.live-banner { display: flex; align-items: center; gap: var(--space-3); }
+.live-banner strong { flex: 1; min-width: 0; }
+@keyframes live-pulse { 50% { opacity: 0.35; } }

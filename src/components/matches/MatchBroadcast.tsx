@@ -11,6 +11,7 @@ import { rewardLabel } from "@/server/modules/matches/reward-logic";
 import { eventTimes, minuteLabel, scoreAfter, scorers } from "./replay-logic";
 import { MatchPitch } from "./MatchPitch";
 import { BotEmblem } from "@/components/campaign/BotEmblem";
+import { isSkipped, markSkipped } from "@/components/social/pulse-store";
 import "../social/social.css";
 import "./scoreboard.css";
 
@@ -27,8 +28,11 @@ export type BroadcastData = {
   /** Campaign only: the text under the result and the bot team's emblem (away side). */
   outcomeNote?: string;
   awayEmblem?: string;
-  /** Live friend match: time since kickoff when the page was built. */
+  /** Time since kickoff when the page was built: live friend match, or any campaign match. */
   liveMs?: number;
+  matchId: string;
+  /** Campaign only: the player may skip to the result. A live friend match cannot be skipped. */
+  skippable?: boolean;
 };
 
 /** Sound for each kind of event; events not listed are silent. */
@@ -49,6 +53,9 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
   fulltime: "fulltime",
 };
 
+/** Kickoff of each match on this device's clock. Kept while the app is open. */
+const kickoffs = new Map<string, number>();
+
 /**
  * Replays the stored event log like a live broadcast (1 minute 58 seconds). Nothing is decided here:
  * the server already played the match and saved every event.
@@ -61,13 +68,20 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
   // Quiet stadium murmur while the match is on screen.
   useEffect(() => (done ? undefined : startCrowd()), [done]);
   // Kickoff moment on this device; taken once, so a page refresh never restarts a live match.
-  const [kickoff] = useState(() => (data.liveMs === undefined ? null : performance.now() - data.liveMs));
-  const live = kickoff !== null;
+  // "Back" can show a cached page with an old liveMs; the earliest kickoff estimate is the right one.
+  const [kickoff] = useState(() => {
+    if (data.liveMs === undefined) return null;
+    const estimate = performance.now() - data.liveMs;
+    const value = Math.min(estimate, kickoffs.get(data.matchId) ?? estimate);
+    kickoffs.set(data.matchId, value);
+    return value;
+  });
+  const live = kickoff !== null && !data.skippable;
   const startRef = useRef<number | null>(null);
   const [countdown, setCountdown] = useState(() => Math.ceil(Math.max(0, -(data.liveMs ?? 0)) / 1000));
 
   useEffect(() => {
-    if (kickoff === null && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if ((data.skippable && isSkipped(data.matchId)) || (!live && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
       setShown(events.length);
       return;
     }
@@ -82,7 +96,7 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
       if (n >= times.length) clearInterval(timer);
     }, 200);
     return () => clearInterval(timer);
-  }, [events.length, times, kickoff]);
+  }, [events.length, times, kickoff, live, data.skippable, data.matchId]);
 
   // Browsers start audio only after a tap or click: the first one on this page unlocks it.
   useEffect(() => {
@@ -187,7 +201,10 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
         </div>
       ) : live ? null : (
         <div>
-          <Button variant="secondary" className="btn-small" onClick={() => setShown(events.length)}>
+          <Button variant="secondary" className="btn-small" onClick={() => {
+            if (data.skippable) markSkipped(data.matchId);
+            setShown(events.length);
+          }}>
             Sonucu göster
           </Button>
         </div>

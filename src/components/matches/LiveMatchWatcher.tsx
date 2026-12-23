@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { setPulse, type Pulse } from "@/components/social/pulse-store";
+import { isSkipped, setPulse, type Pulse } from "@/components/social/pulse-store";
 
 /** Keeps the Social badge fresh and opens a friend match as soon as it is accepted. Each match only once. */
 export function LiveMatchWatcher() {
@@ -17,8 +17,8 @@ export function LiveMatchWatcher() {
       try {
         const res = await fetch("/api/social/pulse", { cache: "no-store" });
         if (!res.ok) return;
-        const { matchId, unread, bySender } = (await res.json()) as Pulse & { matchId: string | null };
-        setPulse({ unread, bySender });
+        const { matchId, live, unread, bySender } = (await res.json()) as Pulse & { matchId: string | null };
+        setPulse({ unread, bySender, live: live && !isSkipped(live.split("/").pop()!) ? live : null });
         if (!matchId || sessionStorage.getItem("qb_live") === matchId) return;
         sessionStorage.setItem("qb_live", matchId);
         if (path.current !== `/matches/${matchId}`) router.push(`/matches/${matchId}`);

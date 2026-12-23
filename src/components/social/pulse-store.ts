@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 
-export type Pulse = { unread: number; bySender: Record<string, number> };
+export type Pulse = { unread: number; bySender: Record<string, number>; live: string | null };
 
-const EMPTY: Pulse = { unread: 0, bySender: {} };
+const EMPTY: Pulse = { unread: 0, bySender: {}, live: null };
 let current = EMPTY;
 const listeners = new Set<() => void>();
 
@@ -23,4 +23,14 @@ export function usePulse(): Pulse {
     () => current,
     () => EMPTY,
   );
+}
+
+/** A campaign match the player skipped to the result is no longer "in progress" for them. */
+const SKIPPED_KEY = "qb_skipped_match";
+export function markSkipped(matchId: string): void {
+  try { sessionStorage.setItem(SKIPPED_KEY, matchId); } catch {}
+  if (current.live?.endsWith(`/${matchId}`)) setPulse({ ...current, live: null });
+}
+export function isSkipped(matchId: string): boolean {
+  try { return sessionStorage.getItem(SKIPPED_KEY) === matchId; } catch { return false; }
 }

@@ -396,6 +396,9 @@ export async function getLiveMatchId(userId: string): Promise<string | null> {
 }
 
 export type MatchView = {
+  /** True when the player may jump to the result (test bot match). */
+  skippable?: boolean;
+  matchId: string;
   viewerSide: Side;
   /** Club logo of each side ("preset:<id>" or a small data: image). The test bot gets a preset crest. */
   logos: Record<Side, string | null>;
@@ -429,6 +432,9 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
   const vsBot = m.homeUser.passwordHash === BOT_PASSWORD_MARKER || m.awayUser.passwordHash === BOT_PASSWORD_MARKER;
   const liveMs = m.kickoffAt ? Date.now() - m.kickoffAt.getTime() : REPLAY_TOTAL_MS;
   return {
+    matchId,
+    // The test bot match can still be skipped, as before.
+    skippable: vsBot,
     liveMs: !vsBot && liveMs < REPLAY_TOTAL_MS ? liveMs : undefined,
     viewerSide: m.homeUserId === userId ? "home" : "away",
     viewerReward: m.homeUserId === userId ? m.homeReward : m.awayReward,

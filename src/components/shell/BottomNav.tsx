@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { SocialDot } from "@/components/social/SocialDot";
+import { LiveMatchDot } from "@/components/matches/LiveMatchDot";
 import { NAV_ITEMS } from "./nav-items";
 
 export function BottomNav() {
@@ -15,6 +16,7 @@ export function BottomNav() {
           <Icon name={item.icon} size={22} />
           {item.label}
           {item.href === "/social" ? <SocialDot /> : null}
+          {item.href === "/matches" ? <LiveMatchDot /> : null}
         </Link>
       ))}
     </nav>
