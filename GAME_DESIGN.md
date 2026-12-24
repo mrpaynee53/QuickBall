@@ -553,7 +553,7 @@ Do not silently decide these details. Propose options and request approval befor
 
 - 50 levels. Level n+1 opens after level n is won. A draw is not a win.
 - Bot teams: 4-4-2, clubs and all-star sides, special cards allowed; level 50 is an Icon team. List: `src/server/modules/matches/bot-teams.ts`.
-- Campaign only: bots have chemistry 100 and every player's rating is OVR + team chemistry / 10 + bench bonus (same as "Takım gücü"). Every bot has five substitutes (`bot-benches.ts`, OVR about 3 below its starters) and gets the bench bonus of section 6.
+- Campaign only: bots have chemistry 100 and every player's rating is OVR + team chemistry / 10 + bench bonus (same as "Takım gücü"). Every bot has five substitutes (`bot-benches.ts`, the best players of the same club outside its eleven) and gets the bench bonus of section 6.
 - After any attempt the same level is closed for 1 hour. No daily limit. Cleared levels can be replayed without reward.
 - Rewards for the first win only: coins from 10,000 (L1) to 81,000 (L50), 2,275,000 in total; a random card with exactly 78 / 82 / 85 / 88 / 90 OVR at levels 10 / 20 / 30 / 40 / 50 (equal probability). No friend match reward.
 - Campaign matches count for the "play a match" and "win a match" daily tasks and for the card match record.
