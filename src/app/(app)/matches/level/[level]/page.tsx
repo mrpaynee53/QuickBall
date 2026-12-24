@@ -11,6 +11,8 @@ import { bestFormation } from "@/server/modules/matches/bot-lineup";
 import { getCampaignLevel } from "@/server/modules/matches/campaign-service";
 import { formationLayout } from "@/server/modules/squad/formations";
 
+import "@/components/team/team-board.css";
+
 export const metadata: Metadata = { title: "Rakip takım" };
 
 export const dynamic = "force-dynamic";
@@ -40,7 +42,7 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
       <dl className="side-stats level-stats">
         <div><dt>Rating</dt><dd>{team.average}</dd></div>
         <div><dt>Kimya</dt><dd>{BOT_CHEMISTRY}<small>/100</small></dd></div>
-        <div><dt>Takım gücü</dt><dd>{team.power}</dd></div>
+        <div><dt>Takım gücü</dt><dd>{team.power}</dd><small>Yedek bonusu +{team.benchBonus}</small></div>
       </dl>
 
       <p>
@@ -66,6 +68,17 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
           );
         })}
       </div>
+
+      <section className="qb-bench" aria-label={`${team.name} yedekleri`}>
+        <div className="qb-bench-bar"><strong>Yedekler</strong></div>
+        <div className="qb-strip">
+          {team.bench.map((p) => (
+            <div key={p.card.card_key} className="qb-card" aria-label={`${p.card.player_name}, ${p.card.ovr}`}>
+              <CardThumb card={p.card} />
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

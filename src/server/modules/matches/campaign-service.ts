@@ -11,7 +11,7 @@ import { toCardViewData } from "@/components/cards/card-adapter";
 import { simulateMatch } from "@/engine/match";
 import { DEFAULT_FORMATION, SLOT_COUNT } from "@/server/modules/squad/formations";
 import {
-  botMatchTeam, getBotTeam, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
+  botBenchBonus, botMatchTeam, getBotBench, getBotTeam, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
   retryStatus, teamAverage, teamPower,
 } from "./campaign-logic";
 import { BOT_TEAMS } from "./bot-teams";
@@ -40,6 +40,7 @@ export async function getCampaignOverview(userId: string, now = new Date()) {
         emblem: team.emblem,
         average: teamAverage(team),
         power: teamPower(team),
+        benchBonus: botBenchBonus(team.level),
         coins: levelCoinReward(team.level),
         cardOvr: levelCardRewardOvr(team.level),
         cleared: team.level <= highestCleared,
@@ -55,18 +56,17 @@ export async function getCampaignLevel(userId: string, level: number) {
   const { levels } = await getCampaignOverview(userId);
   const info = levels[level - 1];
   const players = getBotTeam(level).players;
-  const cards = await prisma.card.findMany({ where: { id: { in: players.map((p) => p[3]) } }, select: CARD_SELECT });
+  const bench = getBotBench(level);
+  const cards = await prisma.card.findMany({ where: { id: { in: [...players, ...bench].map((p) => p[3]) } }, select: CARD_SELECT });
   const byId = new Map(cards.map((c) => [c.id, c]));
-  return {
-    ...info,
-    players: players.map(([position, name, ovr, cardId]) => {
-      const card = byId.get(cardId);
-      return {
-        position,
-        card: toCardViewData(card ?? { id: cardId, playerName: name, category: "GOLD", isHolo: false, ovr, positions: [position] }),
-      };
-    }),
+  const view = ([position, name, ovr, cardId]: (typeof players)[number]) => {
+    const card = byId.get(cardId);
+    return {
+      position,
+      card: toCardViewData(card ?? { id: cardId, playerName: name, category: "GOLD", isHolo: false, ovr, positions: [position] }),
+    };
   };
+  return { ...info, players: players.map(view), bench: bench.map(view) };
 }
 
 export async function playLevel(userId: string, level: number) {

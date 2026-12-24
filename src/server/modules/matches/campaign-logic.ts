@@ -1,5 +1,7 @@
 // Pure campaign rules (GAME_DESIGN.md section 15). No database, no framework imports.
 import { BOT_TEAMS, type BotTeam } from "./bot-teams.ts";
+import { BOT_BENCHES } from "./bot-benches.ts";
+import { benchBonus } from "../../../lib/bench-bonus.ts";
 import type { MatchTeam } from "../../../engine/match/types.ts";
 
 export const CAMPAIGN_LEVELS = 50;
@@ -60,17 +62,26 @@ export function teamAverage(team: BotTeam): number {
   return Math.round((team.players.reduce((sum, p) => sum + p[2], 0) / team.players.length) * 10) / 10;
 }
 
-/** "Takım gücü" of a bot: average OVR plus the chemistry bonus. */
+export function getBotBench(level: number) {
+  return BOT_BENCHES[getBotTeam(level).level - 1];
+}
+
+/** Same bench rule as the players' teams (GAME_DESIGN.md v1.13). */
+export function botBenchBonus(level: number): number {
+  return benchBonus(getBotBench(level).map((p) => p[2]));
+}
+
+/** "Takım gücü" of a bot: average OVR plus the chemistry and bench bonuses. */
 export function teamPower(team: BotTeam): number {
-  return Math.round((teamAverage(team) + chemistryBonus(BOT_CHEMISTRY)) * 10) / 10;
+  return Math.round((teamAverage(team) + chemistryBonus(BOT_CHEMISTRY) + botBenchBonus(team.level)) * 10) / 10;
 }
 
 export function botMatchTeam(level: number): MatchTeam {
   const team = getBotTeam(level);
-  const bonus = chemistryBonus(BOT_CHEMISTRY);
+  const bonus = chemistryBonus(BOT_CHEMISTRY) + botBenchBonus(level);
   return {
     name: team.name,
     starters: team.players.map(([position, name, ovr], i) => ({ id: `bot:${level}:${i}`, name, position, rating: ovr + bonus })),
-    bench: [],
+    bench: getBotBench(level).map(([position, name, ovr], i) => ({ id: `bot:${level}:b${i}`, name, position, rating: ovr + bonus })),
   };
 }

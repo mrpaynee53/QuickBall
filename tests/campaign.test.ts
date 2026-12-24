@@ -3,7 +3,7 @@ import { bestFormation } from "../src/server/modules/matches/bot-lineup.ts";
 import assert from "node:assert/strict";
 import { BOT_TEAMS } from "../src/server/modules/matches/bot-teams.ts";
 import {
-  CAMPAIGN_RETRY_COOLDOWN_MS, botMatchTeam, chemistryBonus, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
+  CAMPAIGN_RETRY_COOLDOWN_MS, botBenchBonus, botMatchTeam, getBotBench, chemistryBonus, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
   parseLevel, retryStatus, teamAverage, teamPower,
 } from "../src/server/modules/matches/campaign-logic.ts";
 import { buildUserTeam, type SquadCopy } from "../src/server/modules/matches/user-team.ts";
@@ -73,7 +73,14 @@ test("user team: an empty starter slot is refused", () => {
 });
 
 test("bot teams get full chemistry and can be played", () => {
-  assert.equal(botMatchTeam(1).starters[0].rating, BOT_TEAMS[0].players[0][2] + 10);
+  assert.equal(botMatchTeam(1).starters[0].rating, BOT_TEAMS[0].players[0][2] + 10 + botBenchBonus(1));
+  for (const team of BOT_TEAMS) {
+    const bench = getBotBench(team.level);
+    assert.equal(bench.length, 5, team.name);
+    assert.equal(new Set([...team.players, ...bench].map((p) => p[3])).size, 16, `${team.name}: same card twice`);
+    assert.equal(botMatchTeam(team.level).bench.length, 5);
+    if (team.level > 1) assert.ok(teamPower(team) >= teamPower(BOT_TEAMS[team.level - 2]), `level ${team.level} weaker than the one before`);
+  }
   const me = buildUserTeam("Me", "4-3-3", squad());
   assert.ok(me.ok);
   for (let level = 1; level <= 50; level++) {
@@ -97,7 +104,7 @@ test("higher levels are clearly harder, and the weakest level is not a sure win"
 
 test("shown team power is the average plus full chemistry, and every bot player points to a card", () => {
   for (const team of BOT_TEAMS) {
-    assert.equal(teamPower(team), Math.round((teamAverage(team) + 10) * 10) / 10);
+    assert.equal(teamPower(team), Math.round((teamAverage(team) + 10 + botBenchBonus(team.level)) * 10) / 10);
     assert.ok(team.players.every((p) => typeof p[3] === "string" && p[3].length > 0));
   }
 });
