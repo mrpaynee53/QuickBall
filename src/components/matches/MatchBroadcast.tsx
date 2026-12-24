@@ -121,6 +121,7 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
     for (const e of events.slice(from, shown)) {
       const sound = SOUND_OF[e.type];
       if (sound) playSound(sound);
+      if (e.type === "goal") playSound("net"); // the ball in the net, under the crowd
     }
   }, [shown, events]);
 
@@ -226,7 +227,7 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
         </Button>
       ) : null}
 
-      <small className="mp-credit">Gol sesi: paulw2k (Freesound, CC BY 4.0)</small>
+      <small className="mp-credit">Gol sesi: paulw2k (Freesound, CC BY 4.0) · Alkış: klankbeeld (Freesound, CC BY)</small>
 
       {chat}
 

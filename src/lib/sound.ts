@@ -2,7 +2,7 @@
 // (see public/sounds/CREDITS.md); everything else, and any missing file, is synthesized.
 export type SoundName =
   | "pick" | "place" | "coin" | "suspense" | "reveal" | "fanfare" | "error"
-  | "goal" | "miss" | "sub" | "whistle" | "halftime" | "fulltime" | "offside" | "save" | "post" | "card" | "redcard";
+  | "goal" | "miss" | "sub" | "whistle" | "halftime" | "fulltime" | "offside" | "save" | "post" | "card" | "redcard" | "net";
 
 const KEY = "qb_muted";
 let ctx: AudioContext | null = null;
@@ -20,7 +20,7 @@ export function setMuted(muted: boolean): void {
 
 /** Recordings and the most seconds of each that are played (long ones fade out). */
 const FILES: Partial<Record<SoundName, number>> = {
-  goal: 6, post: 2.5, whistle: 2, halftime: 3, fulltime: 4, offside: 1.5, card: 2.5, redcard: 3, sub: 3,
+  goal: 6, post: 2.5, whistle: 2, halftime: 3, fulltime: 4, offside: 1.5, card: 2.5, redcard: 3, sub: 3, net: 1.2,
 };
 /** Recordings whose file is not named after the sound. */
 const FILE_NAME: Partial<Record<SoundName, string>> = { sub: "applause" };
@@ -41,15 +41,17 @@ function loadFiles(context: AudioContext): void {
 }
 
 const RECORDING_VOLUME = 0.3;
+/** Sounds that sit under another one. */
+const QUIET: Partial<Record<SoundName, number>> = { net: 0.15 };
 
-function playBuffer(context: AudioContext, buffer: AudioBuffer, seconds: number): void {
+function playBuffer(context: AudioContext, buffer: AudioBuffer, seconds: number, volume = RECORDING_VOLUME): void {
   const source = context.createBufferSource();
   const gain = context.createGain();
   const length = Math.min(buffer.duration, seconds);
   const t = context.currentTime;
   source.buffer = buffer;
-  gain.gain.setValueAtTime(RECORDING_VOLUME, t);
-  gain.gain.setValueAtTime(RECORDING_VOLUME, t + Math.max(0, length - 0.6));
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.setValueAtTime(volume, t + Math.max(0, length - 0.6));
   gain.gain.linearRampToValueAtTime(0, t + length);
   source.connect(gain).connect(context.destination);
   source.start(t);
@@ -83,6 +85,7 @@ const NOTES: Record<SoundName, { wave: OscillatorType; notes: [number, number, n
   miss: { wave: "sine", notes: [[260, 0, 0.18], [196, 0.14, 0.4]] },
   save: { wave: "triangle", notes: [[200, 0, 0.08], [150, 0.06, 0.12]] },
   post: { wave: "sine", notes: [] }, // recording only (post.mp3)
+  net: { wave: "sine", notes: [] }, // recording only, played together with "goal"
   card: { wave: "square", notes: [[330, 0, 0.07], [220, 0.07, 0.14]] },
   redcard: { wave: "sawtooth", notes: [[200, 0, 0.12], [150, 0.1, 0.12], [110, 0.2, 0.35]] },
 };
@@ -94,7 +97,7 @@ export function playSound(name: SoundName): void {
   // Shots off target and saves happen often: the murmur just rises instead of repeating a clip.
   if ((name === "miss" || name === "save") && swellCrowd(ctx)) return;
   const recording = buffers.get(name);
-  if (recording) return playBuffer(ctx, recording, FILES[name] ?? recording.duration);
+  if (recording) return playBuffer(ctx, recording, FILES[name] ?? recording.duration, QUIET[name]);
   // No file yet: the recorded stadium murmur rises instead of a made-up effect.
   if (name === "sub" || name === "post") return void swellCrowd(ctx);
   const { wave, notes } = NOTES[name];

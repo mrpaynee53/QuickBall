@@ -92,6 +92,6 @@ Not done / open: league data quality; password change; ESLint config; full pack-
 ## Maç ekranı düzeltmeleri (sahibinin isteği)
 
 - Maç santrayla başlıyor: oyuncular dizili bekler, düdük çalar, santra pası yapılır.
-- Direk (`post.mp3`) ve oyuncu değişikliği alkışı (`applause.mp3`) için gerçek kayıt bekleniyor; o zamana kadar tribün uğultusu yükselir. Eski `sub.mp3` silindi.
+- Direk (`post.mp3`) ve oyuncu değişikliği alkışı (`applause.mp3`) gerçek kayıtlardan eklendi (kaynaklar: `public/sounds/CREDITS.md`). Eski `sub.mp3` silindi.
 - Maç sonunda oyuncular durup soyunma odasına yürür; boş saha "Devam"a basılana kadar kalır. Biten bir maçı sonradan açınca veya "Sonucu göster" deyince sonuç doğrudan gelir.
 - Yalnızca görüntü ve ses değişti; maç motoru, sonuçlar ve süre (1 dk 58 sn) aynı.
