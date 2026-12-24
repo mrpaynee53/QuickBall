@@ -15,5 +15,5 @@ export default async function CampaignMatchPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const match = await getCampaignMatch(user.id, id);
   if (!match) notFound();
-  return <MatchBroadcast data={match} />;
+  return <MatchBroadcast data={match} nextHref={match.nextHref} />;
 }

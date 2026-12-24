@@ -11,7 +11,7 @@ import { toCardViewData } from "@/components/cards/card-adapter";
 import { simulateMatch } from "@/engine/match";
 import { DEFAULT_FORMATION, SLOT_COUNT } from "@/server/modules/squad/formations";
 import {
-  botBenchBonus, botMatchTeam, getBotBench, getBotTeam, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
+  CAMPAIGN_LEVELS, botBenchBonus, botMatchTeam, getBotBench, getBotTeam, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
   retryStatus, teamAverage, teamPower,
 } from "./campaign-logic";
 import { BOT_TEAMS } from "./bot-teams";
@@ -180,10 +180,13 @@ export async function getCampaignMatch(userId: string, matchId: string) {
       ? "Bu level daha önce geçildi, ödül yok."
       : "Level geçilemedi. 1 saat sonra tekrar deneyebilirsin.";
   const liveMs = Date.now() - m.createdAt.getTime();
+  // The next bot is offered only when it is open (this level has been won at least once).
+  const cleared = await prisma.campaignClear.findFirst({ where: { userId, level: m.level }, select: { level: true } });
   return {
     // Still on air: the replay continues from the current moment instead of starting again.
     liveMs,
     matchId,
+    nextHref: cleared && m.level < CAMPAIGN_LEVELS ? `/matches/level/${m.level + 1}` : null,
     skippable: true,
     viewerSide: "home" as Side,
     viewerReward: null,

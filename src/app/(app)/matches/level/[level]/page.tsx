@@ -6,7 +6,7 @@ import { BotEmblem } from "@/components/campaign/BotEmblem";
 import { PlayButton } from "@/components/campaign/PlayButton";
 import { formatCoins } from "@/lib/format";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
-import { BOT_CHEMISTRY, parseLevel } from "@/server/modules/matches/campaign-logic";
+import { BOT_CHEMISTRY, CAMPAIGN_LEVELS, parseLevel } from "@/server/modules/matches/campaign-logic";
 import { bestFormation } from "@/server/modules/matches/bot-lineup";
 import { getCampaignLevel } from "@/server/modules/matches/campaign-service";
 import { formationLayout } from "@/server/modules/squad/formations";
@@ -30,6 +30,16 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
 
   return (
     <div className="level-page">
+      {level > 1 ? (
+        <Link className="btn btn-secondary level-arrow is-prev" href={`/matches/level/${level - 1}`} aria-label="Önceki bot" title="Önceki bot">
+          ‹
+        </Link>
+      ) : null}
+      {level < CAMPAIGN_LEVELS ? (
+        <Link className="btn btn-secondary level-arrow is-next" href={`/matches/level/${level + 1}`} aria-label="Sonraki bot" title="Sonraki bot">
+          ›
+        </Link>
+      ) : null}
       <div className="campaign-head">
         <BotEmblem club={team.emblem} big />
         <div>

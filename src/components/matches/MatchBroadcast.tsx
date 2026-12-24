@@ -60,7 +60,7 @@ const kickoffs = new Map<string, number>();
  * Replays the stored event log like a live broadcast (1 minute 58 seconds). Nothing is decided here:
  * the server already played the match and saved every event.
  */
-export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: ReactNode }) {
+export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; chat?: ReactNode; nextHref?: string | null }) {
   const { events, lineups, logos, stats, viewerSide, viewerReward, vsBot, winner, outcomeNote, awayEmblem } = data;
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
@@ -200,6 +200,11 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
         {teamBlock("away")}
       </section>
 
+      {over && nextHref ? (
+        <Link className="btn btn-primary btn-block" href={nextHref}>
+          Sıradaki bot ›
+        </Link>
+      ) : null}
       {over ? (
         <div className={`match-outcome is-${outcome}`} role="status">
           <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
