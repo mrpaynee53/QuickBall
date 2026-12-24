@@ -227,7 +227,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const cardIn = (s: SlotView) =>
     s.entry ? (
       <span className="slot-card">
-        <CardThumb card={s.entry.card} />
+        <CardThumb card={s.position && s.entry.fit === "exact" ? { ...s.entry.card, shown_position: s.position } : s.entry.card} />
         <span className="slot-label">{s.entry.card.player_name.split(" ").pop()}</span>
       </span>
     ) : (

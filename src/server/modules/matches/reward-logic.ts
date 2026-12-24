@@ -7,12 +7,15 @@ export type PackKind = "GOLD" | "SPECIAL" | "ICONS";
 export type Reward = { kind: "COIN"; amount: number } | { kind: "PACK"; pack: PackKind };
 
 export const WIN_REWARDS: readonly { reward: Reward; weight: number }[] = [
-  { reward: { kind: "COIN", amount: 10_000 }, weight: 55 },
-  { reward: { kind: "PACK", pack: "GOLD" }, weight: 30 },
-  { reward: { kind: "PACK", pack: "SPECIAL" }, weight: 10 },
-  { reward: { kind: "PACK", pack: "ICONS" }, weight: 5 },
+  { reward: { kind: "COIN", amount: 10_000 }, weight: 46 },
+  { reward: { kind: "PACK", pack: "GOLD" }, weight: 35 },
+  { reward: { kind: "PACK", pack: "SPECIAL" }, weight: 12 },
+  { reward: { kind: "PACK", pack: "ICONS" }, weight: 7 },
 ];
 export const DRAW_REWARD_COINS = 5_000;
+
+/** Coins per goal scored in a friend match (no daily ceiling; the daily match limit bounds it). */
+export const GOAL_BONUS = 1_000;
 
 const TOTAL_WEIGHT = WIN_REWARDS.reduce((sum, r) => sum + r.weight, 0);
 

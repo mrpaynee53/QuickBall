@@ -67,9 +67,10 @@ test("report counts per category, pool and OVR (input for the pack price check)"
   const r = parseCardsCsv(csv(ERLING, PELE, TOTW_H, TOTW, UCL, TS)).report;
   assert.deepEqual(r.countsByPool, { STANDARD: 1, SPECIAL: 4, ICON: 1 });
   assert.equal(r.countsByCategory.TOTW, 2);
-  assert.equal(r.ovrByPool.SPECIAL[92], 2);
+  assert.equal(r.ovrByPool.SPECIAL[92], 1);
   assert.equal(r.ovrByPool.SPECIAL[91], 1);
-  assert.equal(r.ovrByPool.SPECIAL[93], 1);
+  assert.equal(r.ovrByPool.SPECIAL[95], 1);
+  assert.equal(r.ovrByPool.SPECIAL[94], 1); // Holo: file 92 + 2
 });
 
 test("duplicate card_key is an error, never silently merged", () => {

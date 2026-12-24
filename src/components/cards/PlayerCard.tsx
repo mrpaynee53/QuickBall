@@ -33,7 +33,9 @@ export function PlayerCard({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const { primary, secondary } = getPrimaryAndAltPos(card.positions_raw);
+  const { primary, secondary } = getPrimaryAndAltPos(
+    card.shown_position ? [card.shown_position, ...card.positions_raw.split(" ").filter((p) => p !== card.shown_position)].join(" ") : card.positions_raw,
+  );
   const showImage = Boolean(card.avatar_url) && failedUrl !== card.avatar_url;
 
   const flag = flagUrl(card.country);

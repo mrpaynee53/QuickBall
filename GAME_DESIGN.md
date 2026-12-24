@@ -557,3 +557,6 @@ Do not silently decide these details. Propose options and request approval befor
 - Matches have penalties and in-match injuries (owner decision). No manual substitutions.
 
 - Betting, first version (owner decision): only win / draw / loss on friend matches, game coins, 100-50,000 per bet. A player in the match may only back their own win; friends may pick anything. Odds come from the engine (8% house edge) on the squads locked at accept. The match is played when both are ready; bets are paid after the broadcast and refunded if the match never starts.
+
+- Holo cards are rated 2 above the card file, so their value rises; Special Pack price 155,000 -> 240,000 to keep the ~20% average loss (owner decision).
+- Goal bonus: 1,000 coins per goal, friend matches only, no daily cap. Friend matches are limited to 5 a day per player. Friend-match win rewards: coin 46, Gold 35, Special 12, Icons 7. Draw: 5,000 each.

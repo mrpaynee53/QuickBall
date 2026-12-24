@@ -195,6 +195,7 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
       {done ? (
         <div className={`match-outcome is-${outcome}`} role="status">
           <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
+          {!vsBot && !outcomeNote && score[viewerSide] > 0 ? <small className="match-reward">Gol primi: {score[viewerSide]} gol × 1.000 coin</small> : null}
           <small className="match-reward">
             {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : "Bu maçtan ödül yok."}
           </small>

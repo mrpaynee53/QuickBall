@@ -18,9 +18,9 @@ export function FriendTeam({ profile }: { profile: FriendProfile }) {
   const chemistry = teamChemistry(profile.pitch);
   const power = profile.average === null ? null : (profile.average + chemistry.total / 10).toFixed(1);
 
-  const cardIn = (e: Entry) => (
+  const cardIn = (e: Entry, position?: string) => (
     <span className="slot-card">
-      <CardThumb card={e.card} />
+      <CardThumb card={position ? { ...e.card, shown_position: position } : e.card} />
       <span className="slot-label">{e.card.player_name.split(" ").pop()}</span>
     </span>
   );
@@ -52,7 +52,7 @@ export function FriendTeam({ profile }: { profile: FriendProfile }) {
           const style = { left: `${s.x}%`, top: `${s.y}%` };
           return e ? (
             <button key={s.index} type="button" className={`slot slot-pitch fit-${e.fit}`} style={style} aria-label={e.card.player_name} onClick={() => setOpen(e)}>
-              {cardIn(e)}
+              {cardIn(e, e.fit === "exact" ? s.position : undefined)}
               <span className="slot-foot" aria-hidden="true"><b>{s.position}</b></span>
             </button>
           ) : (

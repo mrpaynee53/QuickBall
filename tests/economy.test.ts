@@ -47,7 +47,7 @@ test("OVR outside 1-95 is rejected instead of guessed", () => {
 
 test("pack prices are the approved ones", () => {
   assert.equal(PACKS.GOLD.price, 27_000);
-  assert.equal(PACKS.SPECIAL.price, 155_000);
+  assert.equal(PACKS.SPECIAL.price, 240_000);
   assert.equal(PACKS.ICONS.price, 550_000);
   assert.deepEqual([...PACK_TYPES], ["GOLD", "SPECIAL", "ICONS"]);
 });

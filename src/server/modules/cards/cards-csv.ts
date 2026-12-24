@@ -33,6 +33,8 @@ export const POSITIONS = new Set([
 /** The file has the word "League" in every league cell: a placeholder, not a league. */
 const LEAGUE_PLACEHOLDER = "league";
 
+export const HOLO_BONUS = 2;
+
 export type ImportCard = {
   /** card_key from the file. */
   id: string;
@@ -182,13 +184,16 @@ export function parseCardsCsv(csvText: string): CardsImportResult {
       report.leaguePlaceholdersCleared++;
     }
 
+    // Owner decision: a Holo card is rated 2 above the file (and so is worth more). The file itself is not edited.
+    const rating = holoRaw === "true" ? Math.min(99, ovr + HOLO_BONUS) : ovr;
+
     cards.push({
       id,
       playerName,
       normName,
       category,
       isHolo: holoRaw === "true",
-      ovr,
+      ovr: rating,
       positions: parsed.positions,
       hiddenPositions: parsed.hidden,
       country,
@@ -197,7 +202,7 @@ export function parseCardsCsv(csvText: string): CardsImportResult {
     });
     report.countsByCategory[category] = (report.countsByCategory[category] ?? 0) + 1;
     report.countsByPool[pool]++;
-    report.ovrByPool[pool][ovr] = (report.ovrByPool[pool][ovr] ?? 0) + 1;
+    report.ovrByPool[pool][rating] = (report.ovrByPool[pool][rating] ?? 0) + 1;
     if (parsed.hidden > 0) report.cardsWithHiddenPositions++;
   });
 

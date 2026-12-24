@@ -10,6 +10,9 @@ import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
 import { buildBotTeam } from "./bot-team";
+import { payGoalBonus } from "./goal-bonus";
+import { canStartFriendMatch } from "./match-limit";
+import { turkeyDayStart } from "@/server/modules/tasks/tasks-logic";
 import { matchOdds } from "@/server/modules/bets/bet-logic";
 import { buildUserTeam, type SquadCopy } from "./user-team";
 import { getLearnedPositions } from "@/server/modules/positions/service";
@@ -130,6 +133,19 @@ async function invite(userId: string, friendshipId: string): Promise<Result<{ ma
   });
 }
 
+/** Today's friend matches (Turkey day). One that was accepted but never started does not count once its lobby expires. */
+function playedToday(tx: Prisma.TransactionClient, userId: string): Promise<number> {
+  return tx.match.count({
+    where: {
+      status: "PLAYED",
+      playedAt: { gte: turkeyDayStart(new Date()) },
+      awayUser: { passwordHash: { not: BOT_PASSWORD_MARKER } },
+      AND: { OR: [{ winner: { not: null } }, { playedAt: { gte: new Date(Date.now() - LOBBY_MS) } }] },
+      OR: [{ homeUserId: userId }, { awayUserId: userId }],
+    },
+  });
+}
+
 async function accept(userId: string, matchId: string): Promise<Result<{ matchId: string }>> {
   return prisma.$transaction(
     async (tx): Promise<Result<{ matchId: string }>> => {
@@ -143,6 +159,12 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
 
       const friends = await tx.friendship.findUnique({ where: { pairKey: pairKey(userId, match.homeUserId) }, select: { status: true } });
       if (friends?.status !== "ACCEPTED") return fail("Artık arkadaş değilsiniz.", 409);
+
+      // Daily friend match limit, for both players. Rows are locked in a fixed order so two accepts cannot both slip past it.
+      for (const id of [userId, match.homeUserId].sort()) await lockUser(tx, id);
+      // The one accepting is passed first, so "your limit" and "opponent's limit" read correctly for them.
+      const limit = canStartFriendMatch(await playedToday(tx, userId), await playedToday(tx, match.homeUserId));
+      if (!limit.ok) return fail(limit.error, 409);
 
       // Both squads are read now, on the server: what the players edited since the invite counts.
       const away = await loadTeam(tx, userId);
@@ -204,6 +226,8 @@ async function playMatch(tx: Prisma.TransactionClient, matchId: string): Promise
   for (const id of [m.homeUserId, m.awayUserId].sort()) await lockUser(tx, id);
   if (rewards.home) await applyReward(tx, m.homeUserId, rewards.home, matchId, "home");
   if (rewards.away) await applyReward(tx, m.awayUserId, rewards.away, matchId, "away");
+  await payGoalBonus(tx, m.homeUserId, result.score.home, matchId);
+  await payGoalBonus(tx, m.awayUserId, result.score.away, matchId);
 }
 
 async function setStatus(where: Prisma.MatchWhereInput, status: "DECLINED" | "CANCELLED"): Promise<Result<{ done: true }>> {
