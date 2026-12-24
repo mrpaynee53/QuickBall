@@ -22,6 +22,8 @@ export function setMuted(muted: boolean): void {
 const FILES: Partial<Record<SoundName, number>> = {
   goal: 6, post: 2.5, whistle: 2, halftime: 3, fulltime: 4, offside: 1.5, card: 2.5, redcard: 3, sub: 3,
 };
+/** Recordings whose file is not named after the sound. */
+const FILE_NAME: Partial<Record<SoundName, string>> = { sub: "applause" };
 const buffers = new Map<SoundName, AudioBuffer>();
 let loading = false;
 
@@ -30,7 +32,7 @@ function loadFiles(context: AudioContext): void {
   if (loading) return;
   loading = true;
   for (const name of Object.keys(FILES) as SoundName[]) {
-    void fetch(`/sounds/${name}.mp3`)
+    void fetch(`/sounds/${FILE_NAME[name] ?? name}.mp3`)
       .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error("no file"))))
       .then((data) => context.decodeAudioData(data))
       .then((buffer) => void buffers.set(name, buffer))
@@ -77,10 +79,10 @@ const NOTES: Record<SoundName, { wave: OscillatorType; notes: [number, number, n
   halftime: { wave: "sine", notes: [[2800, 0, 0.15], [2800, 0.25, 0.15], [2800, 0.5, 0.5]] },
   fulltime: { wave: "sine", notes: [[2800, 0, 0.2], [2800, 0.3, 0.2], [2800, 0.6, 0.8]] },
   offside: { wave: "square", notes: [[1500, 0, 0.06], [1500, 0.12, 0.06], [1100, 0.24, 0.16]] },
-  sub: { wave: "triangle", notes: [[520, 0, 0.07]] },
+  sub: { wave: "sine", notes: [] }, // recording only (applause.mp3)
   miss: { wave: "sine", notes: [[260, 0, 0.18], [196, 0.14, 0.4]] },
   save: { wave: "triangle", notes: [[200, 0, 0.08], [150, 0.06, 0.12]] },
-  post: { wave: "triangle", notes: [[1760, 0, 0.12], [1320, 0.03, 0.35]] },
+  post: { wave: "sine", notes: [] }, // recording only (post.mp3)
   card: { wave: "square", notes: [[330, 0, 0.07], [220, 0.07, 0.14]] },
   redcard: { wave: "sawtooth", notes: [[200, 0, 0.12], [150, 0.1, 0.12], [110, 0.2, 0.35]] },
 };
@@ -93,6 +95,8 @@ export function playSound(name: SoundName): void {
   if ((name === "miss" || name === "save") && swellCrowd(ctx)) return;
   const recording = buffers.get(name);
   if (recording) return playBuffer(ctx, recording, FILES[name] ?? recording.duration);
+  // No file yet: the recorded stadium murmur rises instead of a made-up effect.
+  if (name === "sub" || name === "post") return void swellCrowd(ctx);
   const { wave, notes } = NOTES[name];
   for (const [freq, start, length] of notes) {
     const osc = ctx.createOscillator();

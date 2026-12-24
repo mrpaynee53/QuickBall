@@ -12,6 +12,9 @@ const AFTER_MS = 600;
 const PASS_MS = 850;
 const CELEBRATE_MS = 2500;
 const KICKOFF_MS = 3800;
+/** Opening kickoff: everyone stands still while the whistle blows, then the centre pass is played. */
+export const KICKOFF_WHISTLE_MS = 900;
+export const KICKOFF_OPEN_MS = 2200;
 const CORNER_MS = 2100;
 const FREEKICK_MS = 900;
 const REPLAY_END = (times: readonly number[]) => times[times.length - 1] ?? 0;
@@ -121,9 +124,10 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   else if (last >= 0 && events[last].type === "goal" && sinceShot < CELEBRATE_MS) scene = "celebrate";
   else if (last >= 0 && events[last].type === "goal" && sinceShot < KICKOFF_MS) scene = "kickoff";
   else if (corner && since < CORNER_MS) scene = "corner";
+  else if (elapsed < KICKOFF_OPEN_MS) scene = "kickoff";
   else if (untilShot <= ATTACK_MS) scene = "attack";
   else if (foul && since < FREEKICK_MS) scene = "freekick";
-  else if (elapsed < 900 || (events[shown]?.type === "halftime" && since < 3000)) scene = "kickoff";
+  else if (events[shown]?.type === "halftime" && since < 3000) scene = "kickoff";
 
   /** Open play: the side that shoots next works the ball forward pass by pass. */
   const passing = (time: number) => {
@@ -207,10 +211,24 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   } else if (scene === "kickoff") {
     const side: Side = last >= 0 && events[last].type === "goal" ? other(events[last].team as Side) : "home";
     for (const s of ["home", "away"] as const) {
-      for (const [id, p] of teams[s]) placed.set(id, flip(s, { x: Math.min(p.spot.x * 0.68, 48), y: p.spot.y }));
+      // Own half only; the team without the kickoff also stays out of the centre circle.
+      const limit = s === side ? 48 : 42;
+      for (const [id, p] of teams[s]) placed.set(id, flip(s, { x: Math.min(p.spot.x * 0.68, limit), y: p.spot.y }));
     }
     carrier = outfield(side).at(-1) ?? null;
     if (carrier) placed.set(carrier, center);
+    if (elapsed < KICKOFF_OPEN_MS && carrier) {
+      // The centre pass: back to the nearest teammate once the whistle has gone.
+      const at = (id: string) => placed.get(id)!;
+      const mate = outfield(side)
+        .filter((id) => id !== carrier)
+        .sort((a, b) => Math.hypot(at(a).x - center.x, at(a).y - center.y) - Math.hypot(at(b).x - center.x, at(b).y - center.y))[0];
+      const t = ease(clamp((elapsed - KICKOFF_WHISTLE_MS) / 700, 0, 1));
+      if (mate && t > 0) {
+        ball = lerp(center, at(mate), t);
+        carrier = t === 1 ? mate : null;
+      }
+    }
   } else if (scene === "corner") {
     const side = corner!.team as Side;
     const flag = flip(side, { x: PITCH_W - 0.6, y: noise(shown) < 0.5 ? 0.8 : PITCH_H - 0.8 });
@@ -310,4 +328,27 @@ export function smooth(previous: Frame | null, target: Frame, dtMs: number): Fra
       return from ? { ...d, ...lerp(from, d, k(180)) } : d;
     }),
   };
+}
+
+/** Full time: the players stop, then walk off to the tunnel in the middle of the bottom touchline. */
+export const WALK_STOP_MS = 2000;
+const WALK_SPEED = 9; // pitch units per second: a slow walk
+const WALK_STAGGER_MS = 2500;
+export const TUNNEL: Point = { x: PITCH_W / 2, y: PITCH_H };
+
+export type WalkFrame = { dots: Dot[]; ball: Point | null };
+
+/** `last` is the frame on screen at the final whistle. A player who reaches the tunnel is gone. */
+export function walkOffFrame(last: Frame, ms: number): WalkFrame {
+  const dots: Dot[] = [];
+  last.dots.forEach((d, i) => {
+    // Home and away use their own side of the tunnel mouth.
+    const door = { x: TUNNEL.x + (d.side === "home" ? -2.5 : 2.5), y: TUNNEL.y };
+    const walked = Math.max(0, ms - WALK_STOP_MS - noise(i + 31) * WALK_STAGGER_MS);
+    const distance = Math.hypot(door.x - d.x, door.y - d.y);
+    const gone = (walked / 1000) * WALK_SPEED;
+    if (walked > 0 && gone >= distance) return;
+    dots.push(walked === 0 ? d : { ...d, ...lerp(d, door, gone / distance) });
+  });
+  return { dots, ball: dots.length > 0 ? last.ball : null };
 }

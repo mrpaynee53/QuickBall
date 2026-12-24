@@ -1,20 +1,40 @@
 "use client";
 
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { MatchEvent, MatchTeam, Side } from "@/engine/match/types";
-import { frameAt, PITCH_H, PITCH_W, smooth, type Frame } from "./pitch-logic";
+import { frameAt, PITCH_H, PITCH_W, smooth, TUNNEL, walkOffFrame, type Frame, type WalkFrame } from "./pitch-logic";
 import "./match-pitch.css";
 
 /** Top-down view of the match. Display only: it draws the stored events, home attacks to the right. */
-export function MatchPitch({ lineups, events, times, startRef }: {
+export function MatchPitch({ lineups, events, times, startRef, ended }: {
   lineups: Record<Side, MatchTeam>;
   events: MatchEvent[];
   times: number[];
   /** performance.now() value of the kickoff. */
   startRef: RefObject<number | null>;
+  /** The final whistle has gone: the players leave the pitch and it stays empty. */
+  ended: boolean;
 }) {
   const [frame, setFrame] = useState<Frame | null>(null);
+  const [walk, setWalk] = useState<WalkFrame | null>(null);
+  const drawn = useRef<Frame | null>(null);
   useEffect(() => {
+    drawn.current = frame;
+  }, [frame]);
+  useEffect(() => {
+    if (!ended) return;
+    const final = drawn.current ?? frameAt(lineups, events, times, times.at(-1) ?? 0);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let id = requestAnimationFrame(function tick(now) {
+      const next = walkOffFrame(final, reduced ? Number.MAX_SAFE_INTEGER : Math.max(0, now - start));
+      setWalk(next);
+      if (next.dots.length > 0) id = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [ended, lineups, events, times]);
+  useEffect(() => {
+    if (ended) return;
     let last: number | null = null;
     let id = requestAnimationFrame(function tick(now) {
       const elapsed = Math.max(0, now - (startRef.current ?? now));
@@ -24,13 +44,16 @@ export function MatchPitch({ lineups, events, times, startRef }: {
       id = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(id);
-  }, [lineups, events, times, startRef]);
+  }, [ended, lineups, events, times, startRef]);
 
   const names = useMemo(
     () => new Map((["home", "away"] as const).flatMap((s) => [...lineups[s].starters, ...lineups[s].bench]).map((p) => [p.id, p.name])),
     [lineups],
   );
-  const { dots, ball, carrier, banner } = frame ?? frameAt(lineups, events, times, 0);
+  const live = frame ?? frameAt(lineups, events, times, 0);
+  const { dots, ball } = ended ? (walk ?? live) : live;
+  const carrier = ended ? null : live.carrier;
+  const banner = ended ? "Maç bitti" : live.banner;
   const holder = dots.find((d) => d.id === carrier);
 
   return (
@@ -46,10 +69,11 @@ export function MatchPitch({ lineups, events, times, startRef }: {
           <rect x="-2" y="30.34" width="2" height="7.32" />
           <rect x={PITCH_W} y="30.34" width="2" height="7.32" />
         </g>
+        <rect className="mp-tunnel" x={TUNNEL.x - 5} y={TUNNEL.y - 0.4} width="10" height="2.4" />
         {dots.map((d) => (
           <circle key={d.id} className={`mp-player is-${d.side}${d.keeper ? " is-keeper" : ""}`} cx={d.x} cy={d.y} r="1.9" />
         ))}
-        <circle className="mp-ball" cx={ball.x} cy={ball.y} r="1" />
+        {ball ? <circle className="mp-ball" cx={ball.x} cy={ball.y} r="1" /> : null}
         {holder ? (
           <text className="mp-name" x={Math.min(Math.max(holder.x, 8), PITCH_W - 8)} y={holder.y < 8 ? holder.y + 5.5 : holder.y - 3}>
             {names.get(holder.id)?.split(" ").pop()}

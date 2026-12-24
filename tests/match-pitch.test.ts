@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { simulateMatch } from "../src/engine/match/index.ts";
 import type { MatchTeam, Position } from "../src/engine/match/types.ts";
 import { eventTimes, REPLAY_TOTAL_MS } from "../src/components/matches/replay-logic.ts";
-import { frameAt, PITCH_H, PITCH_W } from "../src/components/matches/pitch-logic.ts";
+import { frameAt, KICKOFF_OPEN_MS, KICKOFF_WHISTLE_MS, PITCH_H, PITCH_W, WALK_STOP_MS, walkOffFrame } from "../src/components/matches/pitch-logic.ts";
 
 const POSITIONS: Position[] = ["GK", "LB", "CB", "CB", "RB", "CM", "CM", "CM", "LW", "ST", "RW"];
 const team = (tag: string): MatchTeam => ({
@@ -68,4 +68,32 @@ test("play restarts from the centre spot after a goal", () => {
     });
   }
   assert.ok(checked > 10);
+});
+
+test("the match opens with a still line-up and a kickoff from the centre spot", () => {
+  for (let seed = 0; seed < 40; seed++) {
+    const { events } = simulateMatch({ seed, ...lineups });
+    const times = eventTimes(events);
+    const first = frameAt(lineups, events, times, 0);
+    assert.deepEqual(first.ball, { x: PITCH_W / 2, y: PITCH_H / 2 });
+    for (const d of first.dots) assert.ok(d.side === "home" ? d.x <= PITCH_W / 2 : d.x >= PITCH_W / 2);
+    assert.deepEqual(frameAt(lineups, events, times, KICKOFF_WHISTLE_MS).dots, first.dots);
+    assert.notDeepEqual(frameAt(lineups, events, times, KICKOFF_OPEN_MS - 200).ball, first.ball);
+  }
+});
+
+test("at full time the players stop, walk to the tunnel and leave an empty pitch", () => {
+  const { events } = simulateMatch({ seed: 3, ...lineups });
+  const times = eventTimes(events);
+  const last = frameAt(lineups, events, times, REPLAY_TOTAL_MS);
+  assert.deepEqual(walkOffFrame(last, 0).dots, last.dots);
+  assert.deepEqual(walkOffFrame(last, WALK_STOP_MS).dots, last.dots);
+  let count = last.dots.length;
+  for (let ms = 0; ms <= 20_000; ms += 100) {
+    const f = walkOffFrame(last, ms);
+    assert.ok(f.dots.length <= count);
+    count = f.dots.length;
+  }
+  assert.equal(count, 0);
+  assert.equal(walkOffFrame(last, 20_000).ball, null);
 });

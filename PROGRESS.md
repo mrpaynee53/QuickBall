@@ -88,3 +88,10 @@ Not done / open: league data quality; password change; ESLint config; full pack-
 ## 2D match view (v1.12)
 
 `pitch-logic.ts` (pure), `MatchPitch.tsx`, `match-pitch.css`; replay length 118 s with goal and half-time pauses; passing build-ups, pressing, kickoff after goals, corner and free-kick scenes with more time for shot minutes. Engine unchanged. NOT yet checked in a browser or on production.
+
+## Maç ekranı düzeltmeleri (sahibinin isteği)
+
+- Maç santrayla başlıyor: oyuncular dizili bekler, düdük çalar, santra pası yapılır.
+- Direk (`post.mp3`) ve oyuncu değişikliği alkışı (`applause.mp3`) için gerçek kayıt bekleniyor; o zamana kadar tribün uğultusu yükselir. Eski `sub.mp3` silindi.
+- Maç sonunda oyuncular durup soyunma odasına yürür; boş saha "Devam"a basılana kadar kalır. Biten bir maçı sonradan açınca veya "Sonucu göster" deyince sonuç doğrudan gelir.
+- Yalnızca görüntü ve ses değişti; maç motoru, sonuçlar ve süre (1 dk 58 sn) aynı.

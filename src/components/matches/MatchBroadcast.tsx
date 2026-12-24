@@ -65,8 +65,12 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
   const done = shown >= events.length;
+  // A viewer who saw the match in progress stays on the pitch after full time until "Devam".
+  const [leaving, setLeaving] = useState(false);
+  const seen = useRef(0);
+  const over = done && !leaving;
   // Quiet stadium murmur while the match is on screen.
-  useEffect(() => (done ? undefined : startCrowd()), [done]);
+  useEffect(() => (over ? undefined : startCrowd()), [over]);
   // Kickoff moment on this device; taken once, so a page refresh never restarts a live match.
   // "Back" can show a cached page with an old liveMs; the earliest kickoff estimate is the right one.
   const [kickoff] = useState(() => {
@@ -92,6 +96,9 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
       setCountdown(Math.ceil(Math.max(0, -elapsed) / 1000));
       let n = 0;
       while (n < times.length && times[n] <= elapsed) n++;
+      // Watched to the end (not opened after full time, not skipped).
+      if (n >= times.length && seen.current > 0 && seen.current < times.length) setLeaving(true);
+      seen.current = Math.max(seen.current, n);
       setShown((prev) => Math.max(prev, n)); // "skip" can only move forward
       if (n >= times.length) clearInterval(timer);
     }, 200);
@@ -192,7 +199,7 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
         {teamBlock("away")}
       </section>
 
-      {done ? (
+      {over ? (
         <div className={`match-outcome is-${outcome}`} role="status">
           <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
           {!vsBot && !outcomeNote && score[viewerSide] > 0 ? <small className="match-reward">Gol primi: {score[viewerSide]} gol × 1.000 coin</small> : null}
@@ -200,10 +207,11 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
             {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : "Bu maçtan ödül yok."}
           </small>
         </div>
-      ) : live ? null : (
+      ) : done || live ? null : (
         <div>
           <Button variant="secondary" className="btn-small" onClick={() => {
             if (data.skippable) markSkipped(data.matchId);
+            seen.current = events.length;
             setShown(events.length);
           }}>
             Sonucu göster
@@ -211,7 +219,12 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
         </div>
       )}
 
-      {done ? null : <MatchPitch lineups={lineups} events={events} times={times} startRef={startRef} />}
+      {over ? null : <MatchPitch lineups={lineups} events={events} times={times} startRef={startRef} ended={done} />}
+      {done && leaving ? (
+        <Button variant="primary" block onClick={() => setLeaving(false)}>
+          Devam
+        </Button>
+      ) : null}
 
       <small className="mp-credit">Gol sesi: paulw2k (Freesound, CC BY 4.0)</small>
 
@@ -234,7 +247,7 @@ export function MatchBroadcast({ data, chat }: { data: BroadcastData; chat?: Rea
         </ul>
       </section>
 
-      {done ? (
+      {over ? (
         <>
           <section className="panel" aria-label="İstatistikler">
             <div className="panel-head">

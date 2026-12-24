@@ -7,6 +7,7 @@
 .mp-player.is-home { fill: var(--accent-2); }
 .mp-player.is-away { fill: var(--gold); }
 .mp-player.is-keeper { stroke: #fff; stroke-width: 0.7; }
+.mp-tunnel { fill: #05070f; stroke: rgba(255, 255, 255, 0.45); stroke-width: 0.3; }
 .mp-ball { fill: #fff; stroke: #000; stroke-width: 0.3; }
 .mp-name { fill: #fff; stroke: #000; stroke-width: 0.6; paint-order: stroke; font-size: 3.2px; font-weight: 700; text-anchor: middle; }
 .mp-banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 2px 14px; border-radius: 999px; background: rgba(5, 8, 18, 0.88); white-space: nowrap; }

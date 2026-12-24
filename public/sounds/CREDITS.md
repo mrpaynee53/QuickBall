@@ -7,7 +7,7 @@ Kısaltıldı, seviyeleri eşitlendi, MP3'e çevrildi. Lisans bilgileri, dosyala
 - whistle, offside, halftime, fulltime: "Referee whistle blow, gymnasium", SpliceSound, https://freesound.org/s/218318/, CC0
 - aut ve kurtarışta ayrı kayıt yok: tribün uğultusu kısa süre yükselir
 - card, redcard: "To_Be_Booed_ses1", https://freesound.org/s/25271/, CC0
-- sub: "Crowd Applause 7", https://freesound.org/s/875909/, CC0
+- applause.mp3 (oyuncu değişikliği) ve post.mp3 (direk): henüz eklenmedi; eklenince kaynak ve lisans buraya yazılacak
 - crowd.mp3: Millerntor stadyum ambiyansı, itmightgetloud, https://freesound.org/s/829454/, CC0
 
-Dosya yoksa (ör. post.mp3) sentetik ses çalar.
+applause.mp3 veya post.mp3 yoksa yalnızca tribün uğultusu kısa süre yükselir.
