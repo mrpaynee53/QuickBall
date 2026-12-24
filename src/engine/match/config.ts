@@ -70,9 +70,7 @@ export const MATCH_CONFIG = {
   substitutions: {
     max: 3,
     /** Substitutions are planned between these minutes of the second half. */
-    earliest: 58,
-    latest: 82,
-    /** A substitute only comes on for a starter of the same line if he is at least this much better. */
-    minGain: 1,
+    earliest: 70,
+    latest: 84,
   },
 } as const;

@@ -6,6 +6,7 @@ import type { QuickballCardData } from "@/components/cards/card-types";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
+import { benchBonus } from "@/lib/bench-bonus";
 import { teamChemistry } from "@/lib/chemistry";
 import { postJson } from "@/lib/post-json";
 import { playSound, unlockSound } from "@/lib/sound";
@@ -59,7 +60,8 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const all = [...starters, ...subs];
   const entryAt = (i: number) => all.find((s) => s.index === i)?.entry ?? null;
   const chemistry = teamChemistry(starters);
-  const power = average === null ? null : (Number(average) + chemistry.total / 10).toFixed(1);
+  const bench5 = benchBonus(subs.flatMap((s) => (s.entry ? [s.entry.card.ovr] : [])));
+  const power = average === null ? null : (Number(average) + chemistry.total / 10 + bench5).toFixed(1);
 
   // Collection cards shown after the bench, loaded page by page.
   const [items, setItems] = useState<Item[]>([]);
@@ -242,7 +244,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
         <dl className="side-stats">
           <div><dt>Rating</dt><dd>{average ?? "–"}</dd></div>
           <div><dt>Kimya</dt><dd>{chemistry.total}<small>/100</small></dd></div>
-          <div><dt>Takım gücü</dt><dd>{power ?? "–"}</dd></div>
+          <div><dt>Takım gücü</dt><dd>{power ?? "–"}</dd><small>Yedek bonusu +{bench5}</small></div>
           <div><dt>Kadro</dt><dd>{filled}<small>/11</small></dd></div>
         </dl>
         <progress max={100} value={chemistry.total} aria-label="Kimya" />

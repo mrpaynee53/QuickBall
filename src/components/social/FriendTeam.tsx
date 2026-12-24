@@ -6,6 +6,7 @@ import { CardThumb } from "@/components/cards/CardThumb";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
+import { benchBonus } from "@/lib/bench-bonus";
 import { teamChemistry } from "@/lib/chemistry";
 import type { FriendProfile } from "@/server/modules/social/friend-profile";
 import "@/components/team/team-board.css";
@@ -16,7 +17,8 @@ type Entry = FriendProfile["bench"][number];
 export function FriendTeam({ profile }: { profile: FriendProfile }) {
   const [open, setOpen] = useState<Entry | null>(null);
   const chemistry = teamChemistry(profile.pitch);
-  const power = profile.average === null ? null : (profile.average + chemistry.total / 10).toFixed(1);
+  const bench5 = benchBonus(profile.bench.map((e) => e.card.ovr));
+  const power = profile.average === null ? null : (profile.average + chemistry.total / 10 + bench5).toFixed(1);
 
   const cardIn = (e: Entry, position?: string) => (
     <span className="slot-card">
@@ -35,7 +37,7 @@ export function FriendTeam({ profile }: { profile: FriendProfile }) {
         <dl className="side-stats">
           <div><dt>Rating</dt><dd>{profile.average ?? "–"}</dd></div>
           <div><dt>Kimya</dt><dd>{chemistry.total}<small>/100</small></dd></div>
-          <div><dt>Takım gücü</dt><dd>{power ?? "–"}</dd></div>
+          <div><dt>Takım gücü</dt><dd>{power ?? "–"}</dd><small>Yedek bonusu +{bench5}</small></div>
           <div><dt>Kadro</dt><dd>{profile.filled}<small>/11</small></dd></div>
         </dl>
         <p>Formasyon: {profile.formation}</p>

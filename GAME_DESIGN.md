@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.13** – Yedek bonusu ve skora göre otomatik oyuncu değişikliği (sahibinin kararı, bölüm 6 ve 8). Değişiklik takım gücünü düşürmez.
 - **v1.12** – Maç izleme süresi 1 dakikadan 1 dakika 58 saniyeye çıkarıldı ve maç ekranına kuş bakışı 2D saha eklendi (sahibinin kararı). Saha yalnızca kayıtlı olayları canlandırır; maç motoru ve sonuçlar değişmedi.
 - **v1.11** – 50 levellik bot kampanyası eklendi (bölüm 15). Kampanya maçları günlük maç görevlerine ve kart maç kayıtlarına sayılır. Arkadaş maçı kuralları değişmedi.
 - **v1.10** – Günlük görev ödülü teslim şekli kararlaştırıldı: beş görev bitince Dashboard'da "Ödülü al" tuşu çıkar; tuş günde bir kez (Türkiye günü) 1 açılmamış Gold Pack verir. Görevleri sunucu tekrar sayar.
@@ -126,8 +127,8 @@ There are five daily tasks:
 
 ### Bench rules
 
-- Substitute players do not contribute to starting team strength.
-- When a substitute enters the match, their attributes and chemistry are included in the calculations.
+- The bench counts through the bench bonus (section 6).
+- A substitute who enters the match takes over the rating of the player he replaces (section 8).
 - Injured or unavailable players cannot be selected.
 
 ### Chemistry
@@ -187,7 +188,7 @@ Rules:
 
 - Only the card OVR is used. The six outfield attributes (PAC, SHO, PAS, DRI, DEF, PHY) and the goalkeeper attributes (DIV, HAN, KIC, REF, SPD, POS) are NOT used in any calculation at this stage.
 - Attribute data may still be stored as optional fields (can be empty) so they can be used in a later version. This is a deferred feature, not a removed one.
-- Bench players do not contribute to starting team strength.
+- Bench bonus (v1.13): (average OVR of the five bench places - 70) / 5, between 0 and +5, one decimal; an empty place counts as 0. It is added to every starter's match rating from kick-off.
 - Original card OVR is never modified. Chemistry affects effective match performance only (see section 4).
 - The exact way OVR and chemistry combine into team strength is not finalized.
 
@@ -311,6 +312,12 @@ The match engine must be tested through many simulated matches to identify unrea
 - Substitutions must update match calculations.
 
 Exact injury probabilities and recovery durations are not finalized.
+
+### Automatic substitutions (v1.13)
+
+- At most 3, between minutes 70 and 84, never the goalkeeper, always the same line (the formation stays).
+- Behind, an attacker is changed first; ahead, a defender; level, any line.
+- The substitute plays with the rating of the player he replaces, so team strength stays the same from kick-off (an injury change too). Losing a player without a replacement still weakens the team.
 
 ## 9. ECONOMY
 

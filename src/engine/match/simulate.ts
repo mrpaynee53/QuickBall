@@ -10,7 +10,7 @@ import { MATCH_CONFIG as C } from "./config.ts";
 import { createRng, type Rng } from "./rng.ts";
 import { computeStrength, lineOf } from "./team-ratings.ts";
 import type {
-  MatchEvent, MatchInput, MatchPlayer, MatchResult, MatchTeam, Side, TeamStats, TeamStrength,
+  Line, MatchEvent, MatchInput, MatchPlayer, MatchResult, MatchTeam, Side, TeamStats, TeamStrength,
 } from "./types.ts";
 
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
@@ -23,6 +23,8 @@ type TeamState = {
   subsUsed: number;
   plannedSubMinutes: number[];
   strength: TeamStrength;
+  /** Players who came on as substitutes: they are not taken off again. */
+  fresh: Set<string>;
   /** Players who already have one yellow card in this match. */
   yellowed: Set<string>;
   stats: Omit<TeamStats, "possession">;
@@ -51,6 +53,7 @@ function initTeam(team: MatchTeam, rng: Rng): TeamState {
     subsUsed: 0,
     plannedSubMinutes: [...minutes].sort((a, b) => a - b),
     strength: computeStrength(team.starters),
+    fresh: new Set(),
     yellowed: new Set(),
     stats: { goals: 0, shots: 0, shotsOnTarget: 0, saves: 0, posts: 0, corners: 0, fouls: 0, offsides: 0 },
   };
@@ -143,28 +146,41 @@ export function simulateMatch(input: MatchInput): MatchResult {
     else teams[side].yellowed.add(player.id);
   }
 
-  /** A substitute comes on only when he is clearly better than a starter of the same line. */
+  /**
+   * Takes over the slot AND the rating of the player he replaces, so a change never alters team strength
+   * (GAME_DESIGN.md v1.13: the bench counts through the bench bonus, applied by the caller).
+   */
+  function bringOn(side: Side, index: number, coming: MatchPlayer): void {
+    const t = teams[side];
+    const leaving = t.onPitch[index];
+    t.onPitch[index] = { ...coming, position: leaving.position, rating: leaving.rating };
+    t.bench.splice(t.bench.indexOf(coming), 1);
+    t.fresh.add(coming.id);
+    t.subsUsed++;
+    emit({ type: "substitution", team: side, playerId: coming.id, outId: leaving.id });
+  }
+
+  /**
+   * Automatic, like for like (the formation stays). The score decides which line gets fresh legs first:
+   * behind -> attack, ahead -> defence, level -> any line.
+   */
   function trySubstitution(side: Side): void {
     const t = teams[side];
     if (t.subsUsed >= C.substitutions.max) return;
-    let best: { out: number; inn: number; gain: number } | null = null;
-    t.onPitch.forEach((starter, out) => {
-      if (starter.position === "GK") return;
-      t.bench.forEach((sub, inn) => {
-        if (lineOf(sub.position) !== lineOf(starter.position) || sub.position === "GK") return;
-        const gain = sub.rating - starter.rating;
-        if (gain >= C.substitutions.minGain && (!best || gain > best.gain)) best = { out, inn, gain };
-      });
-    });
-    if (!best) return;
-    const { out, inn } = best as { out: number; inn: number; gain: number };
-    const leaving = t.onPitch[out];
-    const coming = t.bench[inn];
-    t.onPitch[out] = { ...coming, position: leaving.position }; // he takes over the slot
-    t.bench.splice(inn, 1);
-    t.subsUsed++;
-    t.strength = computeStrength(t.onPitch);
-    emit({ type: "substitution", team: side, playerId: coming.id, outId: leaving.id });
+    const lead = score[side] - score[other(side)];
+    const order: Line[] = lead < 0 ? ["ATT", "MID", "DEF"] : ["DEF", "MID", "ATT"];
+    let best: { out: number; coming: MatchPlayer; rank: number; gain: number } | null = null;
+    for (const [out, starter] of t.onPitch.entries()) {
+      if (starter.position === "GK" || t.fresh.has(starter.id)) continue;
+      const line = lineOf(starter.position);
+      const rank = lead === 0 ? 0 : order.indexOf(line);
+      for (const coming of t.bench) {
+        if (lineOf(coming.position) !== line) continue;
+        const gain = coming.rating - starter.rating; // best bench player for the weakest starter
+        if (!best || rank < best.rank || (rank === best.rank && gain > best.gain)) best = { out, coming, rank, gain };
+      }
+    }
+    if (best) bringOn(side, best.out, best.coming);
   }
 
   /** The best attacking player on the pitch takes it. */
@@ -197,13 +213,10 @@ export function simulateMatch(input: MatchInput): MatchResult {
     const coming = t.subsUsed < C.substitutions.max ? fit[0] : undefined;
     const index = t.onPitch.indexOf(hurt);
     if (coming) {
-      t.onPitch[index] = { ...coming, position: hurt.position };
-      t.bench.splice(t.bench.indexOf(coming), 1);
-      t.subsUsed++;
-      emit({ type: "substitution", team: side, playerId: coming.id, outId: hurt.id });
-    } else {
-      t.onPitch.splice(index, 1);
+      bringOn(side, index, coming); // same rating: strength does not change
+      return;
     }
+    t.onPitch.splice(index, 1);
     t.strength = computeStrength(t.onPitch);
   }
 

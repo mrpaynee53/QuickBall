@@ -1,5 +1,6 @@
 // Turns a saved squad into a match team. Pure: unit-tested with node:test.
 import { toCardViewData, type CardLike } from "../../../components/cards/card-adapter.ts";
+import { benchBonus } from "../../../lib/bench-bonus.ts";
 import { teamChemistry, type ChemSlot } from "../../../lib/chemistry.ts";
 import type { MatchPlayer, MatchTeam, Position } from "../../../engine/match/types.ts";
 import { STARTER_COUNT, DEFAULT_FORMATION, formationLayout, getFormation } from "../squad/formations.ts";
@@ -29,7 +30,7 @@ export function buildUserTeam(name: string, formationId: string, slots: readonly
   if (chemSlots.some((s) => !s.entry)) return { ok: false, error: "Maça çıkmak için ilk 11'i tamamlamalısın." };
 
   const chemistry = teamChemistry(chemSlots).total;
-  const bonus = chemistryBonus(chemistry);
+  const bonus = chemistryBonus(chemistry) + benchBonus(slots.slice(STARTER_COUNT).flatMap((c) => (c ? [c.card.ovr] : [])));
   const player = (copy: NonNullable<SquadCopy>, position: Position): MatchPlayer => ({
     id: copy.userCardId,
     name: copy.card.playerName,

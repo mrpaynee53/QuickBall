@@ -163,17 +163,18 @@ test("an attack-heavy side scores more and a strong defence concedes less", () =
   assert.ok(strongDefence.homeGoals < weakDefence.homeGoals - 0.3);
 });
 
-test("bench players do not count for strength; they only come on when clearly better", () => {
+test("bench players do not count for strength; the engine gives no bench bonus itself", () => {
   const plain = simulateMatch({ seed: 1, home: team("H", 70), away: team("A", 70) });
   const withBench = simulateMatch({ seed: 1, home: team("H", 70, { bench: bench("H", 99) }), away: team("A", 70) });
   assert.deepEqual(plain.strength.home, withBench.strength.home);
   assert.equal(withBench.strength.home.overall, 70);
 
-  // weaker bench: nobody comes on
+  // even a much weaker bench comes on: the change does not cost strength
+  let changes = 0;
   for (let i = 0; i < 100; i++) {
-    const r = simulateMatch({ seed: `wb${i}`, home: team("H", 80, { bench: bench("H", 60) }), away: team("A", 80, { bench: bench("A", 60) }) });
-    assert.equal(planned(r).length, 0);
+    changes += planned(simulateMatch({ seed: `wb${i}`, home: team("H", 80, { bench: bench("H", 60) }), away: team("A", 80) })).length;
   }
+  assert.ok(changes > 250);
 });
 
 test("substitutions: at most 3, bench in / starter out, never a goalkeeper, off-pitch players are silent", () => {
@@ -193,7 +194,7 @@ test("substitutions: at most 3, bench in / starter out, never a goalkeeper, off-
         if (planned(r).includes(e)) assert.ok(e.outId!.startsWith("H-s"), "a starter goes off");
         assert.notEqual(e.outId, "H-s0", "the goalkeeper is never replaced");
         assert.ok(!e.playerId!.endsWith("b0"), "the substitute goalkeeper never comes on for an outfield player");
-        if (planned(r).includes(e)) assert.ok(e.minute >= 58 && e.minute <= 82 && e.extra === 0);
+        if (planned(r).includes(e)) assert.ok(e.minute >= 70 && e.minute <= 84 && e.extra === 0);
         off.add(e.outId!);
         on.add(e.playerId!);
         continue;
@@ -211,10 +212,11 @@ test("substitutions: at most 3, bench in / starter out, never a goalkeeper, off-
   assert.ok(matchesWithSub > 250, `substitutions happened in ${matchesWithSub} of 300 matches`);
 });
 
-test("a substitute who comes on makes the team stronger from then on", () => {
-  const weak = series(2000, team("H", 70), team("A", 70), "nosub");
-  const withSubs = series(2000, team("H", 70, { bench: bench("H", 90) }), team("A", 70), "withsub");
-  assert.ok(withSubs.homeGoals > weak.homeGoals, `${withSubs.homeGoals} vs ${weak.homeGoals}`);
+test("a substitute plays with the rating of the player he replaced: the bench rating changes nothing", () => {
+  for (let i = 0; i < 200; i++) {
+    const run = (rating: number) => simulateMatch({ seed: `same${i}`, home: team("H", 80, { bench: bench("H", rating) }), away: team("A", 80) });
+    assert.deepEqual(run(50).score, run(99).score);
+  }
 });
 
 test("penalties and injuries happen, at a believable rate, and an injured player plays no further part", () => {
