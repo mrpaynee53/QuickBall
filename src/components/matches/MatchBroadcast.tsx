@@ -18,6 +18,8 @@ import "./scoreboard.css";
 export type BroadcastData = {
   viewerSide: Side;
   viewerReward: string | null;
+  /** False when this friend match was past the daily rewarded ones. */
+  viewerRewarded?: boolean;
   vsBot: boolean;
   logos: Record<Side, string | null>;
   lineups: Record<Side, MatchTeam>;
@@ -208,9 +210,9 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
       {over ? (
         <div className={`match-outcome is-${outcome}`} role="status">
           <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
-          {!vsBot && !outcomeNote && score[viewerSide] > 0 ? <small className="match-reward">Gol primi: {score[viewerSide]} gol × 1.000 coin</small> : null}
+          {!vsBot && !outcomeNote && data.viewerRewarded !== false && score[viewerSide] > 0 ? <small className="match-reward">Gol primi: {score[viewerSide]} gol × 1.000 coin</small> : null}
           <small className="match-reward">
-            {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : "Bu maçtan ödül yok."}
+            {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : data.viewerRewarded === false ? "Bugünkü 5 ödüllü maçın doldu, bu maç ödülsüz." : "Bu maçtan ödül yok."}
           </small>
         </div>
       ) : done || live ? null : (

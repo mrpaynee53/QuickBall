@@ -14,7 +14,7 @@ export const WIN_REWARDS: readonly { reward: Reward; weight: number }[] = [
 ];
 export const DRAW_REWARD_COINS = 5_000;
 
-/** Coins per goal scored in a friend match (no daily ceiling; the daily match limit bounds it). */
+/** Coins per goal scored in a friend match (paid only in the rewarded matches of the day, see match-limit.ts). */
 export const GOAL_BONUS = 1_000;
 
 const TOTAL_WEIGHT = WIN_REWARDS.reduce((sum, r) => sum + r.weight, 0);

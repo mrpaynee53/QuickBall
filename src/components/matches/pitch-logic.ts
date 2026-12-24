@@ -17,11 +17,16 @@ export const KICKOFF_WHISTLE_MS = 900;
 export const KICKOFF_OPEN_MS = 2200;
 const CORNER_MS = 2100;
 const FREEKICK_MS = 900;
+/** The tackle: the run-in, then the fouled player stays down until the free kick. */
+export const FOUL_LUNGE_MS = 450;
+export const FOUL_MS = 1700;
 const REPLAY_END = (times: readonly number[]) => times[times.length - 1] ?? 0;
 
 export type Point = { x: number; y: number };
 export type Dot = Point & { id: string; side: Side; keeper: boolean };
-export type Frame = { dots: Dot[]; ball: Point; carrier: string | null; banner: string | null };
+/** A tackle being shown: who fouled whom, where, and how long ago. */
+export type Foul = Point & { fouler: string; victim: string; since: number; card: "yellow" | "red" | null };
+export type Frame = { dots: Dot[]; ball: Point; carrier: string | null; banner: string | null; foul?: Foul | null };
 
 /** Home team's base spot per position (home attacks to the right). */
 const BASE: Record<Position, Point> = {
@@ -92,7 +97,7 @@ const BANNERS: Partial<Record<MatchEvent["type"], string>> = {
   substitution: "Oyuncu değişikliği", halftime: "Devre arası", penalty: "Penaltı",
 };
 
-type Scene = "open" | "attack" | "rest" | "celebrate" | "kickoff" | "corner" | "freekick";
+type Scene = "open" | "attack" | "rest" | "celebrate" | "kickoff" | "corner" | "freekick" | "foul";
 
 export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly MatchEvent[], times: readonly number[], elapsed: number): Frame {
   const teams = {
@@ -125,6 +130,8 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   else if (last >= 0 && events[last].type === "goal" && sinceShot < KICKOFF_MS) scene = "kickoff";
   else if (corner && since < CORNER_MS) scene = "corner";
   else if (elapsed < KICKOFF_OPEN_MS) scene = "kickoff";
+  // Ahead of the next attack's build-up, or the tackle would never be seen.
+  else if (foul?.type === "foul" && since < FOUL_MS) scene = "foul";
   else if (untilShot <= ATTACK_MS) scene = "attack";
   else if (foul && since < FREEKICK_MS) scene = "freekick";
   else if (events[shown]?.type === "halftime" && since < 3000) scene = "kickoff";
@@ -190,6 +197,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
 
   let ball: Point = center;
   let carrier: string | null = null;
+  let tackle: Foul | null = null;
 
   if (scene === "rest" || scene === "celebrate") {
     const e = events[last];
@@ -274,6 +282,24 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
     if (p < 0.82) press(other(side), ball);
     const keeper = e.keeperId ?? keeperId(other(side));
     if (keeper && p >= 0.85 && e.type === "save") placed.set(keeper, { x: placed.get(keeper)!.x, y: ball.y });
+  } else if (scene === "foul") {
+    const side = foul!.team as Side;
+    const taking = other(side);
+    const spot = flip(taking, { x: 35 + noise(shown) * 35, y: 10 + noise(shown + 1) * 48 });
+    layout(spot, taking);
+    const fouler = foul!.playerId ?? "";
+    // Same pick as the free kick below, so the fouled player gets up and takes it.
+    const victim = outfield(taking)[Math.floor(noise(shown + 2) * outfield(taking).length)] ?? "";
+    const p = clamp(since / FOUL_LUNGE_MS, 0, 1);
+    const back = side === "home" ? -1 : 1;
+    // Accelerating run-in from behind; after the hit the victim is knocked a little further.
+    if (placed.has(fouler)) placed.set(fouler, lerp({ x: spot.x + back * 11, y: spot.y + 5 }, { x: spot.x + back * 1.8, y: spot.y + 0.8 }, p * p));
+    const down = p < 1 ? spot : { x: spot.x - back * 1.6, y: spot.y - 0.6 };
+    if (victim) placed.set(victim, down);
+    ball = p < 1 ? { x: spot.x - back * 1.4, y: spot.y + 0.8 } : lerp(spot, { x: spot.x - back * 6, y: spot.y - 2.5 }, ease(clamp((since - FOUL_LUNGE_MS) / 500, 0, 1)));
+    carrier = p < 1 ? victim : null;
+    const card = together.some((e) => e.type === "red_card") ? "red" : together.some((e) => e.type === "yellow_card") ? "yellow" : null;
+    tackle = { ...spot, fouler, victim, since, card };
   } else if (scene === "freekick") {
     const side = foul!.team as Side;
     const taking = other(side);
@@ -312,7 +338,8 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
     banner = BANNERS[main.type] ?? null;
   }
   if (scene === "celebrate") banner = BANNERS.goal!;
-  return { dots, ball, carrier, banner };
+  // A sent-off player is already gone from the pitch; the fall of the victim is still shown.
+  return { dots, ball, carrier, banner, foul: tackle };
 }
 
 /** Eases the drawn positions towards the target frame, so nothing jumps between two scenes. */
@@ -325,7 +352,8 @@ export function smooth(previous: Frame | null, target: Frame, dtMs: number): Fra
     ball: lerp(previous.ball, target.ball, k(60)),
     dots: target.dots.map((d) => {
       const from = before.get(d.id);
-      return from ? { ...d, ...lerp(from, d, k(180)) } : d;
+      // The tackler moves sharply; the usual easing would soften the hit away.
+      return from ? { ...d, ...lerp(from, d, k(d.id === target.foul?.fouler ? 60 : 180)) } : d;
     }),
   };
 }

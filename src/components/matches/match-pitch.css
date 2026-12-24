@@ -13,3 +13,8 @@
 .mp-banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 2px 14px; border-radius: 999px; background: rgba(5, 8, 18, 0.88); white-space: nowrap; }
 .mp-banner.is-goal { background: var(--accent); color: var(--on-accent); font-size: 1.5rem; }
 .mp-credit { color: var(--text-2); font-size: 0.7rem; text-align: center; }
+.mp-slide { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; stroke-linecap: round; stroke-dasharray: 1.5 1; }
+.mp-impact { fill: none; stroke: #fff; stroke-width: 0.6; stroke-linecap: round; }
+.mp-card { stroke: #000; stroke-width: 0.25; }
+.mp-card.is-yellow { fill: var(--warning); }
+.mp-card.is-red { fill: var(--negative); }

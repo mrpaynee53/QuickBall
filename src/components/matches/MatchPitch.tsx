@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { MatchEvent, MatchTeam, Side } from "@/engine/match/types";
-import { frameAt, PITCH_H, PITCH_W, smooth, TUNNEL, walkOffFrame, type Frame, type WalkFrame } from "./pitch-logic";
+import { FOUL_LUNGE_MS, frameAt, PITCH_H, PITCH_W, smooth, TUNNEL, walkOffFrame, type Frame, type WalkFrame } from "./pitch-logic";
 import "./match-pitch.css";
 
 /** Top-down view of the match. Display only: it draws the stored events, home attacks to the right. */
@@ -55,6 +55,11 @@ export function MatchPitch({ lineups, events, times, startRef, ended }: {
   const carrier = ended ? null : live.carrier;
   const banner = ended ? "Maç bitti" : live.banner;
   const holder = dots.find((d) => d.id === carrier);
+  const foul = ended ? null : (live.foul ?? null);
+  const hit = foul !== null && foul.since >= FOUL_LUNGE_MS;
+  const fouler = foul ? dots.find((d) => d.id === foul.fouler) : undefined;
+  // 0 -> 1 over the half second after the contact.
+  const burst = foul ? Math.min(1, Math.max(0, (foul.since - FOUL_LUNGE_MS) / 500)) : 0;
 
   return (
     <div className="match-pitch">
@@ -70,9 +75,28 @@ export function MatchPitch({ lineups, events, times, startRef, ended }: {
           <rect x={PITCH_W} y="30.34" width="2" height="7.32" />
         </g>
         <rect className="mp-tunnel" x={TUNNEL.x - 5} y={TUNNEL.y - 0.4} width="10" height="2.4" />
-        {dots.map((d) => (
-          <circle key={d.id} className={`mp-player is-${d.side}${d.keeper ? " is-keeper" : ""}`} cx={d.x} cy={d.y} r="1.9" />
-        ))}
+        {foul && fouler && !hit ? (
+          <line className="mp-slide" x1={fouler.x + (fouler.x - foul.x) * 0.7} y1={fouler.y + (fouler.y - foul.y) * 0.7} x2={fouler.x} y2={fouler.y} />
+        ) : null}
+        {dots.map((d) => {
+          const className = `mp-player is-${d.side}${d.keeper ? " is-keeper" : ""}`;
+          return hit && d.id === foul.victim ? (
+            <ellipse key={d.id} className={`${className} is-down`} cx={d.x} cy={d.y} rx="2.8" ry="1.2" transform={`rotate(-20 ${d.x} ${d.y})`} />
+          ) : (
+            <circle key={d.id} className={className} cx={d.x} cy={d.y} r="1.9" />
+          );
+        })}
+        {hit && burst < 1 ? (
+          <g className="mp-impact" transform={`translate(${foul.x} ${foul.y})`} opacity={1 - burst}>
+            <circle r={2 + burst * 6} />
+            {[0, 60, 120, 180, 240, 300].map((angle) => (
+              <line key={angle} x1={2.4 + burst * 3} x2={4.6 + burst * 4} transform={`rotate(${angle})`} />
+            ))}
+          </g>
+        ) : null}
+        {hit && foul.card && fouler ? (
+          <rect className={`mp-card is-${foul.card}`} x={fouler.x - 1.1} y={fouler.y - 7} width="2.2" height="3.2" rx="0.3" />
+        ) : null}
         {ball ? <circle className="mp-ball" cx={ball.x} cy={ball.y} r="1" /> : null}
         {holder ? (
           <text className="mp-name" x={Math.min(Math.max(holder.x, 8), PITCH_W - 8)} y={holder.y < 8 ? holder.y + 5.5 : holder.y - 3}>

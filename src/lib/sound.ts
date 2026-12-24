@@ -42,7 +42,7 @@ function loadFiles(context: AudioContext): void {
 
 const RECORDING_VOLUME = 0.3;
 /** Sounds that sit under another one. */
-const QUIET: Partial<Record<SoundName, number>> = { net: 0.15 };
+const QUIET: Partial<Record<SoundName, number>> = { net: 0.15, sub: 0.1 };
 
 function playBuffer(context: AudioContext, buffer: AudioBuffer, seconds: number, volume = RECORDING_VOLUME): void {
   const source = context.createBufferSource();
@@ -90,8 +90,19 @@ const NOTES: Record<SoundName, { wave: OscillatorType; notes: [number, number, n
   redcard: { wave: "sawtooth", notes: [[200, 0, 0.12], [150, 0.1, 0.12], [110, 0.2, 0.35]] },
 };
 
+/** Substitutions closer together than this share one applause. */
+const APPLAUSE_GAP_MS = 8000;
+let lastSubAt = -Infinity;
+
 export function playSound(name: SoundName): void {
   if (isMuted()) return;
+  if (name === "sub") {
+    // Every substitution restarts the wait, so a whole run of them is applauded once.
+    const now = performance.now();
+    const inRun = now - lastSubAt < APPLAUSE_GAP_MS;
+    lastSubAt = now;
+    if (inRun) return;
+  }
   unlockSound();
   if (!ctx) return;
   // Shots off target and saves happen often: the murmur just rises instead of repeating a clip.

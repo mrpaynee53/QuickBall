@@ -11,7 +11,7 @@ import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getForma
 import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
 import { buildBotTeam } from "./bot-team";
 import { payGoalBonus } from "./goal-bonus";
-import { canStartFriendMatch } from "./match-limit";
+import { isRewardedMatch } from "./match-limit";
 import { turkeyDayStart } from "@/server/modules/tasks/tasks-logic";
 import { matchOdds } from "@/server/modules/bets/bet-logic";
 import { buildUserTeam, type SquadCopy } from "./user-team";
@@ -133,14 +133,18 @@ async function invite(userId: string, friendshipId: string): Promise<Result<{ ma
   });
 }
 
-/** Today's friend matches (Turkey day). One that was accepted but never started does not count once its lobby expires. */
-function playedToday(tx: Prisma.TransactionClient, userId: string): Promise<number> {
-  return tx.match.count({
+/**
+ * The player's friend matches that kicked off earlier on the same Turkey day as `kickoff`.
+ * Decides whether the match starting at `kickoff` is still rewarded.
+ */
+function playedBefore(db: Pick<typeof prisma, "match">, userId: string, matchId: string, kickoff: Date): Promise<number> {
+  return db.match.count({
     where: {
+      id: { not: matchId },
       status: "PLAYED",
-      playedAt: { gte: turkeyDayStart(new Date()) },
+      winner: { not: null },
+      kickoffAt: { gte: turkeyDayStart(kickoff), lte: kickoff },
       awayUser: { passwordHash: { not: BOT_PASSWORD_MARKER } },
-      AND: { OR: [{ winner: { not: null } }, { playedAt: { gte: new Date(Date.now() - LOBBY_MS) } }] },
       OR: [{ homeUserId: userId }, { awayUserId: userId }],
     },
   });
@@ -159,12 +163,6 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
 
       const friends = await tx.friendship.findUnique({ where: { pairKey: pairKey(userId, match.homeUserId) }, select: { status: true } });
       if (friends?.status !== "ACCEPTED") return fail("Artık arkadaş değilsiniz.", 409);
-
-      // Daily friend match limit, for both players. Rows are locked in a fixed order so two accepts cannot both slip past it.
-      for (const id of [userId, match.homeUserId].sort()) await lockUser(tx, id);
-      // The one accepting is passed first, so "your limit" and "opponent's limit" read correctly for them.
-      const limit = canStartFriendMatch(await playedToday(tx, userId), await playedToday(tx, match.homeUserId));
-      if (!limit.ok) return fail(limit.error, 409);
 
       // Both squads are read now, on the server: what the players edited since the invite counts.
       const away = await loadTeam(tx, userId);
@@ -200,13 +198,20 @@ async function accept(userId: string, matchId: string): Promise<Result<{ matchId
 
 /** Plays a started friend match from the squads locked in at accept, records it and pays the match rewards. */
 async function playMatch(tx: Prisma.TransactionClient, matchId: string): Promise<void> {
-  const m = await tx.match.findUniqueOrThrow({ where: { id: matchId }, select: { homeUserId: true, awayUserId: true, winner: true, lineups: true } });
+  const m = await tx.match.findUniqueOrThrow({ where: { id: matchId }, select: { homeUserId: true, awayUserId: true, winner: true, lineups: true, kickoffAt: true } });
   if (m.winner) return; // accepted before this change: already played
   const l = m.lineups as unknown as { home: MatchTeam; away: MatchTeam; homeCards: Record<string, string>; awayCards: Record<string, string> };
   const seed = randomUUID();
   const result = simulateMatch({ seed, home: l.home, away: l.away });
   // Friend match rewards (GAME_DESIGN.md v1.9): drawn on the server with crypto randomness, not from the match seed.
-  const rewards = rewardsFor(result.winner, (max) => randomInt(max));
+  const drawn = rewardsFor(result.winner, (max) => randomInt(max));
+  // Both players are locked in a fixed order so two matches of the same players can never wait for each other,
+  // and two matches of one player cannot both count themselves as the fifth.
+  for (const id of [m.homeUserId, m.awayUserId].sort()) await lockUser(tx, id);
+  const kickoff = m.kickoffAt ?? new Date();
+  const homePaid = isRewardedMatch(await playedBefore(tx, m.homeUserId, matchId, kickoff));
+  const awayPaid = isRewardedMatch(await playedBefore(tx, m.awayUserId, matchId, kickoff));
+  const rewards = { home: homePaid ? drawn.home : null, away: awayPaid ? drawn.away : null };
   await tx.match.update({
     where: { id: matchId },
     data: {
@@ -222,12 +227,10 @@ async function playMatch(tx: Prisma.TransactionClient, matchId: string): Promise
   });
   await recordStats(tx, m.homeUserId, { team: l.home, cardIds: l.homeCards }, result.events, "home");
   await recordStats(tx, m.awayUserId, { team: l.away, cardIds: l.awayCards }, result.events, "away");
-  // Both players are locked in a fixed order so two matches of the same players can never wait for each other.
-  for (const id of [m.homeUserId, m.awayUserId].sort()) await lockUser(tx, id);
   if (rewards.home) await applyReward(tx, m.homeUserId, rewards.home, matchId, "home");
   if (rewards.away) await applyReward(tx, m.awayUserId, rewards.away, matchId, "away");
-  await payGoalBonus(tx, m.homeUserId, result.score.home, matchId);
-  await payGoalBonus(tx, m.awayUserId, result.score.away, matchId);
+  if (homePaid) await payGoalBonus(tx, m.homeUserId, result.score.home, matchId);
+  if (awayPaid) await payGoalBonus(tx, m.awayUserId, result.score.away, matchId);
 }
 
 async function setStatus(where: Prisma.MatchWhereInput, status: "DECLINED" | "CANCELLED"): Promise<Result<{ done: true }>> {
@@ -428,6 +431,8 @@ export type MatchView = {
   logos: Record<Side, string | null>;
   /** The viewer's own reward code (see reward-logic.ts), or null. */
   viewerReward: string | null;
+  /** False for a friend match after the viewer's rewarded matches of that day. */
+  viewerRewarded: boolean;
   /** One of the players is the test bot: no rewards in those matches. */
   vsBot: boolean;
   lineups: Record<Side, MatchTeam>;
@@ -462,6 +467,7 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     liveMs: !vsBot && liveMs < REPLAY_TOTAL_MS ? liveMs : undefined,
     viewerSide: m.homeUserId === userId ? "home" : "away",
     viewerReward: m.homeUserId === userId ? m.homeReward : m.awayReward,
+    viewerRewarded: vsBot || !m.kickoffAt || isRewardedMatch(await playedBefore(prisma, userId, matchId, m.kickoffAt)),
     vsBot,
     opponent: vsBot ? null : (m.homeUserId === userId ? m.awayUser : m.homeUser).username,
     logos: {
