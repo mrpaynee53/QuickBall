@@ -99,3 +99,6 @@ Not done / open: league data quality; password change; ESLint config; full pack-
 ## Yeni görünüm
 
 - Ana sayfa ve takım sayfası sahibinin gönderdiği düzene göre yeniden yapıldı; diğer sayfalar aynı tarzı `src/app/theme.css` ile alıyor. Oyun mantığı değişmedi.
+
+## Match pacing (v1.14)
+Replay 3:00, smooth match clock, longer kickoff / goal / half-time, second half restarts with a centre pass, fouls and offsides no longer cut the scene. npm test passes (224). NOT checked in a browser.

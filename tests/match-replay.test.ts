@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REPLAY_TOTAL_MS, eventClocks, eventTimes, minuteLabel, scoreAfter, scorers } from "../src/components/matches/replay-logic.ts";
+import { REPLAY_TOTAL_MS, eventClocks, eventTimes, minuteAt, minuteLabel, scoreAfter, scorers } from "../src/components/matches/replay-logic.ts";
 
 type E = Parameters<typeof scoreAfter>[0][number];
 const events: E[] = [
@@ -49,4 +49,12 @@ test("minuteLabel and scorers", () => {
   assert.deepEqual(scorers(evs, 3, "home"), [{ playerId: "a", minutes: ["12'", "45+1'"] }]);
   assert.deepEqual(scorers(evs, 3, "away"), [{ playerId: "b", minutes: ["30'"] }]);
   assert.deepEqual(scorers(evs, 1, "away"), []); // goals not shown yet are not listed
+});
+
+test("the running clock ticks forward through every minute", () => {
+  assert.equal(minuteAt(events, 0), "0'");
+  assert.equal(minuteAt(events, REPLAY_TOTAL_MS), "90+3'");
+  const seen = new Set<string>();
+  for (let ms = 0; ms <= REPLAY_TOTAL_MS; ms += 100) seen.add(minuteAt(events, ms));
+  assert.equal(seen.size, 96); // 0', 1'-45+2', 46'-90+3'
 });

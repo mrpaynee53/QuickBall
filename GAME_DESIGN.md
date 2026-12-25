@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.14** – Maç izleme süresi 3 dakikaya çıkarıldı (sahibinin kararı). Santra, gol sonrası ve devre arası uzatıldı, maç saati akıcı ilerliyor; faul ve ofsayt sahneyi kesmiyor (yalnızca kırmızı kart canlandırılır). Maç motoru ve sonuçlar değişmedi.
 - **v1.13** – Yedek bonusu ve skora göre otomatik oyuncu değişikliği (sahibinin kararı, bölüm 6 ve 8). Değişiklik takım gücünü düşürmez.
 - **v1.12** – Maç izleme süresi 1 dakikadan 1 dakika 58 saniyeye çıkarıldı ve maç ekranına kuş bakışı 2D saha eklendi (sahibinin kararı). Saha yalnızca kayıtlı olayları canlandırır; maç motoru ve sonuçlar değişmedi.
 - **v1.12** – Arkadaş maçı sayısı sınırsız (sahibinin kararı). Galibiyet ödülü, beraberlik parası ve gol primi yalnızca oyuncunun o günkü (Türkiye saati) ilk 5 arkadaş maçında verilir.
@@ -216,7 +217,7 @@ The exact formulas are not finalized. Do not invent arbitrary formulas without t
 
 Matches are automated simulations.
 
-The match duration is 1 minute 58 seconds in real time (including a 3 second half-time break and a short pause after each goal) (owner decision; friend matches are shown to both players at the same time), representing a complete 90-minute football match.
+The match duration is 3 minutes in real time (including pauses for the opening kickoff, after each goal and at half-time) (owner decision; friend matches are shown to both players at the same time), representing a complete 90-minute football match.
 
 The match should feel like a live football broadcast.
 

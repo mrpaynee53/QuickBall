@@ -13,8 +13,8 @@ const team = (tag: string): MatchTeam => ({
 });
 const lineups = { home: team("h"), away: team("a") };
 
-test("replay is between 1 and 2 minutes and times never go backwards", () => {
-  assert.ok(REPLAY_TOTAL_MS > 60_000 && REPLAY_TOTAL_MS < 120_000);
+test("replay is at most 3 minutes and times never go backwards", () => {
+  assert.ok(REPLAY_TOTAL_MS > 60_000 && REPLAY_TOTAL_MS <= 180_000);
   const times = eventTimes(simulateMatch({ seed: 1, ...lineups }).events);
   assert.equal(times.at(-1), REPLAY_TOTAL_MS);
   times.forEach((t, i) => assert.ok(i === 0 || t >= times[i - 1]));
@@ -59,7 +59,7 @@ test("play restarts from the centre spot after a goal", () => {
     const { events } = simulateMatch({ seed, ...lineups });
     const times = eventTimes(events);
     events.forEach((e, i) => {
-      const at = times[i] + 3100;
+      const at = times[i] + 4700;
       // Only goals with nothing else happening during the restart.
       if (e.type !== "goal" || at >= REPLAY_TOTAL_MS || events.some((_, j) => j > i && times[j] <= at + 100)) return;
       const f = frameAt(lineups, events, times, at);

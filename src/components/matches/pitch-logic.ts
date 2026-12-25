@@ -2,21 +2,24 @@
 // between events are representative, nothing here changes or decides anything about the match.
 // Every frame depends only on (lineups, events, elapsed), so both players of a live match see the same.
 import type { MatchEvent, MatchTeam, Position, Side } from "../../engine/match/types.ts";
+import { HALFTIME_PAUSE_MS } from "./replay-logic.ts";
 
 export const PITCH_W = 105;
 export const PITCH_H = 68;
 const MID_Y = PITCH_H / 2;
 /** How long before a shot its build-up starts, and how long the ball rests afterwards. */
-const ATTACK_MS = 2600;
+const ATTACK_MS = 4000;
 const AFTER_MS = 600;
-const PASS_MS = 850;
-const CELEBRATE_MS = 2500;
-const KICKOFF_MS = 3800;
+const PASS_MS = 1200;
+const CELEBRATE_MS = 4000;
+const KICKOFF_MS = 7500;
+/** Restart after a goal or the break: the line-up stands still, the whistle goes, then the centre pass. */
+const RESTART_PASS_MS = 1300;
+const RESTART_LEAD_MS = 2000;
 /** Opening kickoff: everyone stands still while the whistle blows, then the centre pass is played. */
-export const KICKOFF_WHISTLE_MS = 900;
-export const KICKOFF_OPEN_MS = 2200;
+export const KICKOFF_WHISTLE_MS = 2000;
+export const KICKOFF_OPEN_MS = 4500;
 const CORNER_MS = 2100;
-const FREEKICK_MS = 900;
 /** The tackle: the run-in, then the fouled player stays down until the free kick. */
 export const FOUL_LUNGE_MS = 450;
 export const FOUL_MS = 1700;
@@ -97,7 +100,7 @@ const BANNERS: Partial<Record<MatchEvent["type"], string>> = {
   substitution: "Oyuncu değişikliği", halftime: "Devre arası", penalty: "Penaltı",
 };
 
-type Scene = "open" | "attack" | "rest" | "celebrate" | "kickoff" | "corner" | "freekick" | "foul";
+type Scene = "open" | "attack" | "rest" | "celebrate" | "kickoff" | "corner" | "foul";
 
 export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly MatchEvent[], times: readonly number[], elapsed: number): Frame {
   const teams = {
@@ -121,20 +124,20 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   const since = shown >= 0 ? elapsed - times[shown] : Infinity;
   const together = shown >= 0 ? events.filter((_, i) => i <= shown && times[i] === times[shown]) : [];
   const corner = together.find((e) => e.type === "corner");
-  const foul = together.find((e) => e.type === "foul" || e.type === "offside");
+  // Ordinary fouls and offsides never cut the play (banner and commentary only); a sending-off does.
+  const foul = together.some((e) => e.type === "red_card") ? together.find((e) => e.type === "foul") : undefined;
+  const atBreak = events[shown]?.type === "halftime" && since < HALFTIME_PAUSE_MS;
   const untilShot = next >= 0 ? times[next] - elapsed : Infinity;
 
   let scene: Scene = "open";
-  if (sinceShot < AFTER_MS) scene = "rest";
+  if (atBreak) scene = "kickoff";
+  else if (sinceShot < AFTER_MS) scene = "rest";
   else if (last >= 0 && events[last].type === "goal" && sinceShot < CELEBRATE_MS) scene = "celebrate";
   else if (last >= 0 && events[last].type === "goal" && sinceShot < KICKOFF_MS) scene = "kickoff";
   else if (corner && since < CORNER_MS) scene = "corner";
   else if (elapsed < KICKOFF_OPEN_MS) scene = "kickoff";
-  // Ahead of the next attack's build-up, or the tackle would never be seen.
-  else if (foul?.type === "foul" && since < FOUL_MS) scene = "foul";
+  else if (foul && since < FOUL_MS) scene = "foul";
   else if (untilShot <= ATTACK_MS) scene = "attack";
-  else if (foul && since < FREEKICK_MS) scene = "freekick";
-  else if (events[shown]?.type === "halftime" && since < 3000) scene = "kickoff";
 
   /** Open play: the side that shoots next works the ball forward pass by pass. */
   const passing = (time: number) => {
@@ -217,7 +220,11 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
       });
     }
   } else if (scene === "kickoff") {
-    const side: Side = last >= 0 && events[last].type === "goal" ? other(events[last].team as Side) : "home";
+    const afterGoal = !atBreak && elapsed >= KICKOFF_OPEN_MS;
+    // The away team starts the second half.
+    const side: Side = atBreak ? "away" : afterGoal ? other(events[last].team as Side) : "home";
+    const passAt = atBreak ? HALFTIME_PAUSE_MS - RESTART_LEAD_MS : afterGoal ? KICKOFF_MS - RESTART_LEAD_MS : KICKOFF_WHISTLE_MS;
+    const clock = atBreak ? since : afterGoal ? sinceShot : elapsed;
     for (const s of ["home", "away"] as const) {
       // Own half only; the team without the kickoff also stays out of the centre circle.
       const limit = s === side ? 48 : 42;
@@ -225,13 +232,13 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
     }
     carrier = outfield(side).at(-1) ?? null;
     if (carrier) placed.set(carrier, center);
-    if (elapsed < KICKOFF_OPEN_MS && carrier) {
+    if (carrier) {
       // The centre pass: back to the nearest teammate once the whistle has gone.
       const at = (id: string) => placed.get(id)!;
       const mate = outfield(side)
         .filter((id) => id !== carrier)
         .sort((a, b) => Math.hypot(at(a).x - center.x, at(a).y - center.y) - Math.hypot(at(b).x - center.x, at(b).y - center.y))[0];
-      const t = ease(clamp((elapsed - KICKOFF_WHISTLE_MS) / 700, 0, 1));
+      const t = ease(clamp((clock - passAt) / RESTART_PASS_MS, 0, 1));
       if (mate && t > 0) {
         ball = lerp(center, at(mate), t);
         carrier = t === 1 ? mate : null;
@@ -285,10 +292,9 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   } else if (scene === "foul") {
     const side = foul!.team as Side;
     const taking = other(side);
-    const spot = flip(taking, { x: 35 + noise(shown) * 35, y: 10 + noise(shown + 1) * 48 });
+    const spot = passing(times[shown]).anchor;
     layout(spot, taking);
     const fouler = foul!.playerId ?? "";
-    // Same pick as the free kick below, so the fouled player gets up and takes it.
     const victim = outfield(taking)[Math.floor(noise(shown + 2) * outfield(taking).length)] ?? "";
     const p = clamp(since / FOUL_LUNGE_MS, 0, 1);
     const back = side === "home" ? -1 : 1;
@@ -298,19 +304,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
     if (victim) placed.set(victim, down);
     ball = p < 1 ? { x: spot.x - back * 1.4, y: spot.y + 0.8 } : lerp(spot, { x: spot.x - back * 6, y: spot.y - 2.5 }, ease(clamp((since - FOUL_LUNGE_MS) / 500, 0, 1)));
     carrier = p < 1 ? victim : null;
-    const card = together.some((e) => e.type === "red_card") ? "red" : together.some((e) => e.type === "yellow_card") ? "yellow" : null;
-    tackle = { ...spot, fouler, victim, since, card };
-  } else if (scene === "freekick") {
-    const side = foul!.team as Side;
-    const taking = other(side);
-    const spot = flip(taking, { x: 35 + noise(shown) * 35, y: 10 + noise(shown + 1) * 48 });
-    layout(spot, taking);
-    const fouler = foul!.playerId ?? "";
-    if (placed.has(fouler)) placed.set(fouler, { x: spot.x + 2.5, y: spot.y + 1 });
-    const taker = outfield(taking)[Math.floor(noise(shown + 2) * outfield(taking).length)];
-    if (taker) placed.set(taker, spot);
-    ball = spot;
-    carrier = taker ?? null;
+    tackle = { ...spot, fouler, victim, since, card: "red" };
   } else {
     const { from, to, t, anchor } = passing(elapsed);
     const side = t < 0.5 ? from.side : to.side;
@@ -333,7 +327,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   // Banner of the newest event, preferring a shot result over the corner that follows it.
   let banner: string | null = null;
   if (scene === "corner") banner = since < AFTER_MS + 300 ? banner : BANNERS.corner!;
-  else if (shown >= 0 && since < (events[shown].type === "halftime" ? 3000 : 1200)) {
+  else if (shown >= 0 && since < (events[shown].type === "halftime" ? HALFTIME_PAUSE_MS : 1500)) {
     const main = together.find((e) => e.type === "goal") ?? together.find((e) => SHOTS.has(e.type)) ?? together[together.length - 1];
     banner = BANNERS[main.type] ?? null;
   }

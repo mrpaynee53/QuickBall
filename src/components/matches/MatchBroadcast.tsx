@@ -8,7 +8,7 @@ import { ClubBadge } from "@/components/club/ClubBadge";
 import { playSound, startCrowd, unlockSound, type SoundName } from "@/lib/sound";
 import { resultFor } from "@/server/modules/social/social-logic";
 import { rewardLabel } from "@/server/modules/matches/reward-logic";
-import { eventTimes, minuteLabel, scoreAfter, scorers } from "./replay-logic";
+import { eventTimes, minuteAt, minuteLabel, scoreAfter, scorers } from "./replay-logic";
 import { MatchPitch } from "./MatchPitch";
 import { BotEmblem } from "@/components/campaign/BotEmblem";
 import { isSkipped, markSkipped } from "@/components/social/pulse-store";
@@ -59,7 +59,7 @@ const SOUND_OF: Partial<Record<MatchEvent["type"], SoundName>> = {
 const kickoffs = new Map<string, number>();
 
 /**
- * Replays the stored event log like a live broadcast (1 minute 58 seconds). Nothing is decided here:
+ * Replays the stored event log like a live broadcast (3 minutes). Nothing is decided here:
  * the server already played the match and saved every event.
  */
 export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; chat?: ReactNode; nextHref?: string | null }) {
@@ -67,6 +67,7 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
   const times = useMemo(() => eventTimes(events), [events]);
   const [shown, setShown] = useState(0);
   const done = shown >= events.length;
+  const [clock, setClock] = useState("0'");
   // A viewer who saw the match in progress stays on the pitch after full time until "Devam".
   const [leaving, setLeaving] = useState(false);
   const seen = useRef(0);
@@ -96,6 +97,7 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
     const timer = setInterval(() => {
       const elapsed = performance.now() - start;
       setCountdown(Math.ceil(Math.max(0, -elapsed) / 1000));
+      setClock(minuteAt(events, elapsed));
       let n = 0;
       while (n < times.length && times[n] <= elapsed) n++;
       // Watched to the end (not opened after full time, not skipped).
@@ -105,7 +107,7 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
       if (n >= times.length) clearInterval(timer);
     }, 200);
     return () => clearInterval(timer);
-  }, [events.length, times, kickoff, live, data.skippable, data.matchId]);
+  }, [events, times, kickoff, live, data.skippable, data.matchId]);
 
   // Browsers start audio only after a tap or click: the first one on this page unlocks it.
   useEffect(() => {
@@ -159,7 +161,6 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
   }
 
   const score = scoreAfter(events, shown);
-  const last = shown > 0 ? events[shown - 1] : null;
   const feed = events.slice(0, shown).map((e, i) => ({ e, i })).reverse();
   const outcome = resultFor(viewerSide, winner);
 
@@ -197,7 +198,7 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
         {teamBlock("home")}
         <div className="match-score" role="status" aria-live="polite">
           <strong key={score.home + score.away} className={score.home + score.away > 0 && !done ? "is-goal" : ""}>{score.home} - {score.away}</strong>
-          <small>{done ? "Maç bitti" : countdown > 0 ? `${countdown} sn sonra başlıyor` : last ? minuteLabel(last) : "0'"}</small>
+          <small>{done ? "Maç bitti" : countdown > 0 ? `${countdown} sn sonra başlıyor` : clock}</small>
         </div>
         {teamBlock("away")}
       </section>
