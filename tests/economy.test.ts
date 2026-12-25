@@ -74,8 +74,8 @@ test("parsePackType and parseIdempotencyKey reject bad input", () => {
 test("real card file: average pack loss is about 20% (GAME_DESIGN.md section 9)", () => {
   const csv = readFileSync(new URL("../data/quickball_cards_100pct.csv", import.meta.url), "utf8");
   const { cards } = parseCardsCsv(csv);
-  assert.equal(cards.length, 19_748);
-  const expected: Record<string, number> = { GOLD: 1974, SPECIAL: 600, ICONS: 174 };
+  assert.equal(cards.length, 19_752);
+  const expected: Record<string, number> = { GOLD: 1974, SPECIAL: 600, ICONS: 178 };
   for (const pack of Object.values(PACKS)) {
     const pool = cards.filter((c) => (pack.categories as readonly string[]).includes(c.category));
     assert.equal(pool.length, expected[pack.id], `${pack.id} pool size`);

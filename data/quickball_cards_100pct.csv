@@ -78,6 +78,7 @@ Javier Zanetti,javier zanetti,ICON,False,89,RB LB CM CDM,Argentina,ICON,ICON,fc2
 Paul Scholes,paul scholes,ICON,False,89,CM CAM CDM,England,ICON,ICON,fc27_icons.csv,ICON,icon_paul_scholes_89_false
 Roy Keane,roy keane,ICON,False,89,CM CDM,Republic of Ireland,ICON,ICON,fc27_icons.csv,ICON,icon_roy_keane_89_false
 Alan Shearer,alan shearer,ICON,False,89,ST,England,ICON,ICON,fc27_icons.csv,ICON,icon_alan_shearer_89_false
+Paul Pogba,paul pogba,ICON,False,89,CM CDM CAM,France,ICON,ICON,fc27_icons.csv,ICON,icon_paul_pogba_89_false
 Enzo Francescoli,enzo francescoli,ICON,False,88,CAM ST,Uruguay,ICON,ICON,fc27_icons.csv,ICON,icon_enzo_francescoli_88_false
 Carlos Tévez,carlos tevez,ICON,False,88,ST CAM,Argentina,ICON,ICON,fc27_icons.csv,ICON,icon_carlos_tevez_88_false
 Wesley Sneijder,wesley sneijder,ICON,False,88,CAM CM LM LW,Netherlands,ICON,ICON,fc27_icons.csv,ICON,icon_wesley_sneijder_88_false
@@ -120,8 +121,10 @@ Rafael Márquez,rafael marquez,ICON,False,88,CB CDM,Mexico,ICON,ICON,fc27_icons.
 Juan Román Riquelme,juan roman riquelme,ICON,False,88,CAM,Argentina,ICON,ICON,fc27_icons.csv,ICON,icon_juan_roman_riquelme_88_false
 Yaya Touré,yaya toure,ICON,False,88,CM CDM CAM,Ivory Coast,ICON,ICON,fc27_icons.csv,ICON,icon_yaya_toure_88_false
 Hernán Crespo,hernan crespo,ICON,False,99,ST,Argentina,ICON,ICON,fc27_icons.csv,ICON,icon_hernan_crespo_88_false
+Hernán Crespo,hernan crespo,ICON,False,88,ST,Argentina,ICON,ICON,fc27_icons.csv,ICON,icon_hernan_crespo_88_false_v2
 Bixente Lizarazu,bixente lizarazu,ICON,False,88,LB LM,France,ICON,ICON,fc27_icons.csv,ICON,icon_bixente_lizarazu_88_false
 Michael Owen,michael owen,ICON,False,99,ST,England,ICON,ICON,fc27_icons.csv,ICON,icon_michael_owen_88_false
+Michael Owen,michael owen,ICON,False,88,ST,England,ICON,ICON,fc27_icons.csv,ICON,icon_michael_owen_88_false_v2
 Ricardo Carvalho,ricardo carvalho,ICON,False,88,CB,Portugal,ICON,ICON,fc27_icons.csv,ICON,icon_ricardo_carvalho_88_false
 Claude Makélélé,claude makelele,ICON,False,88,CDM CM RM,France,ICON,ICON,fc27_icons.csv,ICON,icon_claude_makelele_88_false
 Emmanuel Petit,emmanuel petit,ICON,False,88,CDM CM LB,France,ICON,ICON,fc27_icons.csv,ICON,icon_emmanuel_petit_88_false
@@ -167,6 +170,7 @@ Jamie Carragher,jamie carragher,ICON,False,86,CB RB LB,England,ICON,ICON,fc27_ic
 Ole Gunnar Solskjær,ole gunnar solskj r,ICON,False,86,ST,Norway,ICON,ICON,fc27_icons.csv,ICON,icon_ole_gunnar_solskj_r_86_false
 Ludovic Giuly,ludovic giuly,ICON,False,86,RM RW,France,ICON,ICON,fc27_icons.csv,ICON,icon_ludovic_giuly_86_false
 Robbie Keane,robbie keane,ICON,False,86,ST,Republic of Ireland,ICON,ICON,fc27_icons.csv,ICON,icon_robbie_keane_86_false
+Sergen Yalçın,sergen yalcin,ICON,False,86,CAM CM ST,Türkiye,ICON,ICON,fc27_icons.csv,ICON,icon_sergen_yalcin_86_false
 David Luiz,david luiz,ICON,False,85,CB CDM,Brazil,ICON,ICON,fc27_icons.csv,ICON,icon_david_luiz_85_false
 Jakub Błaszczykowski,jakub blaszczykowski,ICON,False,85,RM RW,Poland,ICON,ICON,fc27_icons.csv,ICON,icon_jakub_blaszczykowski_85_false
 Peter Crouch,peter crouch,ICON,False,85,ST,England,ICON,ICON,fc27_icons.csv,ICON,icon_peter_crouch_85_false
