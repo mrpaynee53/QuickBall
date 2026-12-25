@@ -7,7 +7,6 @@ import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
 import { benchBonus } from "@/lib/bench-bonus";
-import { PICKER_PAGE_SIZE } from "@/server/modules/squad/copies-query";
 import { teamChemistry } from "@/lib/chemistry";
 import { postJson } from "@/lib/post-json";
 import { shirtNumbers } from "@/lib/shirt-numbers";
@@ -34,6 +33,9 @@ type CardsPage = { items: Item[]; pageCount: number };
 type Source = { slot: number; card: QuickballCardData | null } | { userCardId: string; card: QuickballCardData };
 /** The card whose window is open. */
 type Menu = { source: Source & { card: QuickballCardData } };
+
+// Same as the server page size. Not imported: that module pulls Node-only code into the browser bundle.
+const CARDS_PER_PAGE = 12;
 
 async function fetchCards(q: string, page: number, signal?: AbortSignal): Promise<CardsPage> {
   const res = await fetch(`/api/team/cards?${new URLSearchParams({ q, position: "", page: String(page) })}`, { signal, cache: "no-store" });
@@ -116,7 +118,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   // Cards already in the squad are hidden here, so a page can leave the row (almost) empty:
   // keep loading until there is something to show, without waiting for the arrow button.
   useEffect(() => {
-    if (loaded === `${q}|${page}|${version}|${filled}` && page < pageCount && rest.length < PICKER_PAGE_SIZE) setPage(page + 1);
+    if (loaded === `${q}|${page}|${version}|${filled}` && page < pageCount && rest.length < CARDS_PER_PAGE) setPage(page + 1);
   }, [loaded, q, page, version, filled, pageCount, rest.length]);
 
   // Arrow buttons move the row by 4 cards.
