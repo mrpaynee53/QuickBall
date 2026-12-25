@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.16** – 3 dakikalık maç korunarak santra, gol sevinci, devre arası ve paslar eski hızına döndürüldü. Arkadaş maçında kaybedilen maç günlük 5 ödüllü maç hakkından düşmez; yalnızca galibiyet ve beraberlik düşer. Online maçta sohbet solda hep açık. (sahibinin kararı)
 - **v1.15** – Arkadaş maçında iki oyuncu da onaylarsa sonuç hemen görülür; maç bitince rövanş daveti atılabilir; her kulüp iç saha ve deplasman forma rengi seçer (yalnızca görünüm). (sahibinin kararı)
 - **v1.14** – Maç izleme süresi 3 dakikaya çıkarıldı (sahibinin kararı). Santra, gol sonrası ve devre arası uzatıldı, maç saati akıcı ilerliyor; faul ve ofsayt sahneyi kesmiyor (yalnızca kırmızı kart canlandırılır). Maç motoru ve sonuçlar değişmedi.
 - **v1.13** – Yedek bonusu ve skora göre otomatik oyuncu değişikliği (sahibinin kararı, bölüm 6 ve 8). Değişiklik takım gücünü düşürmez.

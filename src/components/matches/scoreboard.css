@@ -4,16 +4,38 @@
 
 .match-stage { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 
+.lobby-page, .lobby-main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+/* An online match has its chat open on the page, so the chat tab on the edge is not shown there. */
+body:has(.match-chat) .dock-tabs button:first-child, body:has(.match-chat) .dock-panel[aria-label="Sohbet"] { display: none; }
+
 /* Wide screens, while the match is on: everything fits one screen, commentary on the left.
-   The right edge stays free for the chat tab; when its panel opens the pitch moves over. */
+   The right edge stays free for the dock; when its panel opens the pitch moves over. */
 @media (min-width: 1100px) {
-  .content:has(.match-page.is-live) { max-width: none; padding: 12px 40px 12px 16px; }
-  .match-page.is-live { --match-height: max(480px, calc(100dvh - 94px)); display: grid; grid-template-columns: clamp(260px, 20vw, 360px) minmax(0, 1fr); align-items: start; }
-  body:has(.dock-panel:not([hidden])) .match-page.is-live { padding-right: 368px; }
-  .is-live > .match-stage { grid-column: 2; grid-row: 1; height: var(--match-height); gap: var(--space-2); }
-  .is-live > .match-commentary { grid-column: 1; grid-row: 1; height: var(--match-height); display: flex; flex-direction: column; padding: var(--space-3); }
-  .is-live > :not(.match-stage, .match-commentary) { grid-column: 2; }
-  .is-live .match-commentary .match-feed { flex: 1; min-height: 0; max-height: none; }
+  .content:has(.match-page.is-live), .content:has(.match-page.has-chat), .content:has(.lobby-page) { max-width: none; padding: 12px 40px 12px 16px; }
+  .match-page.is-live, .match-page.has-chat { --match-height: max(480px, calc(100dvh - 94px)); --side: clamp(250px, 19vw, 340px); display: grid; grid-template-columns: var(--side) minmax(0, 1fr); align-items: start; }
+  body:has(.dock-panel:not([hidden])) .match-page.is-live:not(.has-chat) { padding-right: 368px; }
+  .is-live > .match-stage { height: var(--match-height); gap: var(--space-2); }
+  .is-live > .match-stage, .is-live > .match-commentary { grid-row: 1; }
+  .is-live > .match-stage { grid-column: 2; }
+  .is-live > .match-commentary { grid-column: 1; }
+  .is-live > .match-commentary, .has-chat > .match-commentary, .has-chat > .match-chat { height: var(--match-height); }
+  .is-live > .match-commentary, .has-chat > .match-commentary { display: flex; flex-direction: column; padding: var(--space-3); }
+  .is-live .match-commentary .match-feed, .has-chat .match-commentary .match-feed { flex: 1; min-height: 0; max-height: none; }
+
+  /* Online match: chat on the left, pitch in the middle, commentary on the right. Also after the whistle. */
+  .match-page.has-chat { grid-template-columns: var(--side) minmax(0, 1fr) var(--side); row-gap: 0; }
+  .has-chat > * { grid-column: 2; }
+  .has-chat > .match-chat { grid-column: 1; }
+  .has-chat > .match-commentary { grid-column: 3; }
+  .has-chat > .match-chat, .has-chat > .match-commentary { grid-row: 1 / span 3; position: sticky; top: 82px; }
+  .has-chat > section.panel:not(.match-commentary) { margin-top: var(--space-4); }
+
+  .lobby-page { display: grid; grid-template-columns: clamp(250px, 19vw, 340px) minmax(0, 1fr); align-items: start; }
+  .lobby-main { grid-column: 2; grid-row: 1; }
+  .lobby-page > .match-chat { grid-column: 1; grid-row: 1; height: max(480px, calc(100dvh - 94px)); }
+  .has-chat .match-chat > .panel, .lobby-page .match-chat > .panel { height: 100%; display: flex; flex-direction: column; padding: var(--space-3); }
+  .has-chat .match-chat .chat-list, .lobby-page .match-chat .chat-list { flex: 1; min-height: 0; height: auto; }
+
   .is-live .match-board { padding: var(--space-2) var(--space-4); }
   .is-live .match-board .match-score strong { font-size: 3rem; }
   .is-live .match-team > svg, .is-live .match-team > img { width: 40px; height: 40px; }

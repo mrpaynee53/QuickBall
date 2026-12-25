@@ -32,9 +32,9 @@ export function eventClocks(events: readonly MatchEvent[]): number[] {
 const SHOT_WEIGHT = 4;
 const CORNER_WEIGHT = 4;
 /** Fixed pauses: the opening kickoff, the goal celebration and restart, and the half-time break. */
-export const OPENING_PAUSE_MS = 4500;
-export const GOAL_PAUSE_MS = 8000;
-export const HALFTIME_PAUSE_MS = 7000;
+export const OPENING_PAUSE_MS = 2200;
+export const GOAL_PAUSE_MS = 3500;
+export const HALFTIME_PAUSE_MS = 3000;
 const SHOT_TYPES: ReadonlySet<MatchEvent["type"]> = new Set(["goal", "save", "miss", "post", "penalty_miss"]);
 
 /**

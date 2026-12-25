@@ -137,7 +137,8 @@ async function invite(userId: string, friendshipId: string): Promise<Result<{ ma
 }
 
 /**
- * The player's friend matches that kicked off earlier on the same Turkey day as `kickoff`.
+ * The player's friend matches won or drawn that kicked off earlier on the same Turkey day as `kickoff`.
+ * Lost matches do not count towards the daily limit.
  * Decides whether the match starting at `kickoff` is still rewarded.
  */
 function playedBefore(db: Pick<typeof prisma, "match">, userId: string, matchId: string, kickoff: Date): Promise<number> {
@@ -145,10 +146,12 @@ function playedBefore(db: Pick<typeof prisma, "match">, userId: string, matchId:
     where: {
       id: { not: matchId },
       status: "PLAYED",
-      winner: { not: null },
       kickoffAt: { gte: turkeyDayStart(kickoff), lte: kickoff },
       awayUser: { passwordHash: { not: BOT_PASSWORD_MARKER } },
-      OR: [{ homeUserId: userId }, { awayUserId: userId }],
+      OR: [
+        { homeUserId: userId, winner: { in: ["home", "draw"] } },
+        { awayUserId: userId, winner: { in: ["away", "draw"] } },
+      ],
     },
   });
 }

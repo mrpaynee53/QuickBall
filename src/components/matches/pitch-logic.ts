@@ -8,17 +8,17 @@ export const PITCH_W = 105;
 export const PITCH_H = 68;
 const MID_Y = PITCH_H / 2;
 /** How long before a shot its build-up starts, and how long the ball rests afterwards. */
-const ATTACK_MS = 4000;
+const ATTACK_MS = 2600;
 const AFTER_MS = 600;
-const PASS_MS = 1200;
-const CELEBRATE_MS = 4000;
-const KICKOFF_MS = 7500;
+const PASS_MS = 850;
+const CELEBRATE_MS = 2500;
+const KICKOFF_MS = 3800;
 /** Restart after a goal or the break: the line-up stands still, the whistle goes, then the centre pass. */
-const RESTART_PASS_MS = 1300;
-const RESTART_LEAD_MS = 2000;
+const RESTART_PASS_MS = 700;
+const RESTART_LEAD_MS = 900;
 /** Opening kickoff: everyone stands still while the whistle blows, then the centre pass is played. */
-export const KICKOFF_WHISTLE_MS = 2000;
-export const KICKOFF_OPEN_MS = 4500;
+export const KICKOFF_WHISTLE_MS = 900;
+export const KICKOFF_OPEN_MS = 2200;
 const CORNER_MS = 2100;
 /** The tackle: the step in, then the fouled player stays down until the free kick. */
 export const FOUL_LUNGE_MS = 450;

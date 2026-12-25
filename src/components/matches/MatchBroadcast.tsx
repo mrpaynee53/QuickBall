@@ -219,7 +219,7 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
   ];
 
   return (
-    <div className={`match-page${over ? "" : " is-live"}`}>
+    <div className={`match-page${over ? "" : " is-live"}${chat ? " has-chat" : ""}`}>
       <div className="match-stage">
         <section className="panel is-key match-board" aria-label="Skor">
           {teamBlock("home")}
@@ -272,7 +272,7 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
         <small className="mp-credit">Gol sesi: paulw2k (Freesound, CC BY 4.0) · Alkış: klankbeeld (Freesound, CC BY)</small>
       </div>
 
-      {chat}
+      {chat ? <div className="match-chat">{chat}</div> : null}
 
       <section className="panel match-commentary" aria-label="Canlı anlatım">
         <div className="panel-head">
