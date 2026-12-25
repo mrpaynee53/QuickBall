@@ -66,7 +66,6 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [received, setReceived] = useState<Received[]>([]);
   const [restored, setRestored] = useState(false);
   // Cards of the claim just made: shown big on top of the page.
@@ -89,7 +88,6 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
     unlockSound();
     setBusy(kind);
     setError(null);
-    setNotice(null);
     const res = await postJson<{ cards: Omit<Received, "decision" | "kind">[] }>("/api/claims/claim", { kind });
     setBusy(null);
     if (!res.ok) {
@@ -118,7 +116,6 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
     }
     setReceived((list) => list.map((c, i) => (i === index ? { ...c, decision: "sold" } : c)));
     playSound("coin");
-    setNotice(`Kart satıldı: +${formatCoins(res.body.payout)} coin.`);
     router.refresh();
     return true;
   }
@@ -133,13 +130,10 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
 
   // One sale per claimed copy, so older copies of the same card are never sold with it.
   async function sellShown() {
-    let total = 0;
     for (const item of shown) {
       if (item.decision !== "open" || item.sellValue === null) continue;
       if (!(await sell(indexOf(item.userCardId)))) return;
-      total += item.sellValue;
     }
-    setNotice(`Kartlar satıldı: +${formatCoins(total)} coin.`);
   }
 
   function keepShown() {
@@ -147,7 +141,8 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
     setShowing([]);
   }
 
-  const allDecided = received.length > 0 && received.every((c) => c.decision !== "open");
+  // Once a card is kept or sold it leaves the page; only undecided ones stay.
+  const waiting = received.filter((c) => c.decision === "open");
 
   return (
     <section className="panel claim-panel" aria-label="Ücretsiz claim">
@@ -158,11 +153,6 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
       {error ? (
         <div className="form-error" role="alert">
           {error}
-        </div>
-      ) : null}
-      {notice ? (
-        <div className="form-success" role="status">
-          {notice}
         </div>
       ) : null}
       <div className="claim-grid">
@@ -184,33 +174,24 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
         />
       ) : null}
 
-      {received.length > 0 ? (
+      {waiting.length > 0 ? (
         <div className="claim-results">
           <p className="claim-hint">Kartlar koleksiyonuna eklendi. İstersen sat, istersen tut.</p>
           <div className="claim-cards">
-            {received.map((r, i) => (
+            {waiting.map((r) => (
               <div key={r.userCardId} className="claim-card">
                 <PlayerCard card={r.card} />
-                {r.decision === "open" ? (
-                  <div className="claim-card-actions">
-                    <Button variant="primary" className="btn-small" disabled={busy !== null} onClick={() => keep(i)}>
+                                  <div className="claim-card-actions">
+                    <Button variant="primary" className="btn-small" disabled={busy !== null} onClick={() => keep(indexOf(r.userCardId))}>
                       Tut
                     </Button>
-                    <Button variant="secondary" className="btn-small" disabled={busy !== null || r.sellValue === null} onClick={() => sell(i)}>
+                    <Button variant="secondary" className="btn-small" disabled={busy !== null || r.sellValue === null} onClick={() => sell(indexOf(r.userCardId))}>
                       {r.sellValue === null ? "Satılamaz" : `Sat +${formatCoins(r.sellValue)}`}
                     </Button>
                   </div>
-                ) : (
-                  <p className="claim-decided">{r.decision === "kept" ? "Koleksiyonda" : "Satıldı"}</p>
-                )}
               </div>
             ))}
           </div>
-          {allDecided ? (
-            <Button variant="secondary" onClick={() => setReceived([])}>
-              Kapat
-            </Button>
-          ) : null}
         </div>
       ) : null}
     </section>

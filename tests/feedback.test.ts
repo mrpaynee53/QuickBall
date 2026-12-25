@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEEDBACK_MAX, parseFeedback } from "../src/lib/feedback.ts";
+import { parseFeedback } from "../src/lib/feedback.ts";
 
-test("feedback is trimmed, keeps new lines and has a length limit", () => {
+test("feedback is trimmed, keeps new lines and has no upper length limit", () => {
   assert.equal(parseFeedback("  Güzel fikir\r\nikinci satır  "), "Güzel fikir\nikinci satır");
-  for (const bad of ["", "    ", "abc", "a".repeat(FEEDBACK_MAX + 1), 5, undefined]) assert.equal(parseFeedback(bad), null);
-  assert.equal(parseFeedback("a".repeat(FEEDBACK_MAX))?.length, FEEDBACK_MAX);
+  for (const bad of ["", "    ", "abc", 5, undefined]) assert.equal(parseFeedback(bad), null);
+  assert.equal(parseFeedback("a".repeat(20_000))?.length, 20_000);
 });

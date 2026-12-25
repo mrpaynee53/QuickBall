@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { FEEDBACK_MAX } from "@/lib/feedback";
 import { postJson } from "@/lib/post-json";
 
 export function FeedbackForm() {
@@ -26,8 +25,7 @@ export function FeedbackForm() {
       {message ? <div className={message.ok ? "form-success" : "form-error"} role="status">{message.text}</div> : null}
       <div className="field">
         <label htmlFor="message">Fikrin ya da gördüğün hata</label>
-        <textarea id="message" rows={6} maxLength={FEEDBACK_MAX} value={text} onChange={(e) => setText(e.target.value)} />
-        <p className="field-hint">{text.length}/{FEEDBACK_MAX}</p>
+        <textarea id="message" rows={6} value={text} onChange={(e) => setText(e.target.value)} />
       </div>
       <Button variant="primary" type="submit" disabled={busy || text.trim().length < 5}>{busy ? "Gönderiliyor…" : "Gönder"}</Button>
     </form>
