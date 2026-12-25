@@ -58,8 +58,6 @@ export function MatchPitch({ lineups, events, times, startRef, ended }: {
   const foul = ended ? null : (live.foul ?? null);
   const hit = foul !== null && foul.since >= FOUL_LUNGE_MS;
   const fouler = foul ? dots.find((d) => d.id === foul.fouler) : undefined;
-  // 0 -> 1 over the half second after the contact.
-  const burst = foul ? Math.min(1, Math.max(0, (foul.since - FOUL_LUNGE_MS) / 500)) : 0;
 
   return (
     <div className="match-pitch">
@@ -75,9 +73,6 @@ export function MatchPitch({ lineups, events, times, startRef, ended }: {
           <rect x={PITCH_W} y="30.34" width="2" height="7.32" />
         </g>
         <rect className="mp-tunnel" x={TUNNEL.x - 5} y={TUNNEL.y - 0.4} width="10" height="2.4" />
-        {foul && fouler && !hit ? (
-          <line className="mp-slide" x1={fouler.x + (fouler.x - foul.x) * 0.7} y1={fouler.y + (fouler.y - foul.y) * 0.7} x2={fouler.x} y2={fouler.y} />
-        ) : null}
         {dots.map((d) => {
           const className = `mp-player is-${d.side}${d.keeper ? " is-keeper" : ""}`;
           return hit && d.id === foul.victim ? (
@@ -86,14 +81,6 @@ export function MatchPitch({ lineups, events, times, startRef, ended }: {
             <circle key={d.id} className={className} cx={d.x} cy={d.y} r="1.9" />
           );
         })}
-        {hit && burst < 1 ? (
-          <g className="mp-impact" transform={`translate(${foul.x} ${foul.y})`} opacity={1 - burst}>
-            <circle r={2 + burst * 6} />
-            {[0, 60, 120, 180, 240, 300].map((angle) => (
-              <line key={angle} x1={2.4 + burst * 3} x2={4.6 + burst * 4} transform={`rotate(${angle})`} />
-            ))}
-          </g>
-        ) : null}
         {hit && foul.card && fouler ? (
           <rect className={`mp-card is-${foul.card}`} x={fouler.x - 1.1} y={fouler.y - 7} width="2.2" height="3.2" rx="0.3" />
         ) : null}

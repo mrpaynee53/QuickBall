@@ -20,7 +20,7 @@ const RESTART_LEAD_MS = 2000;
 export const KICKOFF_WHISTLE_MS = 2000;
 export const KICKOFF_OPEN_MS = 4500;
 const CORNER_MS = 2100;
-/** The tackle: the run-in, then the fouled player stays down until the free kick. */
+/** The tackle: the step in, then the fouled player stays down until the free kick. */
 export const FOUL_LUNGE_MS = 450;
 export const FOUL_MS = 1700;
 const REPLAY_END = (times: readonly number[]) => times[times.length - 1] ?? 0;
@@ -299,7 +299,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
     const p = clamp(since / FOUL_LUNGE_MS, 0, 1);
     const back = side === "home" ? -1 : 1;
     // Accelerating run-in from behind; after the hit the victim is knocked a little further.
-    if (placed.has(fouler)) placed.set(fouler, lerp({ x: spot.x + back * 11, y: spot.y + 5 }, { x: spot.x + back * 1.8, y: spot.y + 0.8 }, p * p));
+    if (placed.has(fouler)) placed.set(fouler, lerp({ x: spot.x + back * 4, y: spot.y + 1.8 }, { x: spot.x + back * 1.8, y: spot.y + 0.8 }, p * p));
     const down = p < 1 ? spot : { x: spot.x - back * 1.6, y: spot.y - 0.6 };
     if (victim) placed.set(victim, down);
     ball = p < 1 ? { x: spot.x - back * 1.4, y: spot.y + 0.8 } : lerp(spot, { x: spot.x - back * 6, y: spot.y - 2.5 }, ease(clamp((since - FOUL_LUNGE_MS) / 500, 0, 1)));

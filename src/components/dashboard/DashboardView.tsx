@@ -27,7 +27,6 @@ export function DashboardView(p: {
     { href: "/packs", title: "Paket aç", text: "Gold, özel ve Icon paketleri" },
     { href: "/collection", title: "Koleksiyon", text: p.cards === 0 ? "Henüz kartın yok" : `${p.cards} kart` },
     { href: "/team", title: "Takımım", text: p.starters === 0 ? "İlk 11'ini kur" : `${p.formation} formasyonu, ${p.starters}/${STARTERS} oyuncu` },
-    { href: "/feedback", title: "Geri bildirim", text: "Fikrini ya da hatayı yaz" },
   ];
   const stats = [
     { label: "Coin", value: formatCoins(p.coins), tone: "gold" },

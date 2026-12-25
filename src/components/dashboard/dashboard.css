@@ -39,11 +39,13 @@
 .dash-tiles span { font-size: 0.78rem; color: var(--text-2); }
 .dash-tiles a:first-child strong, .dash-tiles a.is-key strong { color: var(--accent); }
 .dash-tiles a.is-key { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.dash-tiles a:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .dash-tiles a:hover { border-color: var(--accent); }
 @media (min-width: 900px) {
   .dash { grid-template-columns: minmax(0, 540px) minmax(0, 1fr); }
   .dash-hero, .dash-tiles { grid-column: 1 / -1; }
-  .dash-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dash-tiles a:last-child:nth-child(odd) { grid-column: auto; }
 }
 @media (max-width: 559px) {
   .dash-stats { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }

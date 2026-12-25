@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 import { LiveMatchWatcher } from "@/components/matches/LiveMatchWatcher";
+import { SideDock } from "@/components/dock/SideDock";
 import { BottomNav } from "@/components/shell/BottomNav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <BottomNav />
       <LiveMatchWatcher />
+      <SideDock />
     </div>
   );
 }

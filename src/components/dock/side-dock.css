@@ -1,0 +1,17 @@
+/* Side tabs for chat and feedback. Below the team menus (z 50) and the pack reveal (z 100). */
+.dock-tabs { position: fixed; right: 0; top: 55%; z-index: 40; display: flex; flex-direction: column; gap: 8px; }
+.dock-tabs button { position: relative; writing-mode: vertical-rl; padding: 10px 5px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-right: 0; border-radius: 8px 0 0 8px; font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.dock-tabs button[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.dock-tabs .nav-dot { position: absolute; top: -6px; left: -8px; writing-mode: horizontal-tb; }
+.dock-panel { position: fixed; z-index: 40; left: 0; right: 0; bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); max-height: 55dvh; overflow-y: auto; padding: var(--space-3); background: var(--bg-2); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.55); }
+.dock-panel[hidden] { display: none; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
+.dock-head button, .dock-back { min-width: 40px; min-height: 40px; background: none; border: 0; color: var(--text-2); font: inherit; cursor: pointer; }
+.dock-friend { width: 100%; font: inherit; cursor: pointer; }
+.dock-panel .panel { padding: var(--space-3); }
+.dock-panel textarea { font-size: 16px; }
+/* On a phone the open panel covers the tabs' area; its own close button is enough. */
+@media (max-width: 799px) { .dock-tabs.is-open { top: 30%; } }
+@media (min-width: 800px) {
+  .dock-panel { left: auto; right: 40px; bottom: var(--space-4); width: 360px; max-height: min(640px, 80dvh); border-radius: 16px; }
+}

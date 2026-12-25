@@ -102,3 +102,6 @@ Not done / open: league data quality; password change; ESLint config; full pack-
 
 ## Match pacing (v1.14)
 Replay 3:00, smooth match clock, longer kickoff / goal / half-time, second half restarts with a centre pass, fouls and offsides no longer cut the scene. npm test passes (224). NOT checked in a browser.
+
+## Side tabs and calmer foul
+Chat and feedback open from side tabs on every app page; feedback tile removed from the Dashboard (/feedback page kept). Foul animation toned down. NOT checked in a browser.
