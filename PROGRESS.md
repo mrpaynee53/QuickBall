@@ -95,3 +95,7 @@ Not done / open: league data quality; password change; ESLint config; full pack-
 - Direk (`post.mp3`) ve oyuncu değişikliği alkışı (`applause.mp3`) gerçek kayıtlardan eklendi (kaynaklar: `public/sounds/CREDITS.md`). Eski `sub.mp3` silindi.
 - Maç sonunda oyuncular durup soyunma odasına yürür; boş saha "Devam"a basılana kadar kalır. Biten bir maçı sonradan açınca veya "Sonucu göster" deyince sonuç doğrudan gelir.
 - Yalnızca görüntü ve ses değişti; maç motoru, sonuçlar ve süre (1 dk 58 sn) aynı.
+
+## Yeni görünüm
+
+- Ana sayfa ve takım sayfası sahibinin gönderdiği düzene göre yeniden yapıldı; diğer sayfalar aynı tarzı `src/app/theme.css` ile alıyor. Oyun mantığı değişmedi.

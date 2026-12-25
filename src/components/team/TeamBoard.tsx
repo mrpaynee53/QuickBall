@@ -14,6 +14,7 @@ import type { Position } from "@/server/modules/squad/formations";
 import { positionFit, type Fit } from "@/server/modules/squad/position-fit";
 import { CardDetailDialog } from "./CardDetailDialog";
 import "./team-board.css";
+import "@/components/dashboard/dashboard.css";
 
 export type SlotView = {
   index: number;
@@ -185,7 +186,16 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const [drag, setDrag] = useState<{ x: number; y: number; card: QuickballCardData } | null>(null);
   const stop = () => { start.current = null; setDrag(null); };
 
+  // The right-hand panel shows the last card touched; before that, the best starter.
+  const [focus, setFocus] = useState<string | null>(null);
+  const filledStarters = starters.filter((s) => s.entry);
+  const focused =
+    all.find((s) => s.entry && s.entry.userCardId === focus) ??
+    [...filledStarters].sort((a, b) => b.entry!.card.ovr - a.entry!.card.ovr)[0];
+  const look = (id: string | undefined) => { if (id && !drag) setFocus(id); };
+
   const cardProps = (source: Source) => ({
+    onMouseEnter: () => look(all.find((s) => "slot" in source && s.index === source.slot)?.entry?.userCardId),
     role: "button",
     tabIndex: 0,
     onClick: (_ev: MouseEvent<HTMLElement>) => {
@@ -237,10 +247,13 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     );
 
   return (
-    <div className="squad">
+    <div className="squad is-board">
+      <span className="board-formation" aria-hidden="true">{formation}</span>
       <aside className="squad-side">
-        <ClubBadge logo={clubLogo} size={72} />
-        <h1>{clubName}</h1>
+        <div className="board-club">
+          <ClubBadge logo={clubLogo} size={44} />
+          <div><small>Kulüp</small><h1>{clubName}</h1></div>
+        </div>
         <dl className="side-stats">
           <div><dt>Rating</dt><dd>{average ?? "–"}</dd></div>
           <div><dt>Kimya</dt><dd>{chemistry.total}<small>/100</small></dd></div>
@@ -254,12 +267,11 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
             {formations.map((f) => <option key={f} value={f}>{f}</option>)}
           </select>
         </div>
-        <Button variant="secondary" disabled={busy} onClick={() => void send({ action: "autobench" })}>Yedekleri doldur</Button>
+        <Button variant="primary" disabled={busy} onClick={() => void send({ action: "autobench" })}>Yedekleri doldur</Button>
         {error ? <div className="form-error" role="alert">{error}</div> : null}
       </aside>
 
       <div className="pitch" role="group" aria-label="Saha">
-        <span className="pitch-formation" aria-hidden="true">{formation}</span>
         <div className="pitch-lines" aria-hidden="true" />
         <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
@@ -277,6 +289,32 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
           );
         })}
       </div>
+
+      <aside className="board-focus" aria-label="Seçili oyuncu">
+        <h2>Seçili oyuncu</h2>
+        {focused?.entry ? (
+          <>
+            <div className="board-focus-card"><CardThumb card={focused.entry.card} /></div>
+            <strong>{focused.entry.card.player_name}</strong>
+            <p>{focused.entry.card.positions_raw.split(" ")[0]} · {focused.entry.card.ovr} OVR · {focused.entry.card.card_category}</p>
+            <dl>
+              {focused.position ? (
+                <>
+                  <div><dt>Kimya</dt><dd><progress max={10} value={chemistry.players[focused.index] ?? 0} />{chemistry.players[focused.index] ?? 0}/10</dd></div>
+                  <div><dt>Mevki</dt><dd>{focused.entry.fit === "exact" ? "Tam uyum" : focused.entry.fit === "close" ? "Yakın mevki" : "Yanlış mevki"}</dd></div>
+                </>
+              ) : (
+                <div><dt>Yeri</dt><dd>{focused.label}</dd></div>
+              )}
+              <div><dt>Kulüp</dt><dd>{focused.entry.card.club || "–"}</dd></div>
+              <div><dt>Lig</dt><dd>{focused.entry.card.league || "–"}</dd></div>
+              <div><dt>Ülke</dt><dd>{focused.entry.card.country ?? "–"}</dd></div>
+            </dl>
+          </>
+        ) : (
+          <p>Sahaya oyuncu koyunca bilgileri burada görünür.</p>
+        )}
+      </aside>
 
       <section className="qb-bench" data-tray aria-label="Yedekler ve koleksiyon">
         <div className="qb-bench-bar">

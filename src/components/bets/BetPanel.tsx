@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -52,6 +53,7 @@ export function BetPanel({ matchId }: { matchId?: string }) {
     <section className="panel is-key" aria-label="Bahis">
       <div className="panel-head">
         <h2>Bahis</h2>
+        {matchId ? null : <Link href="/matches" className="dash-head-link">Maçlara git</Link>}
       </div>
       {error ? <div className="form-error" role="alert">{error}</div> : null}
       {open.some((m) => m.picks.length > 0) ? (
@@ -88,10 +90,13 @@ export function BetPanel({ matchId }: { matchId?: string }) {
         </div>
       ))}
       {mine.length > 0 ? (
-        <ul>
+        <ul className="bet-list">
           {mine.map((b) => (
             <li key={b.id}>
-              {b.title}: {b.pick === "home" ? "1" : b.pick === "away" ? "2" : "X"} · {formatCoins(b.stake)} → {b.payout === null ? "bekliyor" : b.payout > 0 ? `+${formatCoins(b.payout)}` : "kaybetti"}
+              <span>{b.title}: {SIGN[b.pick as keyof typeof SIGN]} · {formatCoins(b.stake)}</span>
+              <span className={`bet-result${b.payout === null ? "" : b.payout > 0 ? " is-won" : " is-lost"}`}>
+                {b.payout === null ? "bekliyor" : b.payout > 0 ? `+${formatCoins(b.payout)}` : "kaybetti"}
+              </span>
             </li>
           ))}
         </ul>

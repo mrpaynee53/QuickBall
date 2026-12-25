@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/server/db/client";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
@@ -7,14 +6,15 @@ import { getClaimStatuses } from "@/server/modules/claims/service";
 import { CLAIM_CONFIG } from "@/server/modules/claims/claim-rules";
 import { getDailyTasks } from "@/server/modules/tasks/service";
 import { getSquad } from "@/server/modules/squad/service";
-import { STARTER_COUNT } from "@/server/modules/squad/formations";
+import { DEFAULT_FORMATION, STARTER_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
+import { positionFit } from "@/server/modules/squad/position-fit";
+import { toCardViewData } from "@/components/cards/card-adapter";
+import { DashboardView } from "@/components/dashboard/DashboardView";
+import type { ClaimInfo } from "@/components/claims/ClaimPanel";
+import { teamChemistry } from "@/lib/chemistry";
+import { getLearnedPositions } from "@/server/modules/positions/service";
+import { withLearnedPositions } from "@/server/modules/positions/position-logic";
 import { starterAverage } from "@/server/modules/squad/squad-logic";
-import { DailyTasks } from "@/components/tasks/DailyTasks";
-import { ClaimPanel, type ClaimInfo } from "@/components/claims/ClaimPanel";
-import { BetPanel } from "@/components/bets/BetPanel";
-import { ClubBadge } from "@/components/club/ClubBadge";
-import { Icon, type IconName } from "@/components/ui/Icon";
-import { formatCoins } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -40,71 +40,33 @@ export default async function DashboardPage() {
     { kind: "bulk", title: "12 Saatlik Claim", text: `12 saatte bir ${CLAIM_CONFIG.bulk.cardCount} kart`, remainingMs: status.bulk.ready ? 0 : status.bulk.remainingMs },
   ];
 
-  // One clear next step for the player.
-  const nextStep =
-    cards === 0
-      ? { href: "/packs", label: "İlk paketini aç" }
-      : starterOvrs.length < STARTER_COUNT
-        ? { href: "/team", label: "Takımını tamamla" }
-        : { href: "/packs", label: "Paket aç" };
-
-  const tiles: { href: string; title: string; text: string; icon: IconName }[] = [
-    { href: "/packs", title: "Paket aç", text: "Gold, özel ve Icon paketleri", icon: "packs" },
-    { href: "/collection", title: "Koleksiyon", text: cards === 0 ? "Henüz kartın yok" : `${cards} kart`, icon: "collection" },
-    {
-      href: "/team",
-      title: "Takımım",
-      text: starterOvrs.length === 0 ? "İlk 11'ini kur" : `${squad.formation} formasyonu, ${starterOvrs.length}/${STARTER_COUNT} oyuncu`,
-      icon: "team",
-    },
-    { href: "/feedback", title: "Geri bildirim", text: "Fikrini ya da hatayı yaz", icon: "box" },
-  ];
+  const layout = formationLayout(getFormation(squad.formation) ?? getFormation(DEFAULT_FORMATION)!);
+  // Same chemistry as the Team page: learned positions count.
+  const learned = await getLearnedPositions(user.id, squad.slots.flatMap((c) => (c ? [c.card.id] : [])));
+  const chemistry = teamChemistry(
+    layout.map((l) => {
+      const slot = squad.slots[l.index];
+      if (!slot) return { index: l.index, x: l.x, y: l.y, entry: null };
+      const card = withLearnedPositions(slot.card, learned);
+      const data = toCardViewData(card);
+      return { index: l.index, x: l.x, y: l.y, entry: { card: data, fit: positionFit(card.positions, data.active_positions ?? [], l.position) } };
+    }),
+  );
 
   return (
-    <>
-      <section className="club-strip" aria-label="Kulüp özeti">
-        <div className="club-strip-id">
-          <ClubBadge logo={user.clubLogo} size={64} />
-          <div>
-            <p className="club-strip-hello">Hoş geldin, {user.displayName}</p>
-            <h1>{user.clubName ?? "Takımım"}</h1>
-          </div>
-        </div>
-        <dl className="stat-row">
-          <div className="stat stat-coin">
-            <dt>Coin</dt>
-            <dd>{formatCoins(user.coins)}</dd>
-          </div>
-          <div className="stat">
-            <dt>Kart</dt>
-            <dd>{cards}</dd>
-          </div>
-          <div className="stat">
-            <dt>Rating</dt>
-            <dd>{rating ?? "–"}</dd>
-          </div>
-        </dl>
-        <Link href={nextStep.href} className="btn btn-primary">
-          {nextStep.label}
-        </Link>
-      </section>
-
-      <ClaimPanel claims={claims} userId={user.id} />
-      <BetPanel />
-      <div className="grid">
-        {tiles.map((t) => (
-          <Link key={t.title} href={t.href} className="panel tile">
-            <span className="tile-icon" aria-hidden="true">
-              <Icon name={t.icon} size={26} />
-            </span>
-            <span className="tile-body">
-              <h2>{t.title}</h2>
-              <p>{t.text}</p>
-            </span>
-          </Link>
-        ))}
-      </div>
-      <DailyTasks data={tasks} />
-    </>
+    <DashboardView
+      userId={user.id}
+      displayName={user.displayName}
+      clubName={user.clubName}
+      clubLogo={user.clubLogo}
+      coins={user.coins}
+      cards={cards}
+      rating={rating}
+      chemistry={chemistry.total}
+      starters={starterOvrs.length}
+      formation={squad.formation}
+      claims={claims}
+      tasks={tasks}
+    />
   );
 }

@@ -129,6 +129,7 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
     <section className="panel claim-panel" aria-label="Ücretsiz claim">
       <div className="panel-head">
         <h2>Ücretsiz kartlar</h2>
+        <span className="panel-note">Otomatik yenilenir</span>
       </div>
       {error ? (
         <div className="form-error" role="alert">

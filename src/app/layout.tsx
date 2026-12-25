@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./polish.css";
+import "./theme.css";
 
 export const metadata: Metadata = {
   title: { default: "QUICKBALL", template: "%s · QUICKBALL" },

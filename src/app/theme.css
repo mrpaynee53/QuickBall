@@ -1,0 +1,49 @@
+/* Site-wide look (the style of the home and team pages). Loaded last: looks only, no behaviour.
+   Remove the import in layout.tsx to go back to the previous theme. */
+:root {
+  --bg: #080b18;
+  --bg-2: #0a0f22;
+  --panel: #0e1428;
+  --border: #252f52;
+}
+
+/* Night pitch behind every page. */
+.shell, .auth-page {
+  background: radial-gradient(ellipse at 50% 45%, transparent 30%, var(--bg) 88%),
+    repeating-linear-gradient(90deg, #0b1a1c 0 86px, #0d1f1f 86px 172px);
+}
+.topbar { background: rgba(10, 15, 34, 0.96); }
+.bottom-nav { background: var(--bg-2); }
+
+.content { margin-left: auto; margin-right: auto; width: 100%; max-width: 990px; }
+.content:has(.card-grid), .content:has(.pack-grid), .content:has(.market-filters), .content:has(.match-page) { max-width: 1200px; }
+h1 { font-size: 1.7rem; }
+h2 { font-size: 1.05rem; }
+.page-head p { font-size: 0.85rem; }
+
+/* One surface for every block. */
+.panel, .club-strip, .hero, .pack-card, .card-dialog {
+  background: rgba(14, 20, 40, 0.95);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.panel, .club-strip { padding: var(--space-4); }
+.panel.filter-bar { padding: var(--space-3) var(--space-4); }
+.pack-card { border-color: color-mix(in srgb, var(--pack-accent) 55%, var(--border)); background: linear-gradient(160deg, color-mix(in srgb, var(--pack-accent) 14%, var(--panel)), var(--bg-2) 80%); box-shadow: none; }
+
+/* Rows and boxes inside a block. */
+.social-row, .match-event, .claim-box, .task, .profile-list > div, .stat, .crest-option { border: 1px solid var(--border); background: var(--bg-2); border-radius: 8px; }
+.match-event.is-goal { background: rgba(200, 255, 46, 0.12); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.social-row.match-row.is-win { border-left: 4px solid var(--positive); }
+.social-row.match-row.is-loss { border-left: 4px solid var(--negative); }
+.social-row.match-row.is-draw { border-left: 4px solid var(--warning); }
+.profile-list > div { padding: var(--space-2) var(--space-3); }
+.task.is-done { border-color: var(--positive); }
+.claim-box.is-ready { border-color: var(--accent); }
+
+.btn { border-radius: 10px; font-size: 0.98rem; }
+.field input, .field select, .chat-form input { border-radius: 8px; }
+.badge { border-radius: 999px; }
+
+/* Bot and friend squad pages (the own team page styles itself). */
+.squad:not(.is-board) .side-stats div, .level-page .side-stats div { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; }
