@@ -84,7 +84,8 @@ export type TeamAction =
   | { action: "place"; slotIndex: number; userCardId: string }
   | { action: "remove"; slotIndex: number }
   | { action: "swap"; a: number; b: number }
-  | { action: "autobench" };
+  | { action: "autobench" }
+  | { action: "number"; slotIndex: number; number: number | null };
 
 export function parseTeamAction(body: Record<string, unknown> | null): TeamAction | null {
   if (!body) return null;
@@ -102,6 +103,11 @@ export function parseTeamAction(body: Record<string, unknown> | null): TeamActio
       return isSlotIndex(body.slotIndex) ? { action: "remove", slotIndex: body.slotIndex } : null;
     case "swap":
       return isSlotIndex(body.a) && isSlotIndex(body.b) ? { action: "swap", a: body.a, b: body.b } : null;
+    case "number": {
+      const n = body.number;
+      const valid = n === null || (typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 99);
+      return isSlotIndex(body.slotIndex) && valid ? { action: "number", slotIndex: body.slotIndex, number: n as number | null } : null;
+    }
     case "autobench":
       return { action: "autobench" };
     default:

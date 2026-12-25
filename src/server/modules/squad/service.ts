@@ -31,12 +31,12 @@ export async function getSquad(userId: string) {
     where: { userId },
     select: {
       formation: true,
-      slots: { select: { slotIndex: true, userCardId: true, userCard: { select: { card: { select: CARD_SELECT } } } } },
+      slots: { select: { slotIndex: true, userCardId: true, userCard: { select: { shirtNumber: true, card: { select: CARD_SELECT } } } } },
     },
   });
-  const slots: ({ userCardId: string; card: NonNullable<typeof squad>["slots"][number]["userCard"]["card"] } | null)[] =
+  const slots: ({ userCardId: string; card: NonNullable<typeof squad>["slots"][number]["userCard"]["card"]; number: number | null } | null)[] =
     Array.from({ length: SLOT_COUNT }, () => null);
-  for (const s of squad?.slots ?? []) slots[s.slotIndex] = { userCardId: s.userCardId, card: s.userCard.card };
+  for (const s of squad?.slots ?? []) slots[s.slotIndex] = { userCardId: s.userCardId, card: s.userCard.card, number: s.userCard.shirtNumber };
   return { formation: squad?.formation ?? DEFAULT_FORMATION, slots };
 }
 
@@ -61,6 +61,18 @@ export async function editSquad(userId: string, action: TeamAction): Promise<Res
       for (const r of rows) {
         const c = r.userCard.card;
         state[r.slotIndex] = { userCardId: r.userCardId, cardId: r.cardId, playerKey: playerKey(c.normName, c.country) };
+      }
+
+      if (action.action === "number") {
+        const target = state[action.slotIndex];
+        if (!target) return { ok: false, error: "Bu yuvada oyuncu yok.", status: 404 };
+        // One number per squad: whoever had it goes back to the default.
+        if (action.number !== null) {
+          const others = state.flatMap((s) => (s && s.userCardId !== target.userCardId ? [s.userCardId] : []));
+          await tx.userCard.updateMany({ where: { id: { in: others }, ownerId: userId, shirtNumber: action.number }, data: { shirtNumber: null } });
+        }
+        await tx.userCard.updateMany({ where: { id: target.userCardId, ownerId: userId }, data: { shirtNumber: action.number } });
+        return { ok: true, value: { formation: squad.formation } };
       }
 
       let edit: EditResult;

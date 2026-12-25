@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { QuickballCardData } from "@/components/cards/card-types";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { benchBonus } from "@/lib/bench-bonus";
 import { teamChemistry } from "@/lib/chemistry";
 import { postJson } from "@/lib/post-json";
+import { shirtNumbers } from "@/lib/shirt-numbers";
 import { playSound, unlockSound } from "@/lib/sound";
 import type { Position } from "@/server/modules/squad/formations";
 import { positionFit, type Fit } from "@/server/modules/squad/position-fit";
@@ -23,7 +24,7 @@ export type SlotView = {
   position: Position | null;
   x: number;
   y: number;
-  entry: { userCardId: string; card: QuickballCardData; fit: Fit | null } | null;
+  entry: { userCardId: string; card: QuickballCardData; fit: Fit | null; number?: number | null } | null;
 };
 
 type Item = { userCardId: string; card: QuickballCardData };
@@ -63,6 +64,10 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const chemistry = teamChemistry(starters);
   const bench5 = benchBonus(subs.flatMap((s) => (s.entry ? [s.entry.card.ovr] : [])));
   const power = average === null ? null : (Number(average) + chemistry.total / 10 + bench5).toFixed(1);
+
+  const numbers = shirtNumbers(all.flatMap((s) => (s.entry ? [{ id: s.entry.userCardId, position: s.position ?? s.entry.card.positions_raw.split(" ")[0], number: s.entry.number }] : [])));
+  // Formation rows decide how tall a card may be (see team-board.css).
+  const rowCount = new Set(starters.map((s) => s.y)).size;
 
   // Collection cards shown after the bench, loaded page by page.
   const [items, setItems] = useState<Item[]>([]);
@@ -288,7 +293,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
         {error ? <div className="form-error" role="alert">{error}</div> : null}
       </aside>
 
-      <div className="pitch" role="group" aria-label="Saha">
+      <div className="pitch" role="group" aria-label="Saha" style={{ "--rows": rowCount } as CSSProperties}>
         <div className="pitch-lines" aria-hidden="true" />
         <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
@@ -296,10 +301,11 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
         {starters.map((s) => {
           const source: Source = { slot: s.index, card: s.entry?.card ?? null };
           return (
-            <div key={s.index} data-slot={s.index} className={`slot slot-pitch${s.entry?.fit ? ` fit-${s.entry.fit}` : ""}${picked(source)}`} style={{ left: `${s.x}%`, top: `${s.y}%` }} {...cardProps(source)}>
+            <div key={s.index} data-slot={s.index} className={`slot slot-pitch${s.entry?.fit ? ` fit-${s.entry.fit}` : ""}${picked(source)}`} style={{ left: `${s.x}%`, "--y": s.y } as CSSProperties} {...cardProps(source)}>
               {cardIn(s)}
               <span className="slot-foot" aria-hidden="true">
                 <b>{s.position}</b>
+                {s.entry ? <b className="slot-number">{numbers.get(s.entry.userCardId)}</b> : null}
                 {[2, 5, 8].map((min) => <i key={min} className={(chemistry.players[s.index] ?? 0) >= min ? "on" : ""} />)}
               </span>
             </div>
@@ -374,6 +380,10 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
           card={"slot" in menu.source ? (entryAt(menu.source.slot)?.card ?? menu.source.card) : menu.source.card}
           inSquadSlot={"slot" in menu.source}
           busy={busy}
+          number={"slot" in menu.source && entryAt(menu.source.slot) ? numbers.get(entryAt(menu.source.slot)!.userCardId) : undefined}
+          onNumber={(number) => {
+            if ("slot" in menu.source) void send({ action: "number", slotIndex: menu.source.slot, number });
+          }}
           onClose={() => setMenu(null)}
           onSell={(cardId) => void sell(cardId)}
           onRemove={() => {

@@ -1,3 +1,23 @@
 .match-board .match-score strong { display: block; font-family: var(--font-head); font-style: italic; font-size: clamp(3rem, 15vw, 5rem); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .match-board .match-score strong.is-goal { animation: score-goal 1.1s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes score-goal { 0% { transform: scale(2); color: #fff; text-shadow: 0 0 30px var(--accent); } }
+
+.match-stage { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+
+/* Wide screens, while the match is on: everything fits one screen, commentary on the left.
+   The right edge stays free for the chat tab; when its panel opens the pitch moves over. */
+@media (min-width: 1100px) {
+  .content:has(.match-page.is-live) { max-width: none; padding: 12px 40px 12px 16px; }
+  .match-page.is-live { --match-height: max(480px, calc(100dvh - 94px)); display: grid; grid-template-columns: clamp(260px, 20vw, 360px) minmax(0, 1fr); align-items: start; }
+  body:has(.dock-panel:not([hidden])) .match-page.is-live { padding-right: 368px; }
+  .is-live > .match-stage { grid-column: 2; grid-row: 1; height: var(--match-height); gap: var(--space-2); }
+  .is-live > .match-commentary { grid-column: 1; grid-row: 1; height: var(--match-height); display: flex; flex-direction: column; padding: var(--space-3); }
+  .is-live > :not(.match-stage, .match-commentary) { grid-column: 2; }
+  .is-live .match-commentary .match-feed { flex: 1; min-height: 0; max-height: none; }
+  .is-live .match-board { padding: var(--space-2) var(--space-4); }
+  .is-live .match-board .match-score strong { font-size: 3rem; }
+  .is-live .match-team > svg, .is-live .match-team > img { width: 40px; height: 40px; }
+  .is-live .match-scorers { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: var(--space-3); margin: 0; }
+  .is-live .match-pitch { flex: 1; min-height: 0; background: #153d2a; }
+  .is-live .match-pitch svg { position: absolute; inset: 0; height: 100%; }
+}

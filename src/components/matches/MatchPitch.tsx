@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { MatchEvent, MatchTeam, Side } from "@/engine/match/types";
+import { shirtNumbers } from "@/lib/shirt-numbers";
 import { FOUL_LUNGE_MS, frameAt, PITCH_H, PITCH_W, smooth, TUNNEL, walkOffFrame, type Frame, type WalkFrame } from "./pitch-logic";
 import "./match-pitch.css";
 
@@ -51,6 +52,10 @@ export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
     () => new Map((["home", "away"] as const).flatMap((s) => [...lineups[s].starters, ...lineups[s].bench]).map((p) => [p.id, p.name])),
     [lineups],
   );
+  const numbers = useMemo(
+    () => new Map((["home", "away"] as const).flatMap((s) => [...shirtNumbers([...lineups[s].starters, ...lineups[s].bench])])),
+    [lineups],
+  );
   const live = frame ?? frameAt(lineups, events, times, 0);
   const { dots, ball } = ended ? (walk ?? live) : live;
   const carrier = ended ? null : live.carrier;
@@ -79,7 +84,10 @@ export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
           return hit && d.id === foul.victim ? (
             <ellipse key={d.id} className={`${className} is-down`} style={{ fill: kits[d.side] }} cx={d.x} cy={d.y} rx="2.8" ry="1.2" transform={`rotate(-20 ${d.x} ${d.y})`} />
           ) : (
-            <circle key={d.id} className={className} style={{ fill: kits[d.side] }} cx={d.x} cy={d.y} r="1.9" />
+            <g key={d.id}>
+              <circle className={className} style={{ fill: kits[d.side] }} cx={d.x} cy={d.y} r="2.3" />
+              <text className="mp-number" x={d.x} y={d.y}>{numbers.get(d.id)}</text>
+            </g>
           );
         })}
         {hit && foul.card && fouler ? (

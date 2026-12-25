@@ -17,6 +17,8 @@ export type MatchPlayer = {
    * The engine never reads chemistry itself and never changes a card's own OVR.
    */
   rating: number;
+  /** Shirt number chosen by the owner. Display only: the engine never reads it. */
+  number?: number;
 };
 
 export type MatchTeam = {

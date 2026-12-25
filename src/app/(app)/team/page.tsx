@@ -29,7 +29,7 @@ export default async function TeamPage() {
     const s = squad.slots[index];
     if (!s) return null;
     const card = withLearnedPositions(s.card, learned);
-    return { userCardId: s.userCardId, ovr: card.ovr, positions: card.positions, data: toCardViewData(card) };
+    return { userCardId: s.userCardId, ovr: card.ovr, positions: card.positions, data: toCardViewData(card), number: s.number };
   };
 
   const pitch: SlotView[] = layout.map((l) => {
@@ -40,7 +40,7 @@ export default async function TeamPage() {
       position: l.position,
       x: l.x,
       y: l.y,
-      entry: v ? { userCardId: v.userCardId, card: v.data, fit: positionFit(v.positions, v.data.active_positions ?? [], l.position) } : null,
+      entry: v ? { userCardId: v.userCardId, card: v.data, number: v.number, fit: positionFit(v.positions, v.data.active_positions ?? [], l.position) } : null,
     };
   });
   const bench: SlotView[] = Array.from({ length: BENCH_COUNT }, (_, i) => {
@@ -52,7 +52,7 @@ export default async function TeamPage() {
       position: null,
       x: 0,
       y: 0,
-      entry: v ? { userCardId: v.userCardId, card: v.data, fit: null } : null,
+      entry: v ? { userCardId: v.userCardId, card: v.data, number: v.number, fit: null } : null,
     };
   });
 

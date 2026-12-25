@@ -50,6 +50,7 @@ async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null>
           userCard: {
             select: {
               id: true,
+              shirtNumber: true,
               card: { select: { id: true, playerName: true, category: true, isHolo: true, ovr: true, positions: true, country: true, club: true, league: true } },
             },
           },
@@ -62,7 +63,7 @@ async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null>
   const slots: SquadCopy[] = Array.from({ length: SLOT_COUNT }, () => null);
   const cardIds: Record<string, string> = {};
   for (const s of squad.slots) {
-    slots[s.slotIndex] = { userCardId: s.userCard.id, card: withLearnedPositions(s.userCard.card, learned) };
+    slots[s.slotIndex] = { userCardId: s.userCard.id, card: withLearnedPositions(s.userCard.card, learned), number: s.userCard.shirtNumber };
     cardIds[s.userCard.id] = s.userCard.card.id;
   }
   // Same rating rule as the campaign: OVR + chemistry / 10, minus the out-of-position penalty.

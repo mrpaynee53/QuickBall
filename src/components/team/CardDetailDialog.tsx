@@ -13,7 +13,7 @@ import type { CardDetail } from "@/server/modules/inventory/card-detail";
  * The same card window as in the Collection, opened from the Team screen: the card, its details and match record,
  * sell, learn a position, and the squad actions (take out, swap). It only shows and asks; the server decides.
  */
-export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onRemove, onSwap }: {
+export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onRemove, onSwap, number, onNumber }: {
   card: QuickballCardData;
   /** True when the card sits in a squad slot (then "Çıkar" is offered). */
   inSquadSlot: boolean;
@@ -22,6 +22,9 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
   onSell: (cardId: string) => void;
   onRemove: () => void;
   onSwap: () => void;
+  /** Current shirt number; only for a card in the squad. */
+  number?: number;
+  onNumber: (number: number) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<CardDetail | null>(null);
@@ -89,6 +92,21 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
           <div className="form-error" role="alert">
             {error}
           </div>
+        ) : null}
+
+        {inSquadSlot && number !== undefined ? (
+          <form
+            key={number}
+            className="shirt-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onNumber(Number(new FormData(e.currentTarget).get("number")));
+            }}
+          >
+            <label htmlFor="shirt-number">Forma numarası</label>
+            <input id="shirt-number" name="number" type="number" inputMode="numeric" min={1} max={99} defaultValue={number} required />
+            <Button variant="secondary" type="submit" className="btn-small" disabled={busy}>Kaydet</Button>
+          </form>
         ) : null}
 
         <div className="card-dialog-actions">

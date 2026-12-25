@@ -125,6 +125,8 @@ model UserCard {
   acquiredAt DateTime @default(now())
   /// Set while this copy sits in the owner's squad. Deleting the copy (selling) removes the slot too.
   squadSlot  SquadSlot?
+  /// Shirt number 1-99 chosen by the owner; null = the default for the position.
+  shirtNumber Int?
 
   @@index([ownerId])
   @@index([ownerId, cardId])

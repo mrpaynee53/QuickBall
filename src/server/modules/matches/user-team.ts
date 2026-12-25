@@ -8,7 +8,7 @@ import { positionFit } from "../squad/position-fit.ts";
 import { chemistryBonus } from "./campaign-logic.ts";
 
 /** One squad slot, index 0-15 (0-10 starters, 11-15 bench). */
-export type SquadCopy = { userCardId: string; card: CardLike } | null;
+export type SquadCopy = { userCardId: string; card: CardLike; number?: number | null } | null;
 
 export type UserTeamResult =
   | { ok: true; team: MatchTeam; chemistry: number }
@@ -34,6 +34,7 @@ export function buildUserTeam(name: string, formationId: string, slots: readonly
   const player = (copy: NonNullable<SquadCopy>, position: Position): MatchPlayer => ({
     id: copy.userCardId,
     name: copy.card.playerName,
+    ...(copy.number ? { number: copy.number } : {}),
     position,
     rating: Math.round((copy.card.ovr + bonus) * 10) / 10,
   });

@@ -88,7 +88,7 @@ export async function playLevel(userId: string, level: number) {
       const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { clubName: true } });
       const squad = await tx.squad.findUnique({
         where: { userId },
-        select: { formation: true, slots: { select: { slotIndex: true, userCardId: true, userCard: { select: { card: { select: CARD_SELECT } } } } } },
+        select: { formation: true, slots: { select: { slotIndex: true, userCardId: true, userCard: { select: { shirtNumber: true, card: { select: CARD_SELECT } } } } } },
       });
       const slots: SquadCopy[] = Array.from({ length: SLOT_COUNT }, () => null);
       // Trained positions count as real positions, exactly like on the Team page.
@@ -97,7 +97,7 @@ export async function playLevel(userId: string, level: number) {
       for (const r of learnedRows) learned.set(r.cardId, [...(learned.get(r.cardId) ?? []), r.position]);
       const cardIds: Record<string, string> = {};
       for (const s of squad?.slots ?? []) {
-        slots[s.slotIndex] = { userCardId: s.userCardId, card: withLearnedPositions(s.userCard.card, learned) };
+        slots[s.slotIndex] = { userCardId: s.userCardId, card: withLearnedPositions(s.userCard.card, learned), number: s.userCard.shirtNumber };
         cardIds[s.userCardId] = s.userCard.card.id;
       }
       const mine = buildUserTeam(user.clubName ?? "Takımım", squad?.formation ?? DEFAULT_FORMATION, slots);

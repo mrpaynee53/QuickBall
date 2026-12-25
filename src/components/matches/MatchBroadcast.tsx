@@ -219,60 +219,62 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
   ];
 
   return (
-    <div className="match-page">
-      <section className="panel is-key match-board" aria-label="Skor">
-        {teamBlock("home")}
-        <div className="match-score" role="status" aria-live="polite">
-          <strong key={score.home + score.away} className={score.home + score.away > 0 && !done ? "is-goal" : ""}>{score.home} - {score.away}</strong>
-          <small>{done ? "Maç bitti" : countdown > 0 ? `${countdown} sn sonra başlıyor` : clock}</small>
-        </div>
-        {teamBlock("away")}
-      </section>
+    <div className={`match-page${over ? "" : " is-live"}`}>
+      <div className="match-stage">
+        <section className="panel is-key match-board" aria-label="Skor">
+          {teamBlock("home")}
+          <div className="match-score" role="status" aria-live="polite">
+            <strong key={score.home + score.away} className={score.home + score.away > 0 && !done ? "is-goal" : ""}>{score.home} - {score.away}</strong>
+            <small>{done ? "Maç bitti" : countdown > 0 ? `${countdown} sn sonra başlıyor` : clock}</small>
+          </div>
+          {teamBlock("away")}
+        </section>
 
-      {over && data.viewerBet ? (
-        <div className={`match-outcome is-${data.viewerBet.win > 0 ? "win" : "loss"}`} role="status">
-          {data.viewerBet.win > 0 ? `Bahis kazandın: +${formatCoins(data.viewerBet.win)} coin` : `Bahis tutmadı: -${formatCoins(data.viewerBet.stake)} coin`}
-        </div>
-      ) : null}
-      {over && data.opponent && !vsBot ? <Rematch opponent={data.opponent} /> : null}
-      {over && nextHref ? (
-        <Link className="btn btn-primary btn-block" href={nextHref}>
-          Sıradaki bot ›
-        </Link>
-      ) : null}
-      {over ? (
-        <div className={`match-outcome is-${outcome}`} role="status">
-          <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
-          {!vsBot && !outcomeNote && data.viewerRewarded !== false && score[viewerSide] > 0 ? <small className="match-reward">Gol primi: {score[viewerSide]} gol × 1.000 coin</small> : null}
-          <small className="match-reward">
-            {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : data.viewerRewarded === false ? "Bugünkü 5 ödüllü maçın doldu, bu maç ödülsüz." : "Bu maçtan ödül yok."}
-          </small>
-        </div>
-      ) : done ? null : live ? (
-        countdown > 0 ? null : <SkipVote matchId={data.matchId} onSkip={skipToEnd} />
-      ) : (
-        <div>
-          <Button variant="secondary" className="btn-small" onClick={() => {
-            if (data.skippable) markSkipped(data.matchId);
-            skipToEnd();
-          }}>
-            Sonucu göster
+        {over && data.viewerBet ? (
+          <div className={`match-outcome is-${data.viewerBet.win > 0 ? "win" : "loss"}`} role="status">
+            {data.viewerBet.win > 0 ? `Bahis kazandın: +${formatCoins(data.viewerBet.win)} coin` : `Bahis tutmadı: -${formatCoins(data.viewerBet.stake)} coin`}
+          </div>
+        ) : null}
+        {over && data.opponent && !vsBot ? <Rematch opponent={data.opponent} /> : null}
+        {over && nextHref ? (
+          <Link className="btn btn-primary btn-block" href={nextHref}>
+            Sıradaki bot ›
+          </Link>
+        ) : null}
+        {over ? (
+          <div className={`match-outcome is-${outcome}`} role="status">
+            <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
+            {!vsBot && !outcomeNote && data.viewerRewarded !== false && score[viewerSide] > 0 ? <small className="match-reward">Gol primi: {score[viewerSide]} gol × 1.000 coin</small> : null}
+            <small className="match-reward">
+              {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : data.viewerRewarded === false ? "Bugünkü 5 ödüllü maçın doldu, bu maç ödülsüz." : "Bu maçtan ödül yok."}
+            </small>
+          </div>
+        ) : done ? null : live ? (
+          countdown > 0 ? null : <SkipVote matchId={data.matchId} onSkip={skipToEnd} />
+        ) : (
+          <div>
+            <Button variant="secondary" className="btn-small" onClick={() => {
+              if (data.skippable) markSkipped(data.matchId);
+              skipToEnd();
+            }}>
+              Sonucu göster
+            </Button>
+          </div>
+        )}
+
+        {over ? null : <MatchPitch kits={data.kits} lineups={lineups} events={events} times={times} startRef={startRef} ended={done} />}
+        {done && leaving ? (
+          <Button variant="primary" block onClick={() => setLeaving(false)}>
+            Devam
           </Button>
-        </div>
-      )}
+        ) : null}
 
-      {over ? null : <MatchPitch kits={data.kits} lineups={lineups} events={events} times={times} startRef={startRef} ended={done} />}
-      {done && leaving ? (
-        <Button variant="primary" block onClick={() => setLeaving(false)}>
-          Devam
-        </Button>
-      ) : null}
-
-      <small className="mp-credit">Gol sesi: paulw2k (Freesound, CC BY 4.0) · Alkış: klankbeeld (Freesound, CC BY)</small>
+        <small className="mp-credit">Gol sesi: paulw2k (Freesound, CC BY 4.0) · Alkış: klankbeeld (Freesound, CC BY)</small>
+      </div>
 
       {chat}
 
-      <section className="panel" aria-label="Canlı anlatım">
+      <section className="panel match-commentary" aria-label="Canlı anlatım">
         <div className="panel-head">
           <h2>Canlı anlatım</h2>
         </div>

@@ -16,3 +16,4 @@
 .mp-card { stroke: #000; stroke-width: 0.25; }
 .mp-card.is-yellow { fill: var(--warning); }
 .mp-card.is-red { fill: var(--negative); }
+.mp-number { fill: #fff; stroke: #000; stroke-width: 0.55; paint-order: stroke; font-size: 2.5px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }

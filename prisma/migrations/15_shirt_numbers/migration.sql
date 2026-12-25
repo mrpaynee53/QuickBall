@@ -1,0 +1,1 @@
+ALTER TABLE "UserCard" ADD COLUMN "shirtNumber" INTEGER;

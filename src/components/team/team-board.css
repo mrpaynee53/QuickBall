@@ -72,3 +72,22 @@
   .squad.is-board .qb-card em { top: -14px; }
 }
 @media (max-width: 1699px) { .squad.is-board .board-formation { display: none; } }
+
+/* Shirt numbers */
+.slot-foot .slot-number { color: var(--gold); }
+.shirt-form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
+.shirt-form input { width: 72px; min-height: 40px; padding: 0 10px; font: inherit; font-size: 16px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-s); }
+.squad.is-board .slot-pitch { top: calc(var(--y) * 1%); }
+
+/* Big starter cards: the pitch takes the free height and each card is as tall as the formation rows allow.
+   The bench title and search moved beside the strip to give the pitch more room. */
+@media (min-width: 1100px) {
+  .squad.is-board .pitch { container-type: size; aspect-ratio: auto; height: max(500px, calc(100dvh - 232px)); width: 100%; max-width: 1000px; margin-bottom: 0; }
+  .squad.is-board .pitch > * { --card: max(56px, min(13cqw, 128px, calc((100cqh / var(--rows) - 28px) / 1.4))); }
+  .squad.is-board .slot-pitch { width: var(--card); top: calc(var(--card) * 0.7 + (100cqh - var(--card) * 1.4 - 22px) * (var(--y) - 10) / 80); }
+  .squad.is-board .chem-lines { height: calc((100cqh - var(--card) * 1.4 - 22px) * 1.25); top: calc(var(--card) * 0.7 - (100cqh - var(--card) * 1.4 - 22px) * 0.125); }
+  .squad.is-board .qb-bench { flex-direction: row; align-items: center; gap: var(--space-3); }
+  .squad.is-board .qb-bench-bar { flex: none; flex-direction: column; align-items: flex-start; width: 180px; }
+  .squad.is-board .qb-bench-bar input { width: 100%; }
+  .squad.is-board .qb-bench-row { flex: 1; min-width: 0; }
+}

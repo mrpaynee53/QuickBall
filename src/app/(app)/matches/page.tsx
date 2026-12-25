@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BetPanel } from "@/components/bets/BetPanel";
 import { redirect } from "next/navigation";
 import { LiveMatchBanner } from "@/components/matches/LiveMatchBanner";
 import { LevelPath } from "@/components/campaign/LevelPath";
@@ -25,7 +24,6 @@ export default async function MatchesPage() {
         <Link className="btn btn-secondary btn-small" href="/matches/history">Maç geçmişi</Link>
       </div>
       <LiveMatchBanner />
-      <BetPanel />
       <LevelPath overview={overview} />
     </>
   );
