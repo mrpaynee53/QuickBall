@@ -80,3 +80,10 @@
 .skeleton-block { height: 140px; }
 .loading { display: flex; flex-direction: column; gap: var(--space-4); }
 @keyframes skeleton { to { background-position: -200% 0; } }
+
+/* ---------- Coins arriving ---------- */
+.coin-badge { position: relative; }
+.coin-badge.is-gain { animation: coin-pop 0.6s ease-out 2; }
+.coin-gain { position: absolute; top: 100%; right: 0; font-style: normal; color: var(--positive); pointer-events: none; animation: coin-float 2.2s ease-out forwards; }
+@keyframes coin-pop { 50% { transform: scale(1.18); box-shadow: 0 0 18px var(--gold); } }
+@keyframes coin-float { from { opacity: 1; transform: translateY(12px); } to { opacity: 0; transform: translateY(-6px); } }

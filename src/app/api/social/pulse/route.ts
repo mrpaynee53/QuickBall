@@ -14,5 +14,5 @@ export async function GET() {
   const [matchId, campaignId, unread] = await Promise.all([getLiveMatchId(user.id), getLiveCampaignMatchId(user.id), getUnread(user.id)]);
   // matchId: friend match, the watcher opens it once. live: link for the "match in progress" sign (never auto-opened for campaign).
   const live = matchId ? `/matches/${matchId}` : campaignId ? `/matches/campaign/${campaignId}` : null;
-  return NextResponse.json({ matchId, live, ...unread });
+  return NextResponse.json({ matchId, live, coins: user.coins, ...unread });
 }

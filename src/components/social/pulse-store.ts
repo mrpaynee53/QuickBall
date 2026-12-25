@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export type Pulse = { unread: number; bySender: Record<string, number>; live: string | null };
+export type Pulse = { unread: number; bySender: Record<string, number>; live: string | null; coins?: number };
 
 const EMPTY: Pulse = { unread: 0, bySender: {}, live: null };
 let current = EMPTY;
@@ -33,4 +33,21 @@ export function markSkipped(matchId: string): void {
 }
 export function isSkipped(matchId: string): boolean {
   try { return sessionStorage.getItem(SKIPPED_KEY) === matchId; } catch { return false; }
+}
+
+/** Coins of the match being watched: already paid on the server, hidden from the balance until full time. */
+let held = 0;
+export function holdCoins(amount: number): void {
+  held = amount;
+  listeners.forEach((l) => l());
+}
+export function useHeldCoins(): number {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => void listeners.delete(l);
+    },
+    () => held,
+    () => 0,
+  );
 }

@@ -11,6 +11,8 @@ import { DEFAULT_FORMATION, STARTER_COUNT, SLOT_COUNT, formationLayout, getForma
 import { BOT_PASSWORD_MARKER, INVITE_TTL_MS, minutesLeft, pairKey, resultFor, type BotLevel, type MatchAction } from "@/server/modules/social/social-logic";
 import { buildBotTeam } from "./bot-team";
 import { payGoalBonus } from "./goal-bonus";
+import { matchKits } from "@/lib/kit";
+import { payoutFor } from "@/server/modules/bets/bet-logic";
 import { isRewardedMatch } from "./match-limit";
 import { turkeyDayStart } from "@/server/modules/tasks/tasks-logic";
 import { matchOdds } from "@/server/modules/bets/bet-logic";
@@ -423,6 +425,11 @@ export async function getLiveMatchId(userId: string): Promise<string | null> {
 }
 
 export type MatchView = {
+  /** Coins this match paid the viewer. */
+  viewerCoins: number;
+  /** The viewer's own bet on this match; `win` is what it pays (0 = lost). */
+  viewerBet: { stake: number; win: number } | null;
+  kits: Record<Side, string>;
   /** True when the player may jump to the result (test bot match). */
   skippable?: boolean;
   matchId: string;
@@ -453,21 +460,30 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     select: {
       homeUserId: true, homeScore: true, awayScore: true, winner: true, lineups: true, events: true, stats: true,
       homeReward: true, awayReward: true, kickoffAt: true,
-      homeUser: { select: { clubLogo: true, passwordHash: true, username: true } },
-      awayUser: { select: { clubLogo: true, passwordHash: true, username: true } },
+      bets: { where: { userId }, select: { pick: true, stake: true, odds: true } },
+      homeUser: { select: { clubLogo: true, passwordHash: true, username: true, homeKit: true } },
+      awayUser: { select: { clubLogo: true, passwordHash: true, username: true, awayKit: true } },
     },
   });
   if (!m || !m.lineups || !m.events || !m.stats) return null;
   const vsBot = m.homeUser.passwordHash === BOT_PASSWORD_MARKER || m.awayUser.passwordHash === BOT_PASSWORD_MARKER;
   const liveMs = m.kickoffAt ? Date.now() - m.kickoffAt.getTime() : REPLAY_TOTAL_MS;
+  const side: Side = m.homeUserId === userId ? "home" : "away";
+  const rewarded = vsBot || !m.kickoffAt || isRewardedMatch(await playedBefore(prisma, userId, matchId, m.kickoffAt));
+  const reward = /^COIN:(\d+)$/.exec((side === "home" ? m.homeReward : m.awayReward) ?? "");
+  const goalBonus = !vsBot && rewarded ? ((side === "home" ? m.homeScore : m.awayScore) ?? 0) * 1000 : 0;
+  const bet = m.bets[0];
   return {
     matchId,
+    viewerCoins: Number(reward?.[1] ?? 0) + goalBonus,
+    viewerBet: bet ? { stake: bet.stake, win: bet.pick === m.winner ? payoutFor(bet.stake, bet.odds) : 0 } : null,
+    kits: matchKits(m.homeUser.homeKit, m.awayUser.awayKit),
     // The test bot match can still be skipped, as before.
     skippable: vsBot,
     liveMs: !vsBot && liveMs < REPLAY_TOTAL_MS ? liveMs : undefined,
     viewerSide: m.homeUserId === userId ? "home" : "away",
     viewerReward: m.homeUserId === userId ? m.homeReward : m.awayReward,
-    viewerRewarded: vsBot || !m.kickoffAt || isRewardedMatch(await playedBefore(prisma, userId, matchId, m.kickoffAt)),
+    viewerRewarded: rewarded,
     vsBot,
     opponent: vsBot ? null : (m.homeUserId === userId ? m.awayUser : m.homeUser).username,
     logos: {

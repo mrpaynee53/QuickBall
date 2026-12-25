@@ -1,5 +1,6 @@
 // Campaign: overview and playing one level. Server only. Cooldown, unlock check, simulation, result
 // and rewards happen in one transaction with the player's row locked, so two tabs cannot play twice.
+import { matchKits } from "@/lib/kit";
 import { randomInt, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import type { MatchEvent, MatchTeam, Side, TeamStats } from "@/engine/match";
@@ -167,7 +168,7 @@ export async function playLevel(userId: string, level: number) {
 export async function getCampaignMatch(userId: string, matchId: string) {
   const m = await prisma.campaignMatch.findFirst({
     where: { id: matchId, userId },
-    select: { level: true, result: true, userGoals: true, botGoals: true, lineups: true, events: true, stats: true, createdAt: true, user: { select: { clubLogo: true } } },
+    select: { level: true, result: true, userGoals: true, botGoals: true, lineups: true, events: true, stats: true, createdAt: true, user: { select: { clubLogo: true, homeKit: true } } },
   });
   if (!m) return null;
   const clear = await prisma.campaignClear.findFirst({ where: { userId, matchId }, select: { coins: true, rewardCardId: true } });
@@ -188,6 +189,9 @@ export async function getCampaignMatch(userId: string, matchId: string) {
     matchId,
     nextHref: cleared && m.level < CAMPAIGN_LEVELS ? `/matches/level/${m.level + 1}` : null,
     skippable: true,
+    viewerCoins: clear?.coins ?? 0,
+    viewerBet: null,
+    kits: matchKits(m.user.homeKit, null),
     viewerSide: "home" as Side,
     viewerReward: null,
     vsBot: true,

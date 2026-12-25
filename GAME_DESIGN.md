@@ -2,6 +2,7 @@
 
 ## CHANGELOG
 
+- **v1.15** – Arkadaş maçında iki oyuncu da onaylarsa sonuç hemen görülür; maç bitince rövanş daveti atılabilir; her kulüp iç saha ve deplasman forma rengi seçer (yalnızca görünüm). (sahibinin kararı)
 - **v1.14** – Maç izleme süresi 3 dakikaya çıkarıldı (sahibinin kararı). Santra, gol sonrası ve devre arası uzatıldı, maç saati akıcı ilerliyor; faul ve ofsayt sahneyi kesmiyor (yalnızca kırmızı kart canlandırılır). Maç motoru ve sonuçlar değişmedi.
 - **v1.13** – Yedek bonusu ve skora göre otomatik oyuncu değişikliği (sahibinin kararı, bölüm 6 ve 8). Değişiklik takım gücünü düşürmez.
 - **v1.12** – Maç izleme süresi 1 dakikadan 1 dakika 58 saniyeye çıkarıldı ve maç ekranına kuş bakışı 2D saha eklendi (sahibinin kararı). Saha yalnızca kayıtlı olayları canlandırır; maç motoru ve sonuçlar değişmedi.

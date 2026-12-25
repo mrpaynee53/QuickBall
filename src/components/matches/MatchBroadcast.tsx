@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MatchEvent, MatchTeam, Side, TeamStats } from "@/engine/match/types";
 import { Button } from "@/components/ui/Button";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { playSound, startCrowd, unlockSound, type SoundName } from "@/lib/sound";
 import { resultFor } from "@/server/modules/social/social-logic";
 import { rewardLabel } from "@/server/modules/matches/reward-logic";
-import { eventTimes, minuteAt, minuteLabel, scoreAfter, scorers } from "./replay-logic";
+import { REPLAY_TOTAL_MS, eventTimes, minuteAt, minuteLabel, scoreAfter, scorers } from "./replay-logic";
 import { MatchPitch } from "./MatchPitch";
+import { Rematch, SkipVote } from "./MatchActions";
+import { formatCoins } from "@/lib/format";
 import { BotEmblem } from "@/components/campaign/BotEmblem";
-import { isSkipped, markSkipped } from "@/components/social/pulse-store";
+import { holdCoins, isSkipped, markSkipped } from "@/components/social/pulse-store";
 import "../social/social.css";
 import "./scoreboard.css";
 
@@ -33,6 +35,11 @@ export type BroadcastData = {
   /** Time since kickoff when the page was built: live friend match, or any campaign match. */
   liveMs?: number;
   matchId: string;
+  viewerCoins: number;
+  viewerBet: { stake: number; win: number } | null;
+  kits: Record<Side, string>;
+  /** Username of the friend, for the rematch button. */
+  opponent?: string | null;
   /** Campaign only: the player may skip to the result. A live friend match cannot be skipped. */
   skippable?: boolean;
 };
@@ -108,6 +115,25 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
     }, 200);
     return () => clearInterval(timer);
   }, [events, times, kickoff, live, data.skippable, data.matchId]);
+
+  // Coins of a match still on air stay out of the balance until the final whistle, then arrive with a sound.
+  const onAir = data.liveMs !== undefined && data.liveMs < REPLAY_TOTAL_MS;
+  const paid = useRef(false);
+  useEffect(() => {
+    if (!onAir) return;
+    holdCoins(done ? 0 : data.viewerCoins);
+    window.dispatchEvent(new Event("qb:pulse"));
+    if (done && !paid.current && data.viewerCoins + (data.viewerBet?.win ?? 0) > 0) {
+      paid.current = true;
+      playSound("coin");
+    }
+    return () => holdCoins(0);
+  }, [onAir, done, data.viewerCoins, data.viewerBet]);
+
+  const skipToEnd = useCallback(() => {
+    seen.current = events.length;
+    setShown(events.length);
+  }, [events.length]);
 
   // Browsers start audio only after a tap or click: the first one on this page unlocks it.
   useEffect(() => {
@@ -203,6 +229,12 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
         {teamBlock("away")}
       </section>
 
+      {over && data.viewerBet ? (
+        <div className={`match-outcome is-${data.viewerBet.win > 0 ? "win" : "loss"}`} role="status">
+          {data.viewerBet.win > 0 ? `Bahis kazandın: +${formatCoins(data.viewerBet.win)} coin` : `Bahis tutmadı: -${formatCoins(data.viewerBet.stake)} coin`}
+        </div>
+      ) : null}
+      {over && data.opponent && !vsBot ? <Rematch opponent={data.opponent} /> : null}
       {over && nextHref ? (
         <Link className="btn btn-primary btn-block" href={nextHref}>
           Sıradaki bot ›
@@ -216,19 +248,20 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
             {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : data.viewerRewarded === false ? "Bugünkü 5 ödüllü maçın doldu, bu maç ödülsüz." : "Bu maçtan ödül yok."}
           </small>
         </div>
-      ) : done || live ? null : (
+      ) : done ? null : live ? (
+        countdown > 0 ? null : <SkipVote matchId={data.matchId} onSkip={skipToEnd} />
+      ) : (
         <div>
           <Button variant="secondary" className="btn-small" onClick={() => {
             if (data.skippable) markSkipped(data.matchId);
-            seen.current = events.length;
-            setShown(events.length);
+            skipToEnd();
           }}>
             Sonucu göster
           </Button>
         </div>
       )}
 
-      {over ? null : <MatchPitch lineups={lineups} events={events} times={times} startRef={startRef} ended={done} />}
+      {over ? null : <MatchPitch kits={data.kits} lineups={lineups} events={events} times={times} startRef={startRef} ended={done} />}
       {done && leaving ? (
         <Button variant="primary" block onClick={() => setLeaving(false)}>
           Devam

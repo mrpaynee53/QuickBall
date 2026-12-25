@@ -45,7 +45,7 @@ export function BetPanel({ matchId }: { matchId?: string }) {
   }
 
   const open = data?.open.filter((m) => !matchId || m.matchId === matchId) ?? [];
-  const mine = matchId ? [] : (data?.mine ?? []);
+  const mine = matchId ? [] : (data?.mine.slice(0, 6) ?? []) // newest six; older ones drop off;
   if (open.length === 0 && mine.length === 0) return null;
   const name = (pick: string, home: string, away: string) => (pick === "home" ? home : pick === "away" ? away : "Beraberlik");
 

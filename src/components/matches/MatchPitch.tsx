@@ -6,7 +6,8 @@ import { FOUL_LUNGE_MS, frameAt, PITCH_H, PITCH_W, smooth, TUNNEL, walkOffFrame,
 import "./match-pitch.css";
 
 /** Top-down view of the match. Display only: it draws the stored events, home attacks to the right. */
-export function MatchPitch({ lineups, events, times, startRef, ended }: {
+export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
+  kits: Record<Side, string>;
   lineups: Record<Side, MatchTeam>;
   events: MatchEvent[];
   times: number[];
@@ -76,9 +77,9 @@ export function MatchPitch({ lineups, events, times, startRef, ended }: {
         {dots.map((d) => {
           const className = `mp-player is-${d.side}${d.keeper ? " is-keeper" : ""}`;
           return hit && d.id === foul.victim ? (
-            <ellipse key={d.id} className={`${className} is-down`} cx={d.x} cy={d.y} rx="2.8" ry="1.2" transform={`rotate(-20 ${d.x} ${d.y})`} />
+            <ellipse key={d.id} className={`${className} is-down`} style={{ fill: kits[d.side] }} cx={d.x} cy={d.y} rx="2.8" ry="1.2" transform={`rotate(-20 ${d.x} ${d.y})`} />
           ) : (
-            <circle key={d.id} className={className} cx={d.x} cy={d.y} r="1.9" />
+            <circle key={d.id} className={className} style={{ fill: kits[d.side] }} cx={d.x} cy={d.y} r="1.9" />
           );
         })}
         {hit && foul.card && fouler ? (

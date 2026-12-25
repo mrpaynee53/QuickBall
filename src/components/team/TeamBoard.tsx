@@ -34,7 +34,7 @@ type Source = { slot: number; card: QuickballCardData | null } | { userCardId: s
 type Menu = { source: Source & { card: QuickballCardData } };
 
 async function fetchCards(q: string, page: number, signal?: AbortSignal): Promise<CardsPage> {
-  const res = await fetch(`/api/team/cards?${new URLSearchParams({ q, position: "", page: String(page) })}`, { signal });
+  const res = await fetch(`/api/team/cards?${new URLSearchParams({ q, position: "", page: String(page) })}`, { signal, cache: "no-store" });
   if (!res.ok) throw new Error("Kartlar yüklenemedi.");
   return (await res.json()) as CardsPage;
 }
@@ -69,6 +69,23 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(1);
+  // Cards won meanwhile (another tab, a match, a claim) show up without a page reload.
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const reload = () => {
+      if (document.visibilityState !== "visible") return;
+      setPage(1);
+      setVersion((v) => v + 1);
+    };
+    window.addEventListener("focus", reload);
+    document.addEventListener("visibilitychange", reload);
+    window.addEventListener("pageshow", reload);
+    return () => {
+      window.removeEventListener("focus", reload);
+      document.removeEventListener("visibilitychange", reload);
+      window.removeEventListener("pageshow", reload);
+    };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -81,7 +98,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
       }
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [q, page]);
+  }, [q, page, version, filled]);
   const inSquad = new Set(all.map((s) => s.entry?.userCardId));
   const rest = [...new Map(items.map((it) => [it.userCardId, it])).values()].filter((it) => !inSquad.has(it.userCardId));
 

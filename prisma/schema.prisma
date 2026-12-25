@@ -43,6 +43,9 @@ model User {
   clubKey      String?   @unique
   /// "preset:<id>" or a small data: image.
   clubLogo     String?
+  /// Shirt colours on the match pitch, "#rrggbb"; null = default.
+  homeKit      String?
+  awayKit      String?
 }
 
 model Session {
@@ -286,6 +289,9 @@ model Match {
   homeReady  Boolean     @default(false)
   awayReady  Boolean     @default(false)
   kickoffAt  DateTime?
+  /// "Show result" vote of a live friend match.
+  homeSkip   Boolean     @default(false)
+  awaySkip   Boolean     @default(false)
   /// Betting odds in hundredths, fixed when the invite is accepted.
   oddsHome   Int?
   oddsDraw   Int?

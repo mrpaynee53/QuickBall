@@ -105,3 +105,6 @@ Replay 3:00, smooth match clock, longer kickoff / goal / half-time, second half 
 
 ## Side tabs and calmer foul
 Chat and feedback open from side tabs on every app page; feedback tile removed from the Dashboard (/feedback page kept). Foul animation toned down. NOT checked in a browser.
+
+## v1.15
+Skip vote, rematch, kit colours (migration 14_skip_kits), live coin balance, bet result on the match screen, newest 6 bets on the Dashboard. npm test passes; database code and screens NOT verified here.
