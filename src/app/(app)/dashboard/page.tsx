@@ -4,7 +4,7 @@ import { prisma } from "@/server/db/client";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { getClaimStatuses } from "@/server/modules/claims/service";
 import { CLAIM_CONFIG } from "@/server/modules/claims/claim-rules";
-import { getDailyTasks } from "@/server/modules/tasks/service";
+import { getDailyTasks, getWeeklyTasks } from "@/server/modules/tasks/service";
 import { getSquad } from "@/server/modules/squad/service";
 import { DEFAULT_FORMATION, STARTER_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { positionFit } from "@/server/modules/squad/position-fit";
@@ -25,11 +25,12 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [cards, status, tasks, squad] = await Promise.all([
+  const [cards, status, tasks, squad, weekly] = await Promise.all([
     prisma.userCard.count({ where: { ownerId: user.id } }),
     getClaimStatuses(user.id),
     getDailyTasks(user.id),
     getSquad(user.id),
+    getWeeklyTasks(user.id),
   ]);
 
   const starterOvrs = squad.slots.slice(0, STARTER_COUNT).flatMap((s) => (s ? [s.card.ovr] : []));
@@ -67,6 +68,7 @@ export default async function DashboardPage() {
       formation={squad.formation}
       claims={claims}
       tasks={tasks}
+      weekly={weekly}
     />
   );
 }

@@ -91,6 +91,10 @@ Rules:
 - Packs are bought on the Packs page with coins. The server checks the balance; a purchase with insufficient coins is rejected.
 - Pack prices are fixed reference prices. They must be recalculated if a pool or the card values change (see section 9).
 
+### Weekly tasks (owner decision, 2026-12-25)
+
+Four tasks, reset Monday 00:00 Turkey time: play 15 matches, win 8 matches, play 3 friend matches, take the daily task reward on 5 days. Finishing all four gives 1 unopened Special Pack.
+
 ### Daily tasks
 
 There are five daily tasks:

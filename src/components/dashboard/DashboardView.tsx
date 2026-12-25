@@ -3,6 +3,7 @@ import { BetPanel } from "@/components/bets/BetPanel";
 import { ClaimPanel, type ClaimInfo } from "@/components/claims/ClaimPanel";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { DailyTasks } from "@/components/tasks/DailyTasks";
+import { WeeklyTasks } from "@/components/tasks/WeeklyTasks";
 import { formatCoins } from "@/lib/format";
 import type { DailyTasks as DailyTasksData } from "@/server/modules/tasks/tasks-logic";
 import "./dashboard.css";
@@ -13,6 +14,7 @@ export function DashboardView(p: {
   userId: string; displayName: string; clubName: string | null; clubLogo: string | null; coins: number; cards: number;
   rating: number | null; chemistry: number; starters: number; formation: string; claims: ClaimInfo[];
   tasks: DailyTasksData & { rewardClaimed?: boolean };
+  weekly: Parameters<typeof WeeklyTasks>[0]["data"];
 }) {
   // One clear next step for the player.
   const nextStep =
@@ -61,6 +63,7 @@ export function DashboardView(p: {
       </div>
       <div className="dash-side">
         <DailyTasks data={p.tasks} />
+        <WeeklyTasks data={p.weekly} />
       </div>
 
       <nav className="dash-tiles" aria-label="Kısayollar">

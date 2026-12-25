@@ -48,3 +48,8 @@
 @media (max-width: 559px) {
   .dash-stats { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.week-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.82rem; }
+.week-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-variant-numeric: tabular-nums; }
+.week-list progress { grid-column: 1 / -1; width: 100%; height: 5px; accent-color: var(--gold); }
+.week-list .is-done { color: var(--positive); }
+.week-list .is-done progress { accent-color: var(--positive); }
