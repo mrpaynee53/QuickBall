@@ -19,7 +19,7 @@ export type OwnedPackInfo = { id: string; name: string; from: string };
 const ACCENT: Record<string, string> = { GOLD: "pack-card", SPECIAL: "pack-card pack-card-special", ICONS: "pack-card pack-card-icons" };
 
 /** Buying (with a confirm step), opening won packs, and the Keep / Sell choice. It only shows and sends; the server decides everything. */
-export function PackArea({ packs, balance, pending, owned = [] }: { packs: PackInfo[]; balance: number; pending: PendingInfo | null; owned?: OwnedPackInfo[] }) {
+export function PackArea({ packs, balance, pending, owned = [], opened = null }: { opened?: string | null; packs: PackInfo[]; balance: number; pending: PendingInfo | null; owned?: OwnedPackInfo[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function PackArea({ packs, balance, pending, owned = [] }: { packs: PackI
   const [confirming, setConfirming] = useState<string | null>(null);
 
   // Only a pack opened just now is animated; a waiting card is not replayed on a later visit.
-  const [fresh, setFresh] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(opened);
 
   async function buy(pack: PackInfo) {
     unlockSound();

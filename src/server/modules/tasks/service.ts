@@ -39,20 +39,21 @@ export async function getDailyTasks(userId: string, now = new Date()) {
  * Gives today's reward (1 Gold Pack, as an unopened pack) once per Turkey day, and only when all five tasks are done.
  * The tasks are counted again here on the server; the unique (player, source) key makes a second claim impossible.
  */
-export async function claimDailyReward(userId: string, now = new Date()): Promise<Result<{ pack: "GOLD" }>> {
+export async function claimDailyReward(userId: string, now = new Date()): Promise<Result<{ pack: "GOLD"; packId: string }>> {
   return prisma.$transaction(
-    async (tx): Promise<Result<{ pack: "GOLD" }>> => {
+    async (tx): Promise<Result<{ pack: "GOLD"; packId: string }>> => {
+      let packId: string;
       await lockUser(tx, userId);
       const tasks = await getDailyTasks(userId, now);
       if (!tasks.allDone) return fail("Ödül için beş görevin hepsini bitirmelisin.", 409);
       if (tasks.rewardClaimed) return fail("Bugünün ödülünü zaten aldın.", 409);
       try {
-        await tx.unopenedPack.create({ data: { userId, pack: "GOLD", source: rewardSource(now) } });
+        packId = (await tx.unopenedPack.create({ data: { userId, pack: "GOLD", source: rewardSource(now) } })).id;
       } catch (e) {
         if ((e as { code?: string }).code === "P2002") return fail("Bugünün ödülünü zaten aldın.", 409);
         throw e;
       }
-      return { ok: true, value: { pack: "GOLD" } };
+      return { ok: true, value: { pack: "GOLD", packId } };
     },
     { timeout: 15_000 },
   );
@@ -83,14 +84,15 @@ export async function getWeeklyTasks(userId: string, now = new Date()) {
 }
 
 /** 1 Special Pack once per week. The unique (player, source) key makes a second claim impossible. */
-export async function claimWeeklyReward(userId: string, now = new Date()): Promise<Result<{ pack: "SPECIAL" }>> {
+export async function claimWeeklyReward(userId: string, now = new Date()): Promise<Result<{ pack: "SPECIAL"; packId: string }>> {
   const tasks = await getWeeklyTasks(userId, now);
   if (!tasks.allDone) return fail("Ödül için dört haftalık görevin hepsini bitirmelisin.", 409);
+  let packId: string;
   try {
-    await prisma.unopenedPack.create({ data: { userId, pack: "SPECIAL", source: weeklySource(now) } });
+    packId = (await prisma.unopenedPack.create({ data: { userId, pack: "SPECIAL", source: weeklySource(now) } })).id;
   } catch (e) {
     if ((e as { code?: string }).code === "P2002") return fail("Bu haftanın ödülünü zaten aldın.", 409);
     throw e;
   }
-  return { ok: true, value: { pack: "SPECIAL" } };
+  return { ok: true, value: { pack: "SPECIAL", packId } };
 }

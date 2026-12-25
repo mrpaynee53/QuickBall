@@ -13,7 +13,8 @@ export const metadata: Metadata = { title: "Paketler" };
 // Always fresh: the balance and a waiting card change with every purchase.
 export const dynamic = "force-dynamic";
 
-export default async function PacksPage() {
+export default async function PacksPage({ searchParams }: { searchParams: Promise<{ ac?: string }> }) {
+  const { ac } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
@@ -39,7 +40,7 @@ export default async function PacksPage() {
         <h1>Paketler</h1>
         <p>Paket aç, yeni kartlar kazan. Her paket 1 kart verir.</p>
       </div>
-      <PackArea packs={packs} balance={user.coins} pending={pending} owned={owned} />
+      <PackArea packs={packs} balance={user.coins} pending={pending} owned={owned} opened={ac ?? null} />
     </>
   );
 }

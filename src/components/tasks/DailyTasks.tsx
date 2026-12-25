@@ -1,7 +1,25 @@
-import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import type { DailyTasks as DailyTasksData } from "@/server/modules/tasks/tasks-logic";
-import { DailyRewardButton } from "./DailyRewardButton";
+import { TaskReward } from "./DailyRewardButton";
+
+type Row = { id: string; title: string; progress: number; target: number; done: boolean; active?: boolean };
+
+/** The task rows, shared by the daily and weekly panels. */
+export function TaskList({ tasks }: { tasks: readonly Row[] }) {
+  return (
+    <ul className="task-list">
+      {tasks.map((t) => (
+        <li key={t.id} className={`task${t.done ? " is-done" : ""}${t.active === false ? " is-locked" : ""}`}>
+          <span className="task-mark" aria-hidden="true">
+            {t.done ? <Icon name="box" size={16} /> : null}
+          </span>
+          <span className="task-title">{t.title}</span>
+          <span className="task-progress">{t.active === false ? "Yakında" : `${t.progress}/${t.target}`}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Shows today's task progress and the reward. Display only: the server counts everything and gives the reward. */
 export function DailyTasks({ data }: { data: DailyTasksData & { rewardClaimed?: boolean } }) {
@@ -9,33 +27,9 @@ export function DailyTasks({ data }: { data: DailyTasksData & { rewardClaimed?: 
     <section className="panel" aria-label="Günlük görevler">
       <div className="panel-head">
         <h2>Günlük görevler</h2>
-        <span className="badge">
-          {data.tasks.filter((t) => t.done).length}/{data.tasks.length}
-        </span>
+        <TaskReward done={data.tasks.filter((t) => t.done).length} total={data.tasks.length} claimed={Boolean(data.rewardClaimed)} url="/api/tasks/claim" pack="Gold Pack" />
       </div>
-      <ul className="task-list">
-        {data.tasks.map((t) => (
-          <li key={t.id} className={`task${t.done ? " is-done" : ""}${t.active ? "" : " is-locked"}`}>
-            <span className="task-mark" aria-hidden="true">
-              {t.done ? <Icon name="box" size={16} /> : null}
-            </span>
-            <span className="task-title">{t.title}</span>
-            <span className="task-progress">{t.active ? `${t.progress}/${t.target}` : "Yakında"}</span>
-          </li>
-        ))}
-      </ul>
-      {data.allDone ? (
-        data.rewardClaimed ? (
-          <p className="task-note">
-            Bugünün ödülünü aldın. Açılmamış Gold Pack&apos;in varsa <Link href="/packs">Paketler sayfasından</Link> açabilirsin.
-          </p>
-        ) : (
-          <div style={{ marginTop: "var(--space-4)" }}>
-            <DailyRewardButton />
-          </div>
-        )
-      ) : null}
-      <p className="task-note">Beş görevi bitirince 1 Gold Pack kazanırsın. Görevler her gün 00:00&apos;da (Türkiye saati) sıfırlanır.</p>
+      <TaskList tasks={data.tasks} />
     </section>
   );
 }
