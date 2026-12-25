@@ -28,6 +28,7 @@ export default async function PacksPage({ searchParams }: { searchParams: Promis
   const pending = opening
     ? {
         id: opening.id,
+        pack: opening.pack,
         packName: PACKS[opening.pack].name,
         sellValue: sellValueOrNull(opening.card.ovr),
         card: toCardViewData(opening.card),

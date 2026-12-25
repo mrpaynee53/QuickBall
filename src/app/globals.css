@@ -188,6 +188,7 @@ p { margin: 0; }
 .pack-card h2 { color: var(--pack-accent); }
 .pack-card p { color: var(--text-2); flex: 1; }
 .pack-art { color: var(--pack-accent); display: flex; justify-content: center; padding: var(--space-3) 0; }
+.pack-image { width: min(200px, 60%); height: auto; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55)); }
 .pack-price { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .pack-actions { display: flex; gap: var(--space-2); }
 .pack-actions .btn { flex: 1; }

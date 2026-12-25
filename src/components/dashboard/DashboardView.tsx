@@ -57,7 +57,7 @@ export function DashboardView(p: {
       </section>
 
       <div className="dash-main">
-        <ClaimPanel claims={p.claims} userId={p.userId} />
+        <ClaimPanel claims={p.claims} />
         <BetPanel />
       </div>
       <div className="dash-side">

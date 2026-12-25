@@ -12,29 +12,33 @@ body:has(.match-chat) .dock-tabs button:first-child, body:has(.match-chat) .dock
    The right edge stays free for the dock; when its panel opens the pitch moves over. */
 @media (min-width: 1100px) {
   .content:has(.match-page.is-live), .content:has(.match-page.has-chat), .content:has(.lobby-page) { max-width: none; padding: 12px 40px 12px 16px; }
-  .match-page.is-live, .match-page.has-chat { --match-height: max(480px, calc(100dvh - 94px)); --side: clamp(250px, 19vw, 340px); display: grid; grid-template-columns: var(--side) minmax(0, 1fr); align-items: start; }
+  .match-page.is-live, .match-page.has-chat { --match-height: max(480px, calc(100dvh - 94px)); --side: clamp(230px, 17vw, 300px); --chat-height: min(420px, var(--match-height)); display: grid; grid-template-columns: var(--side) minmax(0, 1fr); align-items: start; }
   body:has(.dock-panel:not([hidden])) .match-page.is-live:not(.has-chat) { padding-right: 368px; }
   .is-live > .match-stage { height: var(--match-height); gap: var(--space-2); }
   .is-live > .match-stage, .is-live > .match-commentary { grid-row: 1; }
   .is-live > .match-stage { grid-column: 2; }
   .is-live > .match-commentary { grid-column: 1; }
-  .is-live > .match-commentary, .has-chat > .match-commentary, .has-chat > .match-chat { height: var(--match-height); }
+  .is-live > .match-commentary, .has-chat > .match-commentary { height: var(--match-height); }
+  .has-chat > .match-chat { height: var(--chat-height); align-self: start; }
   .is-live > .match-commentary, .has-chat > .match-commentary { display: flex; flex-direction: column; padding: var(--space-3); }
   .is-live .match-commentary .match-feed, .has-chat .match-commentary .match-feed { flex: 1; min-height: 0; max-height: none; }
 
-  /* Online match: chat on the left, pitch in the middle, commentary on the right. Also after the whistle. */
+  /* Online match: commentary on the left, pitch in the middle, chat on the right. Also after the whistle. */
   .match-page.has-chat { grid-template-columns: var(--side) minmax(0, 1fr) var(--side); row-gap: 0; }
   .has-chat > * { grid-column: 2; }
-  .has-chat > .match-chat { grid-column: 1; }
-  .has-chat > .match-commentary { grid-column: 3; }
+  .has-chat > .match-chat { grid-column: 3; }
+  .has-chat > .match-commentary { grid-column: 1; }
   .has-chat > .match-chat, .has-chat > .match-commentary { grid-row: 1 / span 3; position: sticky; top: 82px; }
   .has-chat > section.panel:not(.match-commentary) { margin-top: var(--space-4); }
 
-  .lobby-page { display: grid; grid-template-columns: clamp(250px, 19vw, 340px) minmax(0, 1fr); align-items: start; }
-  .lobby-main { grid-column: 2; grid-row: 1; }
-  .lobby-page > .match-chat { grid-column: 1; grid-row: 1; height: max(480px, calc(100dvh - 94px)); }
+  .lobby-page { display: grid; grid-template-columns: minmax(0, 1fr) clamp(230px, 17vw, 300px); align-items: start; }
+  .lobby-main { grid-column: 1; grid-row: 1; }
+  .lobby-page > .match-chat { grid-column: 2; grid-row: 1; height: 420px; }
   .has-chat .match-chat > .panel, .lobby-page .match-chat > .panel { height: 100%; display: flex; flex-direction: column; padding: var(--space-3); }
   .has-chat .match-chat .chat-list, .lobby-page .match-chat .chat-list { flex: 1; min-height: 0; height: auto; }
+
+  /* Quieter side columns, so the pitch is what the eye goes to. */
+  .has-chat > .match-commentary, .has-chat .match-chat > .panel, .lobby-page .match-chat > .panel, .is-live > .match-commentary { background: transparent; box-shadow: none; font-size: 0.85rem; }
 
   .is-live .match-board { padding: var(--space-2) var(--space-4); }
   .is-live .match-board .match-score strong { font-size: 3rem; }

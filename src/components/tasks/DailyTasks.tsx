@@ -30,6 +30,7 @@ export function DailyTasks({ data }: { data: DailyTasksData & { rewardClaimed?: 
         <TaskReward done={data.tasks.filter((t) => t.done).length} total={data.tasks.length} claimed={Boolean(data.rewardClaimed)} url="/api/tasks/claim" pack="Gold Pack" />
       </div>
       <TaskList tasks={data.tasks} />
+      <small className="panel-note">Her gün 00:00’da sıfırlanır (Türkiye saati).</small>
     </section>
   );
 }

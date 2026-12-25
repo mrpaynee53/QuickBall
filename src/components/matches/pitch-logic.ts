@@ -29,7 +29,7 @@ export type Point = { x: number; y: number };
 export type Dot = Point & { id: string; side: Side; keeper: boolean };
 /** A tackle being shown: who fouled whom, where, and how long ago. */
 export type Foul = Point & { fouler: string; victim: string; since: number; card: "yellow" | "red" | null };
-export type Frame = { dots: Dot[]; ball: Point; carrier: string | null; banner: string | null; foul?: Foul | null };
+export type Frame = { dots: Dot[]; ball: Point; carrier: string | null; banner: string | null; shot?: ShotFx | null; foul?: Foul | null };
 
 /** Home team's base spot per position (home attacks to the right). */
 const BASE: Record<Position, Point> = {
@@ -101,6 +101,11 @@ const BANNERS: Partial<Record<MatchEvent["type"], string>> = {
 };
 
 type Scene = "open" | "attack" | "rest" | "celebrate" | "kickoff" | "corner" | "foul";
+
+/** How long the small burst at the keeper's hands stays after a save. */
+export const SAVE_FX_MS = 650;
+/** Extra drawing for a shot: where it was struck from, and the keeper who is diving for it. `save` runs 0..1. */
+export type ShotFx = { from: Point | null; keeper: string | null; save: number | null };
 
 export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly MatchEvent[], times: readonly number[], elapsed: number): Frame {
   const teams = {
@@ -201,6 +206,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   let ball: Point = center;
   let carrier: string | null = null;
   let tackle: Foul | null = null;
+  let shot: ShotFx | null = null;
 
   if (scene === "rest" || scene === "celebrate") {
     const e = events[last];
@@ -210,6 +216,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
     if (scene === "rest" && e.type === "save" && e.keeperId) {
       carrier = e.keeperId;
       placed.set(carrier, ball);
+      if (sinceShot < SAVE_FX_MS) shot = { from: null, keeper: carrier, save: sinceShot / SAVE_FX_MS };
     }
     if (scene === "celebrate") {
       // The scorer runs to the corner and his teammates follow.
@@ -287,8 +294,10 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
       carrier = p >= 0.2 && p < 0.3 ? build : p >= 0.45 && p < 0.52 ? wing : p >= 0.68 && p < 0.82 ? id : null;
     }
     if (p < 0.82) press(other(side), ball);
+    const struck = p >= (penalty ? 0.8 : 0.82);
     const keeper = e.keeperId ?? keeperId(other(side));
     if (keeper && p >= 0.85 && e.type === "save") placed.set(keeper, { x: placed.get(keeper)!.x, y: ball.y });
+    if (struck) shot = { from: shootFrom, keeper: keeper && p >= 0.85 && e.type === "save" ? keeper : null, save: null };
   } else if (scene === "foul") {
     const side = foul!.team as Side;
     const taking = other(side);
@@ -333,7 +342,7 @@ export function frameAt(lineups: Record<Side, MatchTeam>, events: readonly Match
   }
   if (scene === "celebrate") banner = BANNERS.goal!;
   // A sent-off player is already gone from the pitch; the fall of the victim is still shown.
-  return { dots, ball, carrier, banner, foul: tackle };
+  return { dots, ball, carrier, banner, foul: tackle, shot };
 }
 
 /** Eases the drawn positions towards the target frame, so nothing jumps between two scenes. */
@@ -347,7 +356,7 @@ export function smooth(previous: Frame | null, target: Frame, dtMs: number): Fra
     dots: target.dots.map((d) => {
       const from = before.get(d.id);
       // The tackler moves sharply; the usual easing would soften the hit away.
-      return from ? { ...d, ...lerp(from, d, k(d.id === target.foul?.fouler ? 60 : 180)) } : d;
+      return from ? { ...d, ...lerp(from, d, k(d.id === target.foul?.fouler || d.id === target.shot?.keeper ? 60 : 180)) } : d;
     }),
   };
 }

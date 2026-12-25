@@ -63,6 +63,7 @@ export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
   const holder = dots.find((d) => d.id === carrier);
   const foul = ended ? null : (live.foul ?? null);
   const hit = foul !== null && foul.since >= FOUL_LUNGE_MS;
+  const shot = ended ? null : (live.shot ?? null);
   const fouler = foul ? dots.find((d) => d.id === foul.fouler) : undefined;
 
   return (
@@ -81,6 +82,15 @@ export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
         <rect className="mp-tunnel" x={TUNNEL.x - 5} y={TUNNEL.y - 0.4} width="10" height="2.4" />
         {dots.map((d) => {
           const className = `mp-player is-${d.side}${d.keeper ? " is-keeper" : ""}`;
+          if (shot && d.id === shot.keeper) {
+            // The dive: the keeper stretches sideways along the goal line.
+            return (
+              <g key={d.id}>
+                <ellipse className={className} style={{ fill: kits[d.side] }} cx={d.x} cy={d.y} rx="1.7" ry="3.3" transform={`rotate(${d.side === "home" ? 18 : -18} ${d.x} ${d.y})`} />
+                <text className="mp-number" x={d.x} y={d.y}>{numbers.get(d.id)}</text>
+              </g>
+            );
+          }
           return hit && d.id === foul.victim ? (
             <ellipse key={d.id} className={`${className} is-down`} style={{ fill: kits[d.side] }} cx={d.x} cy={d.y} rx="2.8" ry="1.2" transform={`rotate(-20 ${d.x} ${d.y})`} />
           ) : (
@@ -93,6 +103,8 @@ export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
         {hit && foul.card && fouler ? (
           <rect className={`mp-card is-${foul.card}`} x={fouler.x - 1.1} y={fouler.y - 7} width="2.2" height="3.2" rx="0.3" />
         ) : null}
+        {shot?.from && ball ? <line className="mp-shot-trail" x1={shot.from.x} y1={shot.from.y} x2={ball.x} y2={ball.y} /> : null}
+        {shot && shot.save !== null && ball ? <circle className="mp-save-ring" cx={ball.x} cy={ball.y} r={1.4 + shot.save * 3.6} opacity={1 - shot.save} /> : null}
         {ball ? <circle className="mp-ball" cx={ball.x} cy={ball.y} r="1" /> : null}
         {holder ? (
           <text className="mp-name" x={Math.min(Math.max(holder.x, 8), PITCH_W - 8)} y={holder.y < 8 ? holder.y + 5.5 : holder.y - 3}>

@@ -34,3 +34,19 @@
 @keyframes reveal-flash { 0% { opacity: 0.7; } 6% { opacity: 0; } 12% { opacity: 0.45; } 18% { opacity: 0; } }
 @keyframes reveal-shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
 @keyframes reveal-burst { 0% { opacity: 1; translate: 0 0; transform: rotate(calc(var(--i) * 30deg)) translateY(0); } 100% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-170px); } }
+
+/* The pouch tears along the top and the card slides out of it. */
+.tear { display: grid; place-items: center; width: min(250px, 70vw); }
+.tear > * { grid-area: 1 / 1; width: 100%; }
+.tear-pack { display: grid; z-index: 2; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.6)); animation: tear-shake 0.4s ease-in-out; }
+.tear-pack > svg { grid-area: 1 / 1; width: 100%; height: auto; }
+.tear-body { clip-path: polygon(0 17%, 12% 19%, 24% 16.5%, 37% 19%, 50% 16%, 63% 19%, 76% 16.5%, 88% 19%, 100% 17%, 100% 100%, 0 100%); }
+.tear-top { clip-path: polygon(0 0, 100% 0, 100% 17%, 88% 19%, 76% 16.5%, 63% 19%, 50% 16%, 37% 19%, 24% 16.5%, 12% 19%, 0 17%); transform-origin: 90% 17%; animation: tear-off 0.55s cubic-bezier(0.5, 0, 0.8, 0.6) 0.4s both; }
+.tear-card { z-index: 1; filter: drop-shadow(0 0 28px var(--glow)); animation: tear-rise 1.5s cubic-bezier(0.3, 0.7, 0.3, 1) 0.85s both; }
+.is-emerging .tear-pack { animation: tear-shake 0.4s ease-in-out, tear-drop 0.7s ease-in 1.65s forwards; }
+@keyframes tear-shake { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes tear-off { to { opacity: 0; transform: translate(34%, -28%) rotate(28deg); } }
+@keyframes tear-drop { to { opacity: 0; visibility: hidden; transform: translateY(55%); } }
+/* Hidden inside the pouch, up through the opening, then to the front. */
+@keyframes tear-rise { 0% { opacity: 0; transform: translateY(8%) scale(0.74); } 10% { opacity: 1; } 55% { transform: translateY(-24%) scale(0.76); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tear-pack { display: none; } .tear-card { animation: none; } }

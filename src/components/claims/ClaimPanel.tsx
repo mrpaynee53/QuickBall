@@ -4,10 +4,8 @@ import { playSound, unlockSound } from "@/lib/sound";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ClaimReveal } from "./ClaimReveal";
-import { PlayerCard } from "@/components/cards/PlayerCard";
 import type { QuickballCardData } from "@/components/cards/card-types";
 import { Button } from "@/components/ui/Button";
-import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
 import { formatCountdown, type ClaimKind } from "@/server/modules/claims/claim-rules";
 
@@ -62,28 +60,13 @@ function ClaimBox({ info, busy, onClaim }: { info: ClaimInfo; busy: string | nul
   );
 }
 
-export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: string }) {
+export function ClaimPanel({ claims }: { claims: ClaimInfo[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [received, setReceived] = useState<Received[]>([]);
-  const [restored, setRestored] = useState(false);
   // Cards of the claim just made: shown big on top of the page.
   const [showing, setShowing] = useState<string[]>([]);
-  const storageKey = `qb_claims_${userId}`;
-
-  // The claimed cards stay on screen across page changes and reloads.
-  useEffect(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-      if (Array.isArray(saved)) setReceived(saved as Received[]);
-    } catch {}
-    setRestored(true);
-  }, [storageKey]);
-  useEffect(() => {
-    if (!restored) return;
-    try { localStorage.setItem(storageKey, JSON.stringify(received)); } catch {}
-  }, [restored, received, storageKey]);
   async function claim(kind: ClaimKind) {
     unlockSound();
     setBusy(kind);
@@ -97,8 +80,8 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
     }
     playSound("reveal");
     const fresh: Received[] = res.body.cards.map((c) => ({ ...c, kind, decision: "open" }));
-    // Undecided cards pile up: a new claim never removes older ones. Decided ones are cleared.
-    setReceived((list) => [...list.filter((c) => c.decision === "open"), ...fresh]);
+    // Cards are shown once, in the reveal only. They are already in the collection.
+    setReceived(fresh);
     setShowing(fresh.map((c) => c.userCardId));
     router.refresh();
   }
@@ -141,9 +124,6 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
     setShowing([]);
   }
 
-  // Once a card is kept or sold it leaves the page; only undecided ones stay.
-  const waiting = received.filter((c) => c.decision === "open");
-
   return (
     <section className="panel claim-panel" aria-label="Ücretsiz claim">
       <div className="panel-head">
@@ -174,26 +154,6 @@ export function ClaimPanel({ claims, userId }: { claims: ClaimInfo[]; userId: st
         />
       ) : null}
 
-      {waiting.length > 0 ? (
-        <div className="claim-results">
-          <p className="claim-hint">Kartlar koleksiyonuna eklendi. İstersen sat, istersen tut.</p>
-          <div className="claim-cards">
-            {waiting.map((r) => (
-              <div key={r.userCardId} className="claim-card">
-                <PlayerCard card={r.card} />
-                                  <div className="claim-card-actions">
-                    <Button variant="primary" className="btn-small" disabled={busy !== null} onClick={() => keep(indexOf(r.userCardId))}>
-                      Tut
-                    </Button>
-                    <Button variant="secondary" className="btn-small" disabled={busy !== null || r.sellValue === null} onClick={() => sell(indexOf(r.userCardId))}>
-                      {r.sellValue === null ? "Satılamaz" : `Sat +${formatCoins(r.sellValue)}`}
-                    </Button>
-                  </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }

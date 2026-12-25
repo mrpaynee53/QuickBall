@@ -97,3 +97,21 @@ test("at full time the players stop, walk to the tunnel and leave an empty pitch
   assert.equal(count, 0);
   assert.equal(walkOffFrame(last, 20_000).ball, null);
 });
+
+test("a save shows a diving keeper and a burst; quiet play shows nothing", () => {
+  let saves = 0;
+  for (let seed = 0; seed < 40; seed++) {
+    const { events } = simulateMatch({ seed, ...lineups });
+    const times = eventTimes(events);
+    assert.equal(frameAt(lineups, events, times, 0).shot, null);
+    events.forEach((e, i) => {
+      if (e.type !== "save" || times.some((t, j) => j !== i && Math.abs(t - times[i]) < 1000)) return;
+      const after = frameAt(lineups, events, times, times[i] + 100).shot;
+      assert.equal(after?.keeper, e.keeperId);
+      assert.ok(after?.save !== null);
+      assert.ok(frameAt(lineups, events, times, times[i] - 50).shot?.from);
+      saves++;
+    });
+  }
+  assert.ok(saves > 20);
+});

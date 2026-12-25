@@ -10,6 +10,7 @@ export function WeeklyTasks({ data }: { data: ReturnType<typeof computeWeeklyTas
         <TaskReward done={data.tasks.filter((t) => t.done).length} total={data.tasks.length} claimed={data.rewardClaimed} url="/api/tasks/weekly" pack="Special Pack" />
       </div>
       <TaskList tasks={data.tasks} />
+      <small className="panel-note">Her pazartesi 00:00’da sıfırlanır (Türkiye saati).</small>
     </section>
   );
 }

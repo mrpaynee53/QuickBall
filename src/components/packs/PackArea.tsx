@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
+import { PackArt } from "./PackArt";
 import { PackReveal } from "./PackReveal";
 import "../social/social.css";
 
 export type PackInfo = { id: string; name: string; price: number; description: string };
-export type PendingInfo = { id: string; packName: string; sellValue: number | null; card: QuickballCardData };
+export type PendingInfo = { id: string; pack: string; packName: string; sellValue: number | null; card: QuickballCardData };
 export type OwnedPackInfo = { id: string; name: string; from: string };
 
 const ACCENT: Record<string, string> = { GOLD: "pack-card", SPECIAL: "pack-card pack-card-special", ICONS: "pack-card pack-card-icons" };
@@ -93,7 +94,7 @@ export function PackArea({ packs, balance, pending, owned = [], opened = null }:
         </div>
       ) : null}
 
-      {pending && pending.id === fresh ? <PackReveal key={pending.id} card={pending.card} onDone={() => setFresh(null)} /> : null}
+      {pending && pending.id === fresh ? <PackReveal key={pending.id} pack={pending.pack} card={pending.card} onDone={() => setFresh(null)} /> : null}
 
       {pending ? (
         <section className="panel pack-result">
@@ -143,7 +144,7 @@ export function PackArea({ packs, balance, pending, owned = [], opened = null }:
               return (
                 <section key={pack.id} className={ACCENT[pack.id] ?? "pack-card"}>
                   <div className="pack-art">
-                    <Icon name="packs" size={72} />
+                    <PackArt pack={pack.id} className="pack-image" />
                   </div>
                   <h2>{pack.name}</h2>
                   <p>{pack.description}</p>

@@ -8,16 +8,37 @@ import { flagUrl } from "@/components/cards/country-flags";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import type { QuickballCardData } from "@/components/cards/card-types";
 import { Button } from "@/components/ui/Button";
+import { PackArt } from "./PackArt";
 import { revealFor } from "./pack-reveal-logic";
 import "./pack-reveal.css";
 
 const FINAL = 4;
 /** How long each step of a big reveal stays: dark, flag, position, emblem. */
 const STEP_MS = [1200, 1200, 1200, 1400];
+/** How long the pack takes to tear open before the clues of a big reveal start. */
+const TEAR_MS = 1500;
 
-export function PackReveal({ card, onDone }: { card: QuickballCardData; onDone: () => void }) {
+/** The pouch in two pieces: the strip above the tear line and the rest. */
+function TearingPack({ pack }: { pack: string }) {
+  return (
+    <div className="tear-pack" aria-hidden="true">
+      <PackArt pack={pack} className="tear-body" />
+      <PackArt pack={pack} className="tear-top" />
+    </div>
+  );
+}
+
+export function PackReveal({ pack, card, onDone }: { pack: string; card: QuickballCardData; onDone: () => void }) {
   const { theme, big } = revealFor(card.card_category, card.ovr);
   const [step, setStep] = useState(big ? 0 : FINAL);
+  // A big reveal tears the pack first; otherwise the card comes straight out of it.
+  const [torn, setTorn] = useState(!big);
+  useEffect(() => {
+    if (torn) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(() => setTorn(true), reduced ? 0 : TEAR_MS);
+    return () => clearTimeout(timer);
+  }, [torn]);
   const icon = card.card_category === "ICON";
   const emblem = icon ? ICON_EMBLEM : clubEmblem(card.club);
   const flag = flagUrl(card.country);
@@ -27,11 +48,11 @@ export function PackReveal({ card, onDone }: { card: QuickballCardData; onDone: 
   }, [step, big]);
 
   useEffect(() => {
-    if (step >= FINAL) return;
+    if (!torn || step >= FINAL) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = setTimeout(() => setStep(reduced ? FINAL : step + 1), reduced ? 0 : STEP_MS[step]);
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [step, torn]);
 
   return (
     <div className={`reveal reveal-${theme}${big ? " reveal-big" : ""}${step === FINAL ? " reveal-done" : ""}`} role="dialog" aria-modal="true" aria-label="Paket açılışı">
@@ -42,10 +63,23 @@ export function PackReveal({ card, onDone }: { card: QuickballCardData; onDone: 
           : null}
       </div>
       <div className="reveal-stage">
-        {step === FINAL ? (
-          <div className="reveal-card">
-            <PlayerCard card={card} />
+        {!torn ? (
+          <div className="tear">
+            <TearingPack pack={pack} />
           </div>
+        ) : step === FINAL ? (
+          big ? (
+            <div className="reveal-card">
+              <PlayerCard card={card} />
+            </div>
+          ) : (
+            <div className="tear is-emerging">
+              <div className="tear-card">
+                <PlayerCard card={card} />
+              </div>
+              <TearingPack pack={pack} />
+            </div>
+          )
         ) : (
           <div className="reveal-clue" key={step}>
             {step === 1 ? (
@@ -61,7 +95,11 @@ export function PackReveal({ card, onDone }: { card: QuickballCardData; onDone: 
           </div>
         )}
       </div>
-      <Button variant={step === FINAL ? "primary" : "secondary"} className="reveal-button" autoFocus onClick={() => (step === FINAL ? onDone() : setStep(FINAL))}>
+      <Button variant={step === FINAL ? "primary" : "secondary"} className="reveal-button" autoFocus onClick={() => {
+          if (step === FINAL) return onDone();
+          setTorn(true);
+          setStep(FINAL);
+        }}>
         {step === FINAL ? "Devam" : "Geç"}
       </Button>
     </div>
