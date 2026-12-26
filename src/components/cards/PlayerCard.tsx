@@ -38,7 +38,7 @@ export function PlayerCard({
   const { primary, secondary } = getPrimaryAndAltPos(
     card.shown_position ? [card.shown_position, ...card.positions_raw.split(" ").filter((p) => p !== card.shown_position)].join(" ") : card.positions_raw,
   );
-  const avatar = card.avatar_url || artById[card.card_key];
+  const avatar = artById[card.card_key] || card.avatar_url?.replace(/^\/public\//, "/");
   const showImage = Boolean(avatar) && failedUrl !== avatar;
 
   const flag = flagUrl(card.country);
