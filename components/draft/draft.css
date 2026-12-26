@@ -1,0 +1,44 @@
+.draft-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: 14px; background: linear-gradient(120deg, #1a2446, #0d1328); border: 1px solid #2b3760; }
+.draft-head h2 { margin: 0; font-size: 1.2rem; }
+.draft-head small { color: var(--text-2); }
+.draft-numbers { display: flex; gap: var(--space-4); text-align: center; }
+.draft-numbers b { display: block; font-size: 1.6rem; line-height: 1.1; }
+.draft-numbers div:nth-child(2) b { color: var(--accent); }
+.draft-captain { position: absolute; z-index: 3; top: -6px; right: -6px; background: var(--gold); color: #111; border-radius: 50%; width: 22px; height: 22px; font: 800 13px/22px sans-serif; text-align: center; }
+.draft-bench { display: flex; gap: var(--space-2); overflow-x: auto; padding: var(--space-3); border-radius: 14px; background: #0d1328; border: 1px solid #2b3760; justify-content: safe center; }
+.draft-bench .stadium-slot { position: relative; flex: none; width: 62px; transform: none; container-type: inline-size; margin-bottom: 8px; }
+.draft-bench .card-back b { font-size: 26cqw; }
+
+.draft-formations { display: grid; gap: var(--space-4); }
+@media (min-width: 800px) { .draft-formations { grid-template-columns: 230px 1fr; align-items: start; } }
+.draft-formation-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.draft-formation { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); border: 2px solid transparent; border-radius: 12px; background: #0d1328; color: inherit; font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.draft-formation.is-on { border-color: #fff; }
+.draft-mini { flex: none; width: 64px; height: 56px; }
+.draft-preview { text-align: center; }
+.draft-preview h2 { margin: 0; }
+.draft-preview p { color: var(--text-2); margin: 4px 0; }
+
+.draft-overlay { position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; align-items: center; background: rgba(6, 9, 20, 0.9); padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-3) calc(90px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+.draft-overlay h2 { font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+.draft-offers { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin-top: var(--space-5); max-width: 1200px; }
+.draft-offer { width: min(42vw, 196px); display: flex; flex-direction: column; gap: var(--space-2); border-radius: 12px; animation: draft-flip 0.45s ease-out both; }
+.draft-offer-card { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 7%; transition: transform 0.15s; }
+.draft-offer-card:hover, .draft-offer-card:focus-visible { transform: translateY(-6px) scale(1.03); }
+.draft-offer.is-mid { animation-name: draft-rise; animation-duration: 0.7s; }
+.draft-offer.is-mid .draft-offer-card { box-shadow: 0 0 20px #4cc9f0; }
+.draft-offer.is-high { animation-name: draft-walkout; animation-duration: 1.4s; }
+.draft-offer.is-high .draft-offer-card { animation: draft-glow 1.2s ease-in-out infinite alternate; }
+.draft-flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle, rgba(255, 209, 80, 0.85), transparent 65%); animation: draft-flash 1.6s ease-out both; }
+.draft-bar { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-3) calc(var(--space-3) + 70px + env(safe-area-inset-bottom, 0px)); background: #0a0f22; border-top: 2px solid var(--accent); }
+@keyframes draft-flip { from { opacity: 0; transform: rotateY(90deg); } to { opacity: 1; transform: none; } }
+@keyframes draft-rise { from { opacity: 0; transform: translateY(50px) scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes draft-walkout { 0% { opacity: 0; transform: scale(0.2) rotateY(180deg); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
+@keyframes draft-glow { from { box-shadow: 0 0 10px #ffd150; } to { box-shadow: 0 0 36px #ffd150; } }
+@keyframes draft-flash { 0%, 45% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .draft-offer, .draft-offer-card, .draft-flash { animation: none !important; } .draft-flash { display: none; } }
+@media (max-width: 600px) {
+  .draft-offers { gap: 10px 8px; margin-top: var(--space-3); }
+  .draft-offer { width: 28vw; gap: 4px; }
+  .draft-offer .btn { min-height: 34px; padding: 0 4px; font-size: 0.72rem; }
+}

@@ -1,0 +1,13 @@
+.stadium { position: relative; container-type: size; width: 100%; max-width: 920px; margin: var(--space-3) auto; aspect-ratio: 68 / 100; border-radius: 16px; overflow: hidden; background: radial-gradient(120% 70% at 50% 0%, #2a3658 0%, #0b1022 70%); border: 1px solid #2b3760; }
+@media (min-width: 800px) { .stadium { aspect-ratio: 5 / 4; } }
+.stadium-grass { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stadium-formation { position: absolute; left: 4%; bottom: 3%; font-size: clamp(1.4rem, 7cqw, 3.6rem); font-weight: 900; color: rgba(255, 255, 255, 0.22); pointer-events: none; }
+.stadium-slot { position: absolute; z-index: 1; width: min(17.5cqw, 11.8cqh); transform: translate(-50%, -55%); padding: 0; border: 0; background: none; color: inherit; font: inherit; border-radius: 10px; touch-action: manipulation; }
+button.stadium-slot { cursor: pointer; }
+button.stadium-slot:hover .card-back { filter: brightness(1.2); transform: translateY(-3px); }
+.stadium-slot:focus-visible, .stadium-slot.is-swap-from { outline: 3px dashed var(--gold); outline-offset: 2px; }
+.stadium-slot.is-preview { outline: 3px dashed var(--accent); outline-offset: 2px; }
+.stadium-pos { position: absolute; top: calc(100% - 4px); left: 50%; transform: translateX(-50%); z-index: 2; padding: 1px 8px; border-radius: 999px; background: rgba(8, 12, 26, 0.95); border: 1px solid #3a4775; font-size: clamp(0.55rem, 2.4cqw, 0.75rem); font-weight: 800; color: #fff; white-space: nowrap; }
+.card-back { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 4.2; background: linear-gradient(160deg, #46d3f5, #1687b8 70%); clip-path: polygon(8% 0, 92% 0, 100% 6%, 100% 82%, 50% 100%, 0 82%, 0 6%); box-shadow: inset 0 0 0 3px #f2d27a; transition: transform 0.15s; }
+.card-back b { font-size: min(6cqw, 4cqh); font-weight: 900; font-style: italic; color: rgba(255, 255, 255, 0.92); width: 66%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 3px solid rgba(255, 255, 255, 0.75); border-radius: 50%; }
+.stadium.is-compact .stadium-slot { width: min(17.5cqw, 9.8cqh); }
