@@ -54,3 +54,12 @@ h1, h2, .btn { font-family: var(--font-head); font-style: italic; font-weight: 8
 .content:has(.dash) { max-width: 1200px; }
 .panel.is-key, .dash-hero, .club-strip { border-bottom: 3px solid var(--accent); }
 .dash-hero, .club-strip { background: linear-gradient(#12261f, #111830); }
+
+/* Thin accent scrollbars instead of the grey system bar. */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent; }
+}

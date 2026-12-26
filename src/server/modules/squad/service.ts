@@ -1,5 +1,6 @@
 // Squad reading and editing. Server only. Every edit runs in one transaction with the player's row
 // locked (the same lock the sell and claim services use), so a sale and a squad change never overlap.
+import { upgraded } from "@/server/modules/upgrades/upgrade-logic";
 import { prisma } from "@/server/db/client";
 import { lockUser, type Tx } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, SLOT_COUNT, STARTER_COUNT, BENCH_COUNT, getFormation } from "./formations";
@@ -31,12 +32,12 @@ export async function getSquad(userId: string) {
     where: { userId },
     select: {
       formation: true,
-      slots: { select: { slotIndex: true, userCardId: true, userCard: { select: { shirtNumber: true, card: { select: CARD_SELECT } } } } },
+      slots: { select: { slotIndex: true, userCardId: true, userCard: { select: { upgrade: true, shirtNumber: true, card: { select: CARD_SELECT } } } } },
     },
   });
   const slots: ({ userCardId: string; card: NonNullable<typeof squad>["slots"][number]["userCard"]["card"]; number: number | null } | null)[] =
     Array.from({ length: SLOT_COUNT }, () => null);
-  for (const s of squad?.slots ?? []) slots[s.slotIndex] = { userCardId: s.userCardId, card: s.userCard.card, number: s.userCard.shirtNumber };
+  for (const s of squad?.slots ?? []) slots[s.slotIndex] = { userCardId: s.userCardId, card: upgraded(s.userCard.card, s.userCard.upgrade), number: s.userCard.shirtNumber };
   return { formation: squad?.formation ?? DEFAULT_FORMATION, slots };
 }
 
@@ -109,7 +110,7 @@ export async function editSquad(userId: string, action: TeamAction): Promise<Res
         for (const [i, p] of picked.entries()) {
           const copy = await tx.userCard.findFirst({
             where: { ownerId: userId, cardId: p.cardId },
-            orderBy: { acquiredAt: "asc" },
+            orderBy: [{ upgrade: "desc" }, { acquiredAt: "asc" }],
             select: { id: true },
           });
           if (copy) bench[i] = { userCardId: copy.id, ...p };
@@ -155,11 +156,11 @@ export async function listPickerCards(userId: string, f: PickerQuery) {
     take: PICKER_PAGE_SIZE,
     select: {
       ...CARD_SELECT,
-      owners: { where: { ownerId: userId }, orderBy: { acquiredAt: "asc" }, take: 1, select: { id: true } },
+      owners: { where: { ownerId: userId }, orderBy: [{ upgrade: "desc" }, { acquiredAt: "asc" }], take: 1, select: { id: true, upgrade: true } },
     },
   });
   const items = rows.flatMap(({ owners, ...card }) =>
-    owners[0] ? [{ userCardId: owners[0].id, inSquad: inSquad.has(card.id), card }] : [],
+    owners[0] ? [{ userCardId: owners[0].id, inSquad: inSquad.has(card.id), card: upgraded(card, owners[0].upgrade) }] : [],
   );
   return { items, total, page, pageCount };
 }

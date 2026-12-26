@@ -1,3 +1,4 @@
+import { upgraded } from "@/server/modules/upgrades/upgrade-logic";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -20,6 +21,7 @@ import { toCardViewData } from "@/components/cards/card-adapter";
 import { DevGrantPanel } from "@/components/collection/DevGrantPanel";
 import { PositionTrainer } from "@/components/collection/PositionTrainer";
 import { SellCardButton } from "@/components/collection/SellCardButton";
+import { CardUpgrader } from "@/components/collection/CardUpgrader";
 import { BulkSell } from "@/components/collection/BulkSell";
 import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
 import { Pagination } from "@/components/collection/Pagination";
@@ -130,11 +132,11 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
           ) : (
             <>
               <BulkSell
-                items={items.map(({ card, count }) => {
-                  const value = sellValueOrNull(card.ovr);
+                items={items.map(({ card, count, upgrade, sellUpgrade }) => {
+                  const value = sellValueOrNull(card.ovr + sellUpgrade);
                   const stat = stats.get(card.id) ?? EMPTY_STAT;
                   const learned = learnedByCard.get(card.id) ?? [];
-                  const view = toCardViewData(withLearnedPositions(card, learnedByCard));
+                  const view = toCardViewData(withLearnedPositions(upgraded(card, upgrade), learnedByCard));
                   return {
                     id: card.id,
                     count,
@@ -142,7 +144,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                     details: [
                       ["Oyuncu", card.playerName],
                       ["Kart türü", CATEGORY_LABELS[card.category] ?? card.category],
-                      ["OVR", String(card.ovr)],
+                      ["OVR", upgrade ? `${card.ovr + upgrade} (+${upgrade})` : String(card.ovr)],
                       ["Pozisyon", view.positions_raw || "-"],
                       ["Ülke", view.country ?? "-"],
                       ["Kulüp", view.club ?? "-"],
@@ -157,7 +159,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                     ] as [string, string][],
                     card: <PlayerCard card={view} />,
                     action: value !== null ? <SellCardButton cardId={card.id} payout={value} copies={count} /> : null,
-                    extra: <PositionTrainer cardId={card.id} learnable={learnablePositions(card.positions, learned)} learned={learned} price={POSITION_TRAINING_PRICE} />,
+                    extra: (<><PositionTrainer cardId={card.id} learnable={learnablePositions(card.positions, learned)} learned={learned} price={POSITION_TRAINING_PRICE} /><CardUpgrader cardId={card.id} /></>),
                   };
                 })}
               />

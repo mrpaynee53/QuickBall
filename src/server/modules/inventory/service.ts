@@ -36,10 +36,19 @@ export async function listCollection(ownerId: string, f: CollectionFilters) {
     select: {
       id: true, playerName: true, category: true, isHolo: true, ovr: true,
       positions: true, country: true, club: true, league: true, imageUrl: true,
-      _count: { select: { owners: { where: { ownerId } } } },
+      owners: { where: { ownerId }, select: { upgrade: true, squadSlot: { select: { id: true } } } },
     },
   });
-  const items = rows.map(({ _count, ...card }) => ({ card, count: _count.owners }));
+  const items = rows.map(({ owners, ...card }) => {
+    // Shown: the best copy. Sold first: a copy outside the squad with the fewest upgrades (same order as sell-service).
+    const spare = owners.filter((o) => !o.squadSlot);
+    return {
+      card,
+      count: owners.length,
+      upgrade: Math.max(0, ...owners.map((o) => o.upgrade)),
+      sellUpgrade: Math.min(...(spare.length ? spare : owners).map((o) => o.upgrade)),
+    };
+  });
   return { items, total, copies, page, pageCount };
 }
 

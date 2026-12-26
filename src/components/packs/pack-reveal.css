@@ -50,3 +50,18 @@
 /* Hidden inside the pouch, up through the opening, then to the front. */
 @keyframes tear-rise { 0% { opacity: 0; transform: translateY(8%) scale(0.74); } 10% { opacity: 1; } 55% { transform: translateY(-24%) scale(0.76); } 100% { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tear-pack { display: none; } .tear-card { animation: none; } }
+
+/* Walkout: the open pouch waits low on the stage while the clues rise out of its mouth. */
+.tear.is-walkout { min-height: 370px; align-items: center; }
+.is-walkout .tear-pack { transform: translateY(38%) scale(0.8); transition: transform 0.5s ease; }
+.is-walkout .reveal-clue { z-index: 3; align-self: start; justify-self: center; animation: clue-rise 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.is-walkout.is-final .tear-card { animation-delay: 0s; animation-duration: 1.6s; }
+.is-walkout.is-final .tear-pack { animation: tear-drop 0.7s ease-in 1s forwards; }
+.is-walkout.is-final .tear-top { animation: none; opacity: 0; }
+@keyframes clue-rise { 0% { opacity: 0; transform: translateY(170px) scale(0.35); } 40% { opacity: 1; transform: translateY(-8px) scale(1.08); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .is-walkout .reveal-clue { animation: none; } }
+/* translate/scale keep their place while the shake and drop animations use transform. */
+.is-walkout .tear-pack { transform: none; translate: 0 38%; scale: 0.8; }
+.is-walkout.is-final .tear-card { animation: walkout-card 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+@keyframes walkout-card { 0% { opacity: 0; transform: translateY(48%) scale(0.6); } 15% { opacity: 1; } 55% { transform: translateY(-14%) scale(0.82); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .is-walkout.is-final .tear-card { animation: none; } }

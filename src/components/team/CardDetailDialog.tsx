@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import type { QuickballCardData } from "@/components/cards/card-types";
+import { CardUpgrader } from "@/components/collection/CardUpgrader";
 import { PositionTrainer } from "@/components/collection/PositionTrainer";
 import { Button } from "@/components/ui/Button";
 import { formatCoins } from "@/lib/format";
@@ -55,7 +56,7 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
     return () => controller.abort();
   }, [card.card_key, reload]);
 
-  const value = sellValueOrNull(card.ovr);
+  const value = sellValueOrNull(detail?.sellOvr ?? card.ovr);
   const stat = detail?.stat;
   const dash = (v: string | null | undefined) => v || "-";
   const rows: [string, string][] = [
@@ -142,6 +143,8 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
         {detail ? (
           <PositionTrainer cardId={card.card_key} learnable={detail.learnable} learned={detail.learned} price={detail.price} onLearned={() => setReload((n) => n + 1)} />
         ) : null}
+
+        <CardUpgrader cardId={card.card_key} onDone={() => dialog.current?.close()} />
 
         <Button variant="secondary" onClick={() => dialog.current?.close()}>
           Kapat

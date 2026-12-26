@@ -1,6 +1,7 @@
 // Friend matches: invite, accept (the server plays the match once both are ready), decline, cancel, read. Server only.
 // The result is decided here by the pure engine in src/engine/match and stored with its seed and event log;
 // the browser only replays the log (ARCHITECTURE.md section 4). No coins or packs are given yet (owner: rewards later).
+import { upgraded } from "@/server/modules/upgrades/upgrade-logic";
 import { randomInt, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
@@ -51,6 +52,7 @@ async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null>
             select: {
               id: true,
               shirtNumber: true,
+              upgrade: true,
               card: { select: { id: true, playerName: true, category: true, isHolo: true, ovr: true, positions: true, country: true, club: true, league: true } },
             },
           },
@@ -63,7 +65,7 @@ async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null>
   const slots: SquadCopy[] = Array.from({ length: SLOT_COUNT }, () => null);
   const cardIds: Record<string, string> = {};
   for (const s of squad.slots) {
-    slots[s.slotIndex] = { userCardId: s.userCard.id, card: withLearnedPositions(s.userCard.card, learned), number: s.userCard.shirtNumber };
+    slots[s.slotIndex] = { userCardId: s.userCard.id, card: withLearnedPositions(upgraded(s.userCard.card, s.userCard.upgrade), learned), number: s.userCard.shirtNumber };
     cardIds[s.userCard.id] = s.userCard.card.id;
   }
   // Same rating rule as the campaign: OVR + chemistry / 10, minus the out-of-position penalty.

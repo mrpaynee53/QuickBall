@@ -63,37 +63,29 @@ export function PackReveal({ pack, card, onDone }: { pack: string; card: Quickba
           : null}
       </div>
       <div className="reveal-stage">
-        {!torn ? (
-          <div className="tear">
-            <TearingPack pack={pack} />
-          </div>
-        ) : step === FINAL ? (
-          big ? (
-            <div className="reveal-card">
+        {/* One pack for the whole walkout: it tears once, stays open, and everything comes out of it. */}
+        <div className={`tear${big ? " is-walkout" : " is-emerging"}${step === FINAL ? " is-final" : ""}`}>
+          {torn && step < FINAL ? (
+            <div className="reveal-clue" key={step}>
+              {step === 1 ? (
+                flag ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={flag} alt={card.country ?? ""} />
+                ) : (
+                  <strong>{card.country ?? "?"}</strong>
+                )
+              ) : null}
+              {step === 2 ? <strong>{card.positions_raw?.split(/[\s,·/]+/)[0] ?? "?"}</strong> : null}
+              {step === 3 ? emblem ? <ClubEmblem emblem={emblem} title={icon ? "Icon" : (card.club ?? "")} /> : <strong>{card.club ?? "?"}</strong> : null}
+            </div>
+          ) : null}
+          {step === FINAL ? (
+            <div className="tear-card">
               <PlayerCard card={card} />
             </div>
-          ) : (
-            <div className="tear is-emerging">
-              <div className="tear-card">
-                <PlayerCard card={card} />
-              </div>
-              <TearingPack pack={pack} />
-            </div>
-          )
-        ) : (
-          <div className="reveal-clue" key={step}>
-            {step === 1 ? (
-              flag ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={flag} alt={card.country ?? ""} />
-              ) : (
-                <strong>{card.country ?? "?"}</strong>
-              )
-            ) : null}
-            {step === 2 ? <strong>{card.positions_raw?.split(/[\s,·/]+/)[0] ?? "?"}</strong> : null}
-            {step === 3 ? emblem ? <ClubEmblem emblem={emblem} title={icon ? "Icon" : (card.club ?? "")} /> : <strong>{card.club ?? "?"}</strong> : null}
-          </div>
-        )}
+          ) : null}
+          <TearingPack pack={pack} />
+        </div>
       </div>
       <Button variant={step === FINAL ? "primary" : "secondary"} className="reveal-button" autoFocus onClick={() => {
           if (step === FINAL) return onDone();

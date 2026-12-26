@@ -576,3 +576,9 @@ Do not silently decide these details. Propose options and request approval befor
 
 - Holo cards are rated 2 above the card file, so their value rises; Special Pack price 155,000 -> 240,000 to keep the ~20% average loss (owner decision).
 - Goal bonus: 1,000 coins per goal, friend matches only, no daily cap. Friend matches are limited to 5 a day per player. Friend-match win rewards: coin 46, Gold 35, Special 12, Icons 7. Draw: 5,000 each.
+
+## 16. CARD UPGRADES (owner decision, 2026-12-26)
+
+- A single owned copy can gain at most +3 OVR, never above 95. Other copies do not change.
+- Price: base value + all upgrade payments = 110% of the value of the reached rating (90 to 93 = 1,600,000).
+- The upgraded rating counts for matches and for the sell value. Upgrades cannot be undone.

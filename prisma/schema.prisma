@@ -127,6 +127,8 @@ model UserCard {
   squadSlot  SquadSlot?
   /// Shirt number 1-99 chosen by the owner; null = the default for the position.
   shirtNumber Int?
+  /// Bought rating points of this copy, 0-3 (GAME_DESIGN.md section 16).
+  upgrade    Int      @default(0)
 
   @@index([ownerId])
   @@index([ownerId, cardId])
@@ -143,6 +145,7 @@ enum CoinTransactionType {
   ADMIN_GRANT
   BET_STAKE
   BET_PAYOUT
+  CARD_UPGRADE
 }
 
 /// Append-only coin ledger (GAME_DESIGN.md section 9). Rows are only ever inserted, never updated

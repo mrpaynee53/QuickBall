@@ -6,6 +6,8 @@ import { getLearnedPositions } from "@/server/modules/positions/service";
 
 export type CardDetail = {
   copies: number;
+  /** Rating of the copy that "Sat" would sell. */
+  sellOvr: number;
   /** The card's own positions followed by the ones the player learned. */
   positions: string[];
   stat: CardStat;
@@ -18,11 +20,14 @@ export type CardDetail = {
 export async function getCardDetail(userId: string, cardId: string): Promise<CardDetail | null> {
   const copies = await prisma.userCard.count({ where: { ownerId: userId, cardId } });
   if (copies === 0) return null;
-  const card = await prisma.card.findUnique({ where: { id: cardId }, select: { positions: true } });
+  const card = await prisma.card.findUnique({ where: { id: cardId }, select: { positions: true, ovr: true } });
   if (!card) return null;
   const [stats, learnedByCard] = await Promise.all([getPlayerStats(userId, [cardId]), getLearnedPositions(userId, [cardId])]);
   const learned = learnedByCard.get(cardId) ?? [];
+  const sold = await prisma.userCard.findFirst({ where: { ownerId: userId, cardId }, orderBy: { upgrade: "asc" }, select: { upgrade: true } });
+  const spare = await prisma.userCard.findFirst({ where: { ownerId: userId, cardId, squadSlot: null }, orderBy: { upgrade: "asc" }, select: { upgrade: true } });
   return {
+    sellOvr: card.ovr + ((spare ?? sold)?.upgrade ?? 0),
     copies,
     positions: [...new Set([...card.positions, ...learned])],
     stat: stats.get(cardId) ?? EMPTY_STAT,
