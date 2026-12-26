@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { BotEmblem } from "@/components/campaign/BotEmblem";
 import { PlayButton } from "@/components/campaign/PlayButton";
+import { StadiumPitch, onPitch } from "@/components/pitch/StadiumPitch";
 import { formatCoins } from "@/lib/format";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { BOT_CHEMISTRY, CAMPAIGN_LEVELS, parseLevel } from "@/server/modules/matches/campaign-logic";
@@ -62,22 +63,18 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
       </p>
       <PlayButton level={team.level} unlocked={team.unlocked} remainingMs={team.remainingMs} />
 
-      <div className="pitch" role="group" aria-label={`${team.name} ilk 11`}>
-        <span className="pitch-formation" aria-hidden="true">{formation.id}</span>
-        <div className="pitch-lines" aria-hidden="true" />
+      <StadiumPitch label={`${team.name} ilk 11`} formation={formation.id}>
         {layout.map((slot) => {
           const p = team.players[order[slot.index]];
+          const at = onPitch(slot.x, slot.y);
           return (
-            <div key={slot.index} className="slot slot-pitch level-slot" style={{ left: `${slot.x}%`, top: `${slot.y}%` }} aria-label={`${p.card.player_name}, ${p.card.ovr}`}>
-              <span className="slot-card">
-                <CardThumb card={p.card} />
-                <span className="slot-label">{p.card.player_name.split(" ").pop()}</span>
-              </span>
-              <span className="slot-foot" aria-hidden="true"><b>{slot.position}</b></span>
+            <div key={slot.index} className="stadium-slot" style={{ left: `${at.x}%`, top: `${at.y}%` }} aria-label={`${p.card.player_name}, ${p.card.ovr}`}>
+              <CardThumb card={p.card} />
+              <span className="stadium-pos">{slot.position}</span>
             </div>
           );
         })}
-      </div>
+      </StadiumPitch>
 
       <section className="qb-bench" aria-label={`${team.name} yedekleri`}>
         <div className="qb-bench-bar"><strong>Yedekler</strong></div>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import { CardThumb } from "@/components/cards/CardThumb";
 import type { QuickballCardData } from "@/components/cards/card-types";
-import { PlayerCard } from "@/components/cards/PlayerCard";
+import { CardBack, StadiumPitch, onPitch } from "@/components/pitch/StadiumPitch";
 import { Button } from "@/components/ui/Button";
 import { benchBonus } from "@/lib/bench-bonus";
 import { teamChemistry } from "@/lib/chemistry";
@@ -14,11 +14,59 @@ import { postJson } from "@/lib/post-json";
 import { playSound, unlockSound } from "@/lib/sound";
 import { DRAFT_COINS, DRAFT_ENTRY, DRAFT_ROUNDS, draftFits, draftPositions } from "@/server/modules/draft/draft-logic";
 import type { DraftState } from "@/server/modules/draft/service";
+import { formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { positionFit } from "@/server/modules/squad/position-fit";
 import "./draft.css";
 
 type Slot = NonNullable<DraftState["run"]>["squad"][number];
 const tier = (ovr: number) => (ovr >= 88 ? "high" : ovr >= 84 ? "mid" : "low");
+
+function MiniPitch({ id }: { id: string }) {
+  const formation = getFormation(id);
+  return (
+    <svg className="draft-mini" viewBox="0 0 100 100" aria-hidden="true">
+      <polygon points="12,2 88,2 100,98 0,98" fill="#175033" />
+      {formation ? formationLayout(formation).map((s) => {
+        const p = onPitch(s.x, s.y);
+        return <circle key={s.index} cx={p.x} cy={p.y} r="5.5" fill="#fff" />;
+      }) : null}
+    </svg>
+  );
+}
+
+/** Pick one of the offered formations, with a big preview. */
+function FormationPicker({ formations, busy, onPick }: { formations: string[]; busy: boolean; onPick: (id: string) => void }) {
+  const [on, setOn] = useState(formations[0]);
+  return (
+    <div className="draft-formations">
+      <div className="draft-formation-list">
+        <h2>Diziliş seç</h2>
+        {formations.map((f) => (
+          <button type="button" key={f} className={`draft-formation${f === on ? " is-on" : ""}`} aria-pressed={f === on} onClick={() => setOn(f)}>
+            <MiniPitch id={f} />
+            {f}
+          </button>
+        ))}
+      </div>
+      <div className="draft-preview">
+        <h2>Diziliş: {on}</h2>
+        <p>Dizilişi seçtikten sonra değiştiremezsin.</p>
+        <Button variant="primary" disabled={busy} onClick={() => onPick(on)}>Bu dizilişi seç</Button>
+        <StadiumPitch label={`${on} dizilişi`} formation={on}>
+          {formationLayout(getFormation(on)!).map((s) => {
+            const p = onPitch(s.x, s.y);
+            return (
+              <span key={s.index} className="stadium-slot" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+                <CardBack />
+                <span className="stadium-pos">{s.position}</span>
+              </span>
+            );
+          })}
+        </StadiumPitch>
+      </div>
+    </div>
+  );
+}
 
 /** Team numbers of a squad, the same way the Team screen and the match count them. */
 function teamNumbers(squad: Slot[]) {
@@ -91,19 +139,23 @@ export function DraftBoard({ state }: { state: DraftState }) {
     }
   }
 
-  const slot = (s: Slot, pitch: boolean) => (
-    <button
-      type="button"
-      key={s.index}
-      className={`slot ${pitch ? "slot-pitch" : "slot-bench"}${swapFrom === s.index ? " is-swap-from" : ""}${preview && s.index === target ? " is-preview" : ""}`}
-      style={pitch ? ({ left: `${s.x}%`, top: `${s.y}%` } as CSSProperties) : undefined}
-      aria-label={s.card ? s.card.player_name : `${s.label} seç`}
-      onClick={() => tap(s)}
-    >
-      {s.card ? <span className="slot-card"><CardThumb card={s.card} /></span> : <span className="slot-empty"><b>+</b><small>{s.label}</small></span>}
-      {run?.captainSlot === s.index ? <span className="draft-captain">C</span> : null}
-    </button>
-  );
+  const slot = (s: Slot, pitch: boolean) => {
+    const p = onPitch(s.x, s.y);
+    return (
+      <button
+        type="button"
+        key={s.index}
+        className={`stadium-slot${swapFrom === s.index ? " is-swap-from" : ""}${preview && s.index === target ? " is-preview" : ""}`}
+        style={pitch ? ({ left: `${p.x}%`, top: `${p.y}%` } as CSSProperties) : undefined}
+        aria-label={s.card ? s.card.player_name : `${s.label} seç`}
+        onClick={() => tap(s)}
+      >
+        {s.card ? <CardThumb card={s.card} /> : <CardBack />}
+        <span className="stadium-pos">{s.label}</span>
+        {run?.captainSlot === s.index ? <span className="draft-captain">C</span> : null}
+      </button>
+    );
+  };
 
   return (
     <section className="panel">
@@ -135,12 +187,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
       ) : null}
 
       {run?.status === "FORMATION" ? (
-        <>
-          <h2>Formasyon seç</h2>
-          {run.formations.map((f) => (
-            <Button key={f} variant="secondary" block disabled={busy} onClick={() => void send("formation", f)}>{f}</Button>
-          ))}
-        </>
+        <FormationPicker formations={run.formations} busy={busy} onPick={(f) => void send("formation", f)} />
       ) : null}
 
       {run?.status === "PLAYING" ? (
@@ -160,19 +207,25 @@ export function DraftBoard({ state }: { state: DraftState }) {
 
       {run?.formation ? (
         <>
-          <div className="draft-stats">
-            <div><b>{numbers.rating ? numbers.rating.toFixed(1) : "–"}</b><small>Rating{diff(numbers.rating, before.rating)}</small></div>
-            <div><b>{numbers.chemistry.total}</b><small>Kimya{diff(numbers.chemistry.total, before.chemistry.total)}</small></div>
-            <div><b>{numbers.power ? numbers.power.toFixed(1) : "–"}</b><small>Takım gücü{diff(numbers.power, before.power)}</small></div>
+          <div className="draft-head">
+            <div>
+              <h2>Draft Kadrosu</h2>
+              <small>{run.formation} · {run.picked}/16 seçildi · {run.wins}/{DRAFT_ROUNDS} galibiyet</small>
+            </div>
+            <div className="draft-numbers">
+              <div><b>{numbers.rating ? numbers.rating.toFixed(1) : "–"}</b><small>Rating{diff(numbers.rating, before.rating)}</small></div>
+              <div><b>{numbers.chemistry.total}</b><small>Kimya{diff(numbers.chemistry.total, before.chemistry.total)}</small></div>
+              <div><b>{numbers.power ? numbers.power.toFixed(1) : "–"}</b><small>Takım gücü{diff(numbers.power, before.power)}</small></div>
+            </div>
           </div>
-          <p>{run.formation} · Kadro {run.picked}/16 · Galibiyet {run.wins}/{DRAFT_ROUNDS}{run.canSwap && run.picked > 0 ? " · Yer değiştirmek için karta, sonra hedefe dokun." : ""}</p>
-          <div className="pitch" role="group" aria-label="Saha">
-            <div className="pitch-lines" aria-hidden="true" />
-            <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              {numbers.chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
-            </svg>
+          {run.canSwap && run.picked > 1 ? <p>Yer değiştirmek için önce karta, sonra hedefe dokun.</p> : null}
+          <StadiumPitch
+            label="Draft kadrosu"
+            formation={run.formation}
+            lines={numbers.chemistry.links.map((l) => ({ key: `${l.a.index}-${l.b.index}`, value: l.value, x1: l.a.x, y1: l.a.y, x2: l.b.x, y2: l.b.y }))}
+          >
             {squad.filter((s) => s.position).map((s) => slot(s, true))}
-          </div>
+          </StadiumPitch>
           <h3>Yedekler</h3>
           <div className="draft-bench">{squad.filter((s) => !s.position).map((s) => slot(s, false))}</div>
         </>
@@ -187,7 +240,9 @@ export function DraftBoard({ state }: { state: DraftState }) {
             {/* The best card is shown last, so it lands as the surprise. */}
             {[...run.options].sort((a, b) => a.ovr - b.ovr).map((card, i) => (
               <div key={card.card_key} className={`draft-offer is-${tier(card.ovr)}`} style={{ animationDelay: `${i * 0.18}s` }}>
-                <PlayerCard card={card} onClick={() => { if (!busy) void send("pick", card.card_key); }} />
+                <button type="button" className="draft-offer-card" aria-label={`${card.player_name}, ${card.ovr}`} onClick={() => { if (!busy) void send("pick", card.card_key); }}>
+                  <CardThumb card={card} />
+                </button>
                 <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void send("pick", card.card_key)}>Seç</Button>
                 <Button variant="secondary" className="btn-small" onClick={() => setPreview(card)}>Takımda gör</Button>
               </div>

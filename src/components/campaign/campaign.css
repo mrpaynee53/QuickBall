@@ -19,7 +19,7 @@
 .level-node.is-current .level-dot { border-color: var(--accent); box-shadow: 0 0 22px var(--accent); }
 .level-node.is-locked a > :not(.level-dot), .level-node.is-locked .level-dot > * { opacity: 0.5; }
 
-.level-page { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 680px; margin: 0 auto; }
+.level-page { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 920px; margin: 0 auto; }
 .level-stats { grid-template-columns: repeat(3, 1fr); }
 .level-slot { width: clamp(52px, 15.5%, 100px); cursor: default; }
 
