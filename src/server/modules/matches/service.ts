@@ -14,7 +14,7 @@ import { buildBotTeam } from "./bot-team";
 import { payGoalBonus } from "./goal-bonus";
 import { matchKits } from "@/lib/kit";
 import { payoutFor } from "@/server/modules/bets/bet-logic";
-import { isRewardedMatch } from "./match-limit";
+import { isRewardedMatch, REWARDED_FRIEND_MATCHES_PER_DAY } from "./match-limit";
 import { turkeyDayStart } from "@/server/modules/tasks/tasks-logic";
 import { matchOdds } from "@/server/modules/bets/bet-logic";
 import { buildUserTeam, type SquadCopy } from "./user-team";
@@ -448,6 +448,8 @@ export type MatchView = {
   viewerReward: string | null;
   /** False for a friend match after the viewer's rewarded matches of that day. */
   viewerRewarded: boolean;
+  /** Rewarded friend matches used that day, this one included. null = no limit applies. */
+  rewardsUsed: number | null;
   /** One of the players is the test bot: no rewards in those matches. */
   vsBot: boolean;
   lineups: Record<Side, MatchTeam>;
@@ -477,7 +479,11 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
   const vsBot = m.homeUser.passwordHash === BOT_PASSWORD_MARKER || m.awayUser.passwordHash === BOT_PASSWORD_MARKER;
   const liveMs = m.kickoffAt ? Date.now() - m.kickoffAt.getTime() : REPLAY_TOTAL_MS;
   const side: Side = m.homeUserId === userId ? "home" : "away";
-  const rewarded = vsBot || !m.kickoffAt || isRewardedMatch(await playedBefore(prisma, userId, matchId, m.kickoffAt));
+  const before = vsBot || !m.kickoffAt ? null : await playedBefore(prisma, userId, matchId, m.kickoffAt);
+  const rewarded = before === null || isRewardedMatch(before);
+  // A loss does not use up a rewarded match (GAME_DESIGN.md v1.16).
+  const counts = m.winner === side || m.winner === "draw";
+  const rewardsUsed = before === null ? null : Math.min(REWARDED_FRIEND_MATCHES_PER_DAY, before + (counts ? 1 : 0));
   const reward = /^COIN:(\d+)$/.exec((side === "home" ? m.homeReward : m.awayReward) ?? "");
   const goalBonus = !vsBot && rewarded ? ((side === "home" ? m.homeScore : m.awayScore) ?? 0) * 1000 : 0;
   const bet = m.bets[0];
@@ -492,6 +498,7 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     viewerSide: m.homeUserId === userId ? "home" : "away",
     viewerReward: m.homeUserId === userId ? m.homeReward : m.awayReward,
     viewerRewarded: rewarded,
+    rewardsUsed,
     vsBot,
     opponent: vsBot ? null : (m.homeUserId === userId ? m.awayUser : m.homeUser).username,
     logos: {

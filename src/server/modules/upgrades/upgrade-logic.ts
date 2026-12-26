@@ -19,3 +19,9 @@ export function upgradePrice(base: number, current: number, add: number): number
 export function upgraded<T extends { ovr: number }>(card: T, upgrade: number): T {
   return upgrade ? { ...card, ovr: card.ovr + upgrade } : card;
 }
+
+/** Cards sorted by the rating shown to the owner (best copy, upgrades included), then name. */
+export function sortByUpgradedOvr<T extends { id: string; ovr: number; playerName: string; owners: { upgrade: number }[] }>(cards: readonly T[]): T[] {
+  const best = (c: T) => c.ovr + Math.max(0, ...c.owners.map((o) => o.upgrade));
+  return [...cards].sort((a, b) => best(b) - best(a) || a.playerName.localeCompare(b.playerName, "tr") || a.id.localeCompare(b.id));
+}

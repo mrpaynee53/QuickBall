@@ -19,6 +19,7 @@ export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
 }) {
   const [frame, setFrame] = useState<Frame | null>(null);
   const [walk, setWalk] = useState<WalkFrame | null>(null);
+  const [booked, setBooked] = useState("");
   const drawn = useRef<Frame | null>(null);
   useEffect(() => {
     drawn.current = frame;
@@ -42,6 +43,12 @@ export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
       const elapsed = Math.max(0, now - (startRef.current ?? now));
       const dt = last === null ? 0 : now - last;
       last = now;
+      setBooked(
+        events
+          .filter((e, i) => e.type === "yellow_card" && times[i] + FOUL_LUNGE_MS <= elapsed)
+          .map((e) => e.playerId)
+          .join(" "),
+      );
       setFrame((previous) => smooth(previous, frameAt(lineups, events, times, elapsed), dt));
       id = requestAnimationFrame(tick);
     });
@@ -100,6 +107,10 @@ export function MatchPitch({ kits, lineups, events, times, startRef, ended }: {
             </g>
           );
         })}
+        {!ended &&
+          dots
+            .filter((d) => booked.split(" ").includes(d.id))
+            .map((d) => <rect key={`y-${d.id}`} x={d.x + 1.2} y={d.y - 3.6} width="1.3" height="1.9" rx="0.2" fill="#ffd400" />)}
         {hit && foul.card && fouler ? (
           <rect className={`mp-card is-${foul.card}`} x={fouler.x - 1.1} y={fouler.y - 7} width="2.2" height="3.2" rx="0.3" />
         ) : null}

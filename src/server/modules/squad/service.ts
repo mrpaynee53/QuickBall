@@ -1,6 +1,6 @@
 // Squad reading and editing. Server only. Every edit runs in one transaction with the player's row
 // locked (the same lock the sell and claim services use), so a sale and a squad change never overlap.
-import { upgraded } from "@/server/modules/upgrades/upgrade-logic";
+import { upgraded, sortByUpgradedOvr } from "@/server/modules/upgrades/upgrade-logic";
 import { prisma } from "@/server/db/client";
 import { lockUser, type Tx } from "@/server/modules/economy/service";
 import { DEFAULT_FORMATION, SLOT_COUNT, STARTER_COUNT, BENCH_COUNT, getFormation } from "./formations";
@@ -93,11 +93,12 @@ export async function editSquad(userId: string, action: TeamAction): Promise<Res
         // The bench becomes the highest rated owned footballers who are not in the starting 11.
         const starters = state.slice(0, STARTER_COUNT);
         const taken = new Set(starters.flatMap((s) => (s?.playerKey ? [s.playerKey] : [])));
-        const owned = await tx.card.findMany({
-          where: { owners: { some: { ownerId: userId } } },
-          orderBy: [{ ovr: "desc" }, { playerName: "asc" }, { id: "asc" }],
-          select: { id: true, ...PLAYER_SELECT },
-        });
+        const owned = sortByUpgradedOvr(
+          await tx.card.findMany({
+            where: { owners: { some: { ownerId: userId } } },
+            select: { ...PLAYER_SELECT, id: true, ovr: true, playerName: true, owners: { where: { ownerId: userId }, select: { upgrade: true } } },
+          }),
+        );
         const picked: { cardId: string; playerKey: string }[] = [];
         for (const c of owned) {
           if (picked.length === BENCH_COUNT) break;
@@ -149,16 +150,19 @@ export async function listPickerCards(userId: string, f: PickerQuery) {
   const total = await prisma.card.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / PICKER_PAGE_SIZE));
   const page = Math.min(f.page, pageCount);
-  const rows = await prisma.card.findMany({
+  const all = await prisma.card.findMany({
     where,
-    orderBy: [{ ovr: "desc" }, { playerName: "asc" }, { id: "asc" }],
-    skip: (page - 1) * PICKER_PAGE_SIZE,
-    take: PICKER_PAGE_SIZE,
+    select: { id: true, ovr: true, playerName: true, owners: { where: { ownerId: userId }, select: { upgrade: true } } },
+  });
+  const ids = sortByUpgradedOvr(all).slice((page - 1) * PICKER_PAGE_SIZE, page * PICKER_PAGE_SIZE).map((c) => c.id);
+  const found = await prisma.card.findMany({
+    where: { id: { in: ids } },
     select: {
       ...CARD_SELECT,
       owners: { where: { ownerId: userId }, orderBy: [{ upgrade: "desc" }, { acquiredAt: "asc" }], take: 1, select: { id: true, upgrade: true } },
     },
   });
+  const rows = ids.flatMap((id) => found.filter((c) => c.id === id));
   const items = rows.flatMap(({ owners, ...card }) =>
     owners[0] ? [{ userCardId: owners[0].id, inSquad: inSquad.has(card.id), card: upgraded(card, owners[0].upgrade) }] : [],
   );

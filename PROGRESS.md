@@ -108,3 +108,6 @@ Chat and feedback open from side tabs on every app page; feedback tile removed f
 
 ## v1.15
 Skip vote, rematch, kit colours (migration 14_skip_kits), live coin balance, bet result on the match screen, newest 6 bets on the Dashboard. npm test passes; database code and screens NOT verified here.
+
+## Sahibinin istekleri (2026-12-26)
+Ödül penceresinde paket resmi, maç ekranında sarı kart işareti, sonuç ekranında günlük ödüllü maç sayacı; koleksiyon, takım kart seçici ve otomatik yedek yükseltilmiş OVR ile sıralanıyor. Tarayıcıda ve gerçek veritabanında denenmedi.

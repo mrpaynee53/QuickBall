@@ -22,6 +22,7 @@ export type BroadcastData = {
   viewerReward: string | null;
   /** False when this friend match was past the daily rewarded ones. */
   viewerRewarded?: boolean;
+  rewardsUsed?: number | null;
   vsBot: boolean;
   logos: Record<Side, string | null>;
   lineups: Record<Side, MatchTeam>;
@@ -238,6 +239,7 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
               <small className="match-reward">
                 {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : data.viewerRewarded === false ? "Bugünkü 5 ödüllü maçın doldu, bu maç ödülsüz." : "Bu maçtan ödül yok."}
               </small>
+              {!outcomeNote && data.rewardsUsed != null ? <small className="match-reward">Bugünkü ödüllü maç: {data.rewardsUsed}/5</small> : null}
             </div>
             {!vsBot && !outcomeNote && data.viewerRewarded !== false && score[viewerSide] > 0 ? (
               <div className="match-outcome">

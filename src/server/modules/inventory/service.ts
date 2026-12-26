@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
+import { sortByUpgradedOvr } from "@/server/modules/upgrades/upgrade-logic";
 import { PAGE_SIZE, type CollectionFilters } from "./collection-query";
 
 function cardWhere(f: CollectionFilters): Prisma.CardWhereInput {
@@ -17,7 +18,7 @@ function cardWhere(f: CollectionFilters): Prisma.CardWhereInput {
 
 /**
  * One page of the distinct cards this user owns, each with how many copies they have.
- * Sorted by OVR (high first), then name. Ordering and paging happen on the Card table.
+ * Sorted by the upgraded OVR (high first), then name. Upgrades live on the copies, so the order is built here before paging.
  */
 export async function listCollection(ownerId: string, f: CollectionFilters) {
   const cardFilter = cardWhere(f);
@@ -28,17 +29,20 @@ export async function listCollection(ownerId: string, f: CollectionFilters) {
   ]);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(f.page, pageCount);
-  const rows = await prisma.card.findMany({
+  const all = await prisma.card.findMany({
     where,
-    orderBy: [{ ovr: "desc" }, { playerName: "asc" }, { id: "asc" }],
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
+    select: { id: true, ovr: true, playerName: true, owners: { where: { ownerId }, select: { upgrade: true } } },
+  });
+  const ids = sortByUpgradedOvr(all).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((c) => c.id);
+  const found = await prisma.card.findMany({
+    where: { id: { in: ids } },
     select: {
       id: true, playerName: true, category: true, isHolo: true, ovr: true,
       positions: true, country: true, club: true, league: true, imageUrl: true,
       owners: { where: { ownerId }, select: { upgrade: true, squadSlot: { select: { id: true } } } },
     },
   });
+  const rows = ids.flatMap((id) => found.filter((c) => c.id === id));
   const items = rows.map(({ owners, ...card }) => {
     // Shown: the best copy. Sold first: a copy outside the squad with the fewest upgrades (same order as sell-service).
     const spare = owners.filter((o) => !o.squadSlot);

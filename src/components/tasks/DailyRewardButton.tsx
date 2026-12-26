@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
+import { PackArt } from "@/components/packs/PackArt";
 import { postJson } from "@/lib/post-json";
 import { playSound, unlockSound } from "@/lib/sound";
 import "@/components/claims/claim-reveal.css";
@@ -59,7 +59,7 @@ export function TaskReward({ done, total, claimed, url, pack }: { done: number; 
             <div className="cr-item">
               <section className={pack === "Special Pack" ? "pack-card pack-card-special" : "pack-card"}>
                 <div className="pack-art">
-                  <Icon name="packs" size={120} />
+                  <PackArt pack={pack === "Special Pack" ? "SPECIAL" : "GOLD"} className="pack-image" />
                 </div>
                 <h2>{pack}</h2>
               </section>
