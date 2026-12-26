@@ -111,3 +111,6 @@ Skip vote, rematch, kit colours (migration 14_skip_kits), live coin balance, bet
 
 ## Sahibinin istekleri (2026-12-26)
 Ödül penceresinde paket resmi, maç ekranında sarı kart işareti, sonuç ekranında günlük ödüllü maç sayacı; koleksiyon, takım kart seçici ve otomatik yedek yükseltilmiş OVR ile sıralanıyor. Tarayıcıda ve gerçek veritabanında denenmedi.
+
+## FUT Draft (GAME_DESIGN.md section 17)
+Code, migration 17_fut_draft and tests written. 40 full runs passed against a scratch PostgreSQL 16 (driver adapter engine, not the production engine). Screens NOT verified in a browser.

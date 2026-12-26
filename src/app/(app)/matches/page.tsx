@@ -22,6 +22,7 @@ export default async function MatchesPage() {
         <h1>Maçlar</h1>
         <p>{overview.highestCleared}/50 level geçildi. Bir takıma dokun.</p>
         <Link className="btn btn-secondary btn-small" href="/matches/history">Maç geçmişi</Link>
+        <Link className="btn btn-primary btn-small" href="/draft">FUT Draft</Link>
       </div>
       <LiveMatchBanner />
       <LevelPath overview={overview} />

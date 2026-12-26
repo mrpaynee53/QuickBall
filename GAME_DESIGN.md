@@ -582,3 +582,12 @@ Do not silently decide these details. Propose options and request approval befor
 - A single owned copy can gain at most +3 OVR, never above 95. Other copies do not change.
 - Price: base value + all upgrade payments = 110% of the value of the reached rating (90 to 93 = 1,600,000).
 - The upgraded rating counts for matches and for the sell value. Upgrades cannot be undone.
+
+## 17. FUT DRAFT (owner decision, 2026-12-26)
+
+- Entry 30,000 coins. One run at a time; a new one opens 1 hour after the last one ended (reward must be claimed). No daily limit.
+- One of 5 random formations, then the captain (5 special or Icon cards), then 5 offers for every other place: 11 starters and 5 substitutes. Pool: all cards of 80+ OVR, equal probability. Drafted cards are not added to the collection.
+- Chemistry and bench bonus apply as in other matches.
+- Up to 4 knockout matches against bots whose players are all rated 96, 98, 100, 102. A draw goes to penalties (50/50).
+- Reward once, at the end, for 0-4 wins: 0 / 15,000 / 30,000 / 50,000 / 120,000 coins; 4 wins also give 1 unopened Gold Pack.
+- Draft matches do not count for daily or weekly tasks or the card match record.

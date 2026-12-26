@@ -38,6 +38,7 @@ model User {
   messagesReceived    Message[] @relation("MessageRecipient")
   bets                Bet[]
   feedback            Feedback[]
+  draftRuns           DraftRun[]
   clubName     String?
   /// Lowercased club name, so two players cannot share one.
   clubKey      String?   @unique
@@ -146,6 +147,8 @@ enum CoinTransactionType {
   BET_STAKE
   BET_PAYOUT
   CARD_UPGRADE
+  DRAFT_ENTRY
+  DRAFT_REWARD
 }
 
 /// Append-only coin ledger (GAME_DESIGN.md section 9). Rows are only ever inserted, never updated
@@ -449,4 +452,38 @@ model Feedback {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// One FUT Draft run (GAME_DESIGN.md section 17). The drafted cards are NOT owned by the player.
+model DraftRun {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "FORMATION" | "PICKING" | "PLAYING" | "ENDED" (reward waiting) | "CLAIMED"
+  status     String
+  formations String[]
+  formation  String?
+  /// 16 entries, card id or null (slots 0-10 starters, 11-15 bench).
+  picks      Json
+  /// The card ids offered for the current pick. Made by the server.
+  options    String[]
+  wins       Int          @default(0)
+  createdAt  DateTime     @default(now())
+  endedAt    DateTime?
+  matches    DraftMatch[]
+
+  @@index([userId, createdAt])
+}
+
+model DraftMatch {
+  id        String   @id @default(cuid())
+  runId     String
+  run       DraftRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  round     Int
+  seed      String
+  /// Line-ups, events, stats, score, penalties.
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@unique([runId, round])
 }

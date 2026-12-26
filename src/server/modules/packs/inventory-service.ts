@@ -18,7 +18,7 @@ export async function listUnopenedPacks(userId: string): Promise<OwnedPackRow[]>
     orderBy: { createdAt: "asc" },
     select: { id: true, pack: true, source: true },
   });
-  return rows.map((r) => ({ id: r.id, name: PACKS[r.pack].name, from: r.source.startsWith("daily:") ? "Günlük görev ödülü" : "Maç ödülü" }));
+  return rows.map((r) => ({ id: r.id, name: PACKS[r.pack].name, from: r.source.startsWith("daily:") ? "Günlük görev ödülü" : r.source.startsWith("draft:") ? "Draft ödülü" : "Maç ödülü" }));
 }
 
 export async function openOwnedPack(userId: string, packId: string): Promise<Result<{ openingId: string }>> {
