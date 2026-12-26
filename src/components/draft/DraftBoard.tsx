@@ -2,13 +2,38 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { CardThumb } from "@/components/cards/CardThumb";
+import type { QuickballCardData } from "@/components/cards/card-types";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { Button } from "@/components/ui/Button";
+import { benchBonus } from "@/lib/bench-bonus";
+import { teamChemistry } from "@/lib/chemistry";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
-import { DRAFT_COINS, DRAFT_ENTRY, DRAFT_ROUNDS } from "@/server/modules/draft/draft-logic";
+import { playSound, unlockSound } from "@/lib/sound";
+import { DRAFT_COINS, DRAFT_ENTRY, DRAFT_ROUNDS, draftFits, draftPositions } from "@/server/modules/draft/draft-logic";
 import type { DraftState } from "@/server/modules/draft/service";
+import { positionFit } from "@/server/modules/squad/position-fit";
+import "./draft.css";
+
+type Slot = NonNullable<DraftState["run"]>["squad"][number];
+const tier = (ovr: number) => (ovr >= 88 ? "high" : ovr >= 84 ? "mid" : "low");
+
+/** Team numbers of a squad, the same way the Team screen and the match count them. */
+function teamNumbers(squad: Slot[]) {
+  const starters = squad.filter((s) => s.position);
+  const chemistry = teamChemistry(
+    starters.map((s) => ({
+      index: s.index, x: s.x, y: s.y,
+      entry: s.card ? { card: s.card, fit: positionFit(s.card.positions_raw.split(" "), draftPositions(s.card.positions_raw.split(" "), s.position), s.position!) } : null,
+    })),
+  );
+  const ovrs = starters.flatMap((s) => (s.card ? [s.card.ovr] : []));
+  const rating = ovrs.length ? ovrs.reduce((a, b) => a + b, 0) / ovrs.length : 0;
+  const bench = benchBonus(squad.flatMap((s) => (!s.position && s.card ? [s.card.ovr] : [])));
+  return { chemistry, rating, power: rating + chemistry.total / 10 + bench };
+}
 
 export function DraftBoard({ state }: { state: DraftState }) {
   const router = useRouter();
@@ -16,8 +41,23 @@ export function DraftBoard({ state }: { state: DraftState }) {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = state.run;
+  const [preview, setPreview] = useState<QuickballCardData | null>(null);
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+
+  // A new offer: play its sound. The best card decides which one.
+  const offerKey = run?.options.map((c) => c.card_key).join() ?? "";
+  const best = Math.max(0, ...(run?.options.map((c) => c.ovr) ?? []));
+  useEffect(() => {
+    setPreview(null);
+    if (!offerKey) return;
+    if (tier(best) !== "high") return playSound(tier(best) === "mid" ? "reveal" : "place");
+    playSound("suspense");
+    const timer = setTimeout(() => playSound("fanfare"), 800);
+    return () => clearTimeout(timer);
+  }, [offerKey, best]);
 
   async function send(action: string, value?: string) {
+    unlockSound();
     setBusy(true);
     setError(null);
     const res = await postJson<{ matchId?: string }>("/api/draft", { action, value });
@@ -27,6 +67,43 @@ export function DraftBoard({ state }: { state: DraftState }) {
     router.refresh();
     setBusy(false);
   }
+
+  // Where the offered card would sit: the open place, or for the captain the first place he fits.
+  const target = !run || run.options.length === 0 ? null
+    : run.openSlot ?? (preview ? Math.max(0, run.squad.findIndex((s) => s.position && draftFits(preview.positions_raw.split(" "), s.position))) : null);
+  const squad = run?.squad.map((s) => (preview && s.index === target ? { ...s, card: preview } : s)) ?? [];
+  const numbers = teamNumbers(squad);
+  const before = teamNumbers(run?.squad ?? []);
+  const diff = (a: number, b: number) => (preview && Math.round(a - b) !== 0 ? ` (${a > b ? "+" : ""}${Math.round(a - b)})` : "");
+
+  function tap(s: Slot) {
+    if (busy || !run || preview) return;
+    unlockSound();
+    if (swapFrom !== null) {
+      if (swapFrom !== s.index) void send("swap", `${swapFrom},${s.index}`);
+      return setSwapFrom(null);
+    }
+    if (!s.card) {
+      if (run.status === "PICKING" && !run.captain) void send("open", String(s.index));
+    } else if (run.canSwap) {
+      playSound("pick");
+      setSwapFrom(s.index);
+    }
+  }
+
+  const slot = (s: Slot, pitch: boolean) => (
+    <button
+      type="button"
+      key={s.index}
+      className={`slot ${pitch ? "slot-pitch" : "slot-bench"}${swapFrom === s.index ? " is-swap-from" : ""}${preview && s.index === target ? " is-preview" : ""}`}
+      style={pitch ? ({ left: `${s.x}%`, top: `${s.y}%` } as CSSProperties) : undefined}
+      aria-label={s.card ? s.card.player_name : `${s.label} seç`}
+      onClick={() => tap(s)}
+    >
+      {s.card ? <span className="slot-card"><CardThumb card={s.card} /></span> : <span className="slot-empty"><b>+</b><small>{s.label}</small></span>}
+      {run?.captainSlot === s.index ? <span className="draft-captain">C</span> : null}
+    </button>
+  );
 
   return (
     <section className="panel">
@@ -66,19 +143,6 @@ export function DraftBoard({ state }: { state: DraftState }) {
         </>
       ) : null}
 
-      {run && run.formation ? <p>{run.formation} · Kimya {run.chemistry} · Galibiyet {run.wins}/{DRAFT_ROUNDS}</p> : null}
-
-      {run?.status === "PICKING" ? (
-        <>
-          <h2>{run.pickLabel} ({run.picked + 1}/16)</h2>
-          <div className="card-grid">
-            {run.options.map((card) => (
-              <PlayerCard key={card.card_key} card={card} onClick={() => { if (!busy) void send("pick", card.card_key); }} />
-            ))}
-          </div>
-        </>
-      ) : null}
-
       {run?.status === "PLAYING" ? (
         <Button variant="primary" block disabled={busy} onClick={() => void send("play")}>{run.wins + 1}. maçı oyna</Button>
       ) : null}
@@ -94,15 +158,50 @@ export function DraftBoard({ state }: { state: DraftState }) {
 
       {state.lastMatchId ? <p><Link href={`/draft/match/${state.lastMatchId}`}>Son draft maçını izle</Link></p> : null}
 
-      {run && run.picked > 0 ? (
+      {run?.formation ? (
         <>
-          <h3>Kadron</h3>
-          <ol>
-            {run.squad.map((s, i) => (
-              <li key={i}>{s.position}: {s.card ? `${s.card.player_name} (${s.card.ovr})` : "—"}</li>
-            ))}
-          </ol>
+          <div className="draft-stats">
+            <div><b>{numbers.rating ? numbers.rating.toFixed(1) : "–"}</b><small>Rating{diff(numbers.rating, before.rating)}</small></div>
+            <div><b>{numbers.chemistry.total}</b><small>Kimya{diff(numbers.chemistry.total, before.chemistry.total)}</small></div>
+            <div><b>{numbers.power ? numbers.power.toFixed(1) : "–"}</b><small>Takım gücü{diff(numbers.power, before.power)}</small></div>
+          </div>
+          <p>{run.formation} · Kadro {run.picked}/16 · Galibiyet {run.wins}/{DRAFT_ROUNDS}{run.canSwap && run.picked > 0 ? " · Yer değiştirmek için karta, sonra hedefe dokun." : ""}</p>
+          <div className="pitch" role="group" aria-label="Saha">
+            <div className="pitch-lines" aria-hidden="true" />
+            <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              {numbers.chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
+            </svg>
+            {squad.filter((s) => s.position).map((s) => slot(s, true))}
+          </div>
+          <h3>Yedekler</h3>
+          <div className="draft-bench">{squad.filter((s) => !s.position).map((s) => slot(s, false))}</div>
         </>
+      ) : null}
+
+      {run && run.options.length > 0 && !preview ? (
+        <div className="draft-overlay" role="dialog" aria-label="Kart seçimi">
+          {tier(best) === "high" ? <div key={offerKey} className="draft-flash" aria-hidden="true" /> : null}
+          <h2>{run.captain ? "Kaptanını seç" : `${run.squad[run.openSlot ?? 0]?.label} seç`}</h2>
+          {error ? <div className="form-error" role="alert">{error}</div> : null}
+          <div className="draft-offers">
+            {/* The best card is shown last, so it lands as the surprise. */}
+            {[...run.options].sort((a, b) => a.ovr - b.ovr).map((card, i) => (
+              <div key={card.card_key} className={`draft-offer is-${tier(card.ovr)}`} style={{ animationDelay: `${i * 0.18}s` }}>
+                <PlayerCard card={card} onClick={() => { if (!busy) void send("pick", card.card_key); }} />
+                <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void send("pick", card.card_key)}>Seç</Button>
+                <Button variant="secondary" className="btn-small" onClick={() => setPreview(card)}>Takımda gör</Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {preview ? (
+        <div className="draft-bar">
+          <strong>{preview.player_name} · Kimya {numbers.chemistry.total}{diff(numbers.chemistry.total, before.chemistry.total)}</strong>
+          <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void send("pick", preview.card_key)}>Bunu seç</Button>
+          <Button variant="secondary" className="btn-small" onClick={() => setPreview(null)}>Kartlara dön</Button>
+        </div>
       ) : null}
     </section>
   );

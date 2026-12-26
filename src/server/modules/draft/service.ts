@@ -5,17 +5,15 @@ import type { Prisma } from "@prisma/client";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { simulateMatch, type MatchEvent, type MatchTeam, type Side, type TeamStats } from "@/engine/match";
 import { matchKits } from "@/lib/kit";
-import { teamChemistry } from "@/lib/chemistry";
 import { prisma } from "@/server/db/client";
 import { POOL_BY_CATEGORY, CARD_CATEGORIES } from "@/server/modules/cards/cards-csv";
 import { applyCoinChange, lockUser, type Tx } from "@/server/modules/economy/service";
 import { botMatchTeam, getBotTeam } from "@/server/modules/matches/campaign-logic";
 import { buildUserTeam } from "@/server/modules/matches/user-team";
 import { FORMATIONS, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
-import { positionFit } from "@/server/modules/squad/position-fit";
 import {
   DRAFT_COINS, DRAFT_ENTRY, DRAFT_MIN_OVR, DRAFT_OPPONENTS, DRAFT_OPTIONS, DRAFT_ROUNDS,
-  cooldownLeft, sample, shootout,
+  cooldownLeft, sample, shootout, BENCH_POSITIONS, DRAFT_STAND_INS, draftFits, draftPositions,
 } from "./draft-logic";
 
 const CARD_SELECT = {
@@ -33,25 +31,27 @@ const latestRun = (db: Tx, userId: string) => db.draftRun.findFirst({ where: { u
 const picksOf = (run: { picks: Prisma.JsonValue }) => run.picks as (string | null)[];
 /** The captain is picked first and fills his own slot; after him the slots are filled in order. */
 const nextSlot = (picks: (string | null)[]) => picks.findIndex((p) => p === null);
-const benchPositions = ["GK", "CB", "CM", "ST", "LW"];
+/** The open slot. Runs started before the board screen filled slots in order and have no openSlot stored. */
+const openSlotOf = (run: { openSlot: number | null; options: string[]; picks: Prisma.JsonValue }) => {
+  const picks = picksOf(run);
+  return run.openSlot ?? (run.options.length > 0 && picks.some((p) => p !== null) ? nextSlot(picks) : null);
+};
+const startersOf = (formationId: string) => formationLayout(getFormation(formationId)!).map((l) => l.position as string);
+const slotPosition = (formationId: string, slot: number): string => startersOf(formationId)[slot] ?? BENCH_POSITIONS[slot - startersOf(formationId).length];
 
 /** Five cards for the captain (slot = null) or for one squad slot. A footballer appears only once. */
 async function makeOptions(tx: Tx, formationId: string, picks: (string | null)[], slot: number | null): Promise<string[]> {
-  const starters = formationLayout(getFormation(formationId)!).map((l) => l.position as string);
+  const starters = startersOf(formationId);
   const taken = await tx.card.findMany({ where: { id: { in: picks.filter((p): p is string => p !== null) } }, select: { normName: true } });
   const where: Prisma.CardWhereInput = { ovr: { gte: DRAFT_MIN_OVR }, normName: { notIn: taken.map((c) => c.normName) } };
   if (slot === null) {
     where.category = { in: PREMIUM };
-    where.positions = { hasSome: starters };
+    where.positions = { hasSome: starters.flatMap((p) => [p, ...(DRAFT_STAND_INS[p] ?? [])]) };
   } else {
-    where.positions = { has: starters[slot] ?? benchPositions[slot - starters.length] };
+    const position = slotPosition(formationId, slot);
+    where.positions = { hasSome: [position, ...(DRAFT_STAND_INS[position] ?? [])] };
   }
-  let pool = await tx.card.findMany({ where, select: { id: true, normName: true }, orderBy: { id: "asc" } });
-  if (new Set(pool.map((c) => c.normName)).size < DRAFT_OPTIONS) {
-    delete where.positions;
-    if (slot === null || (starters[slot] ?? benchPositions[slot - starters.length]) !== "GK") where.NOT = { positions: { has: "GK" } };
-    pool = await tx.card.findMany({ where, select: { id: true, normName: true }, orderBy: { id: "asc" } });
-  }
+  const pool = await tx.card.findMany({ where, select: { id: true, normName: true }, orderBy: { id: "asc" } });
   const out: string[] = [];
   const names = new Set<string>();
   for (const c of sample(pool, pool.length > 60 ? 60 : pool.length, (n) => randomInt(n))) {
@@ -100,6 +100,22 @@ export async function chooseFormation(userId: string, formationId: string): Prom
   }, { timeout: 15_000 });
 }
 
+/** Opens one empty place. Once open it must be filled, so an offer cannot be re-rolled. */
+export async function openSlot(userId: string, value: string): Promise<Result> {
+  const slot = Number(value);
+  return prisma.$transaction(async (tx): Promise<Result> => {
+    await lockUser(tx, userId);
+    const run = await latestRun(tx, userId);
+    if (!run || run.status !== "PICKING" || !run.formation || picksOf(run).every((p) => p === null)) return fail("Önce kaptanını seç.");
+    if (!Number.isInteger(slot) || slot < 0 || slot >= SLOT_COUNT || picksOf(run)[slot] !== null) return fail("Geçersiz seçim.");
+    const open = openSlotOf(run);
+    if (open !== null) return open === slot ? done : fail("Önce açık olan 5 karttan birini seç.");
+    const options = await makeOptions(tx, run.formation, picksOf(run), slot);
+    await tx.draftRun.update({ where: { id: run.id }, data: { options, openSlot: slot } });
+    return done;
+  }, { timeout: 15_000 });
+}
+
 export async function pickCard(userId: string, cardId: string): Promise<Result> {
   return prisma.$transaction(async (tx): Promise<Result> => {
     await lockUser(tx, userId);
@@ -107,18 +123,40 @@ export async function pickCard(userId: string, cardId: string): Promise<Result> 
     // Only a card of the current offer is accepted, so a double click cannot fill two slots.
     if (!run || run.status !== "PICKING" || !run.formation || !run.options.includes(cardId)) return fail("Geçersiz seçim.");
     const picks = [...picksOf(run)];
-    let slot = nextSlot(picks);
-    if (picks.every((p) => p === null)) {
+    const captain = picks.every((p) => p === null);
+    let slot = openSlotOf(run);
+    if (captain) {
       const card = await tx.card.findUniqueOrThrow({ where: { id: cardId }, select: { positions: true } });
-      const found = formationLayout(getFormation(run.formation)!).find((l) => card.positions.includes(l.position));
-      if (found) slot = found.index;
+      slot = Math.max(0, startersOf(run.formation).findIndex((p) => draftFits(card.positions, p)));
     }
+    if (slot === null || picks[slot] !== null) return fail("Geçersiz seçim.");
     picks[slot] = cardId;
-    const next = nextSlot(picks);
-    const options = next === -1 ? [] : await makeOptions(tx, run.formation, picks, next);
-    await tx.draftRun.update({ where: { id: run.id }, data: { picks, options, status: next === -1 ? "PLAYING" : "PICKING" } });
+    await tx.draftRun.update({
+      where: { id: run.id },
+      data: { picks, options: [], openSlot: null, status: picks.includes(null) ? "PICKING" : "PLAYING", ...(captain ? { captainSlot: slot } : {}) },
+    });
     return done;
-  }, { timeout: 15_000 });
+  });
+}
+
+/** Moves or swaps squad places, only before the first match. */
+export async function swapSlots(userId: string, value: string): Promise<Result> {
+  const [a, b] = value.split(",").map(Number);
+  const valid = (n: number) => Number.isInteger(n) && n >= 0 && n < SLOT_COUNT;
+  if (!valid(a) || !valid(b) || a === b) return fail("Geçersiz istek.", 400);
+  return prisma.$transaction(async (tx): Promise<Result> => {
+    await lockUser(tx, userId);
+    const run = await latestRun(tx, userId);
+    if (!run || !["PICKING", "PLAYING"].includes(run.status) || run.wins > 0 || openSlotOf(run) !== null || run.options.length > 0) {
+      return fail("Şu an yer değiştiremezsin.");
+    }
+    if ((await tx.draftMatch.count({ where: { runId: run.id } })) > 0) return fail("Turnuva başladı, kadro kilitli.");
+    const picks = [...picksOf(run)];
+    [picks[a], picks[b]] = [picks[b], picks[a]];
+    const captainSlot = run.captainSlot === a ? b : run.captainSlot === b ? a : run.captainSlot;
+    await tx.draftRun.update({ where: { id: run.id }, data: { picks, captainSlot } });
+    return done;
+  });
 }
 
 async function cardsById(db: Tx, ids: string[]) {
@@ -144,7 +182,12 @@ export async function playRound(userId: string): Promise<Result> {
     const picks = picksOf(run);
     const cards = await cardsById(tx, picks.filter((p): p is string => p !== null));
     const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { clubName: true } });
-    const mine = buildUserTeam(user.clubName ?? "Takımım", run.formation, picks.map((id) => (id ? { userCardId: id, card: cards.get(id)! } : null)));
+    const squad = picks.map((id, i) => {
+      if (!id) return null;
+      const card = cards.get(id)!;
+      return { userCardId: id, card: { ...card, learned: draftPositions(card.positions, startersOf(run.formation!)[i] ?? null) } };
+    });
+    const mine = buildUserTeam(user.clubName ?? "Takımım", run.formation, squad);
     if (!mine.ok) return fail(mine.error);
 
     const level = 31 + randomInt(20); // only for the bot's name, emblem and player names
@@ -202,13 +245,7 @@ export async function getDraftState(userId: string) {
   const cards = await cardsById(prisma, [...picks.filter((p): p is string => p !== null), ...active.options]);
   const formation = getFormation(active.formation);
   const layout = formation ? formationLayout(formation) : [];
-  const chemistry = teamChemistry(
-    layout.map((l) => {
-      const c = picks[l.index] ? cards.get(picks[l.index]!) : null;
-      return { index: l.index, x: l.x, y: l.y, entry: c ? { card: toCardViewData(c), fit: positionFit(c.positions, [], l.position) } : null };
-    }),
-  ).total;
-  const slot = nextSlot(picks);
+  const view = (id: string | null) => (id && cards.has(id) ? toCardViewData(cards.get(id)!) : null);
   const captain = picks.every((p) => p === null);
   return {
     run: {
@@ -216,13 +253,19 @@ export async function getDraftState(userId: string) {
       wins: active.wins,
       formations: active.formations,
       formation: active.formation,
-      chemistry,
-      pickLabel: captain ? "Kaptanını seç" : slot < layout.length ? `${layout[slot]?.position} seç` : `Yedek ${benchPositions[slot - layout.length]} seç`,
+      openSlot: active.status === "PICKING" ? openSlotOf(active) : null,
+      captain,
+      captainSlot: active.captainSlot,
+      canSwap: ["PICKING", "PLAYING"].includes(active.status) && active.wins === 0 && active.matches.length === 0 && active.options.length === 0,
       picked: picks.filter(Boolean).length,
-      options: active.options.flatMap((id) => (cards.has(id) ? [toCardViewData(cards.get(id)!)] : [])),
-      squad: picks.map((id, i) => ({
-        position: layout[i]?.position ?? "Yedek",
-        card: id && cards.has(id) ? toCardViewData(cards.get(id)!) : null,
+      options: active.options.flatMap((id) => view(id) ?? []),
+      squad: picks.map((id, index) => ({
+        index,
+        position: layout[index]?.position ?? null,
+        x: layout[index]?.x ?? 0,
+        y: layout[index]?.y ?? 0,
+        label: layout[index]?.position ?? BENCH_POSITIONS[index - layout.length] ?? "",
+        card: view(id),
       })),
     },
     waitMs: 0,

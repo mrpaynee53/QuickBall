@@ -114,3 +114,6 @@ Skip vote, rematch, kit colours (migration 14_skip_kits), live coin balance, bet
 
 ## FUT Draft (GAME_DESIGN.md section 17)
 Code, migration 17_fut_draft and tests written. 40 full runs passed against a scratch PostgreSQL 16 (driver adapter engine, not the production engine). Screens NOT verified in a browser.
+
+## Draft board (2026-12-26)
+Pitch board, free pick order, preview, swap, reveal animation and sound; bots recalibrated to 97/99/101/103. Migration 18_draft_board. DB flow run on scratch PostgreSQL; screens NOT seen in a browser.

@@ -467,6 +467,9 @@ model DraftRun {
   picks      Json
   /// The card ids offered for the current pick. Made by the server.
   options    String[]
+  /// Squad slot the current offer is for; null for the captain offer or when nothing is open.
+  openSlot    Int?
+  captainSlot Int?
   wins       Int          @default(0)
   createdAt  DateTime     @default(now())
   endedAt    DateTime?

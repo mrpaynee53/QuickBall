@@ -1,0 +1,1 @@
+ALTER TABLE "DraftRun" ADD COLUMN "openSlot" INTEGER, ADD COLUMN "captainSlot" INTEGER;

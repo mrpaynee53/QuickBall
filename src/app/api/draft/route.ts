@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { consumeRateLimit } from "@/server/modules/auth/rate-limit";
-import { chooseFormation, claimDraft, pickCard, playRound, startDraft } from "@/server/modules/draft/service";
+import { chooseFormation, claimDraft, openSlot, pickCard, swapSlots, playRound, startDraft } from "@/server/modules/draft/service";
 import { jsonError, readJsonObject, rejectCrossOrigin } from "@/server/http";
 
 /** The client only says what it chose; offers, results and rewards are decided on the server. */
@@ -18,6 +18,8 @@ export async function POST(request: Request) {
   const result =
     body?.action === "start" ? await startDraft(user.id)
     : body?.action === "formation" ? await chooseFormation(user.id, value)
+    : body?.action === "open" ? await openSlot(user.id, value)
+    : body?.action === "swap" ? await swapSlots(user.id, value)
     : body?.action === "pick" ? await pickCard(user.id, value)
     : body?.action === "play" ? await playRound(user.id)
     : body?.action === "claim" ? await claimDraft(user.id)
