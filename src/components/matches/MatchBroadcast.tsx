@@ -78,6 +78,7 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
   // A viewer who saw the match in progress stays on the pitch after full time until "Devam".
   const [leaving, setLeaving] = useState(false);
   const seen = useRef(0);
+  const [tab, setTab] = useState<"stats" | "lineups">("stats");
   const over = done && !leaving;
   // Quiet stadium murmur while the match is on screen.
   useEffect(() => (over ? undefined : startCrowd()), [over]);
@@ -230,24 +231,32 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
           {teamBlock("away")}
         </section>
 
-        {over && data.viewerBet ? (
-          <div className={`match-outcome is-${data.viewerBet.win > 0 ? "win" : "loss"}`} role="status">
-            {data.viewerBet.win > 0 ? `Bahis kazandın: +${formatCoins(data.viewerBet.win)} coin` : `Bahis tutmadı: -${formatCoins(data.viewerBet.stake)} coin`}
-          </div>
-        ) : null}
-        {over && data.opponent && !vsBot ? <Rematch opponent={data.opponent} /> : null}
-        {over && nextHref ? (
-          <Link className="btn btn-primary btn-block" href={nextHref}>
-            Sıradaki bot ›
-          </Link>
-        ) : null}
         {over ? (
-          <div className={`match-outcome is-${outcome}`} role="status">
-            <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
-            {!vsBot && !outcomeNote && data.viewerRewarded !== false && score[viewerSide] > 0 ? <small className="match-reward">Gol primi: {score[viewerSide]} gol × 1.000 coin</small> : null}
-            <small className="match-reward">
-              {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : data.viewerRewarded === false ? "Bugünkü 5 ödüllü maçın doldu, bu maç ödülsüz." : "Bu maçtan ödül yok."}
-            </small>
+          <div className="result-strip">
+            <div className={`match-outcome is-${outcome}`} role="status">
+              <span>{outcome === "win" ? "Kazandın!" : outcome === "loss" ? "Kaybettin." : "Berabere."}</span>
+              <small className="match-reward">
+                {outcomeNote ? outcomeNote : vsBot ? "Test botu maçlarında ödül verilmez." : rewardLabel(viewerReward) ? `Ödül: ${rewardLabel(viewerReward)}` : data.viewerRewarded === false ? "Bugünkü 5 ödüllü maçın doldu, bu maç ödülsüz." : "Bu maçtan ödül yok."}
+              </small>
+            </div>
+            {!vsBot && !outcomeNote && data.viewerRewarded !== false && score[viewerSide] > 0 ? (
+              <div className="match-outcome">
+                <span>+{formatCoins(score[viewerSide] * 1000)}</span>
+                <small className="match-reward">Gol primi ({score[viewerSide]} gol)</small>
+              </div>
+            ) : null}
+            {data.viewerBet ? (
+              <div className={`match-outcome is-${data.viewerBet.win > 0 ? "win" : "loss"}`}>
+                <span>{data.viewerBet.win > 0 ? `+${formatCoins(data.viewerBet.win)}` : `-${formatCoins(data.viewerBet.stake)}`}</span>
+                <small className="match-reward">{data.viewerBet.win > 0 ? "Bahis kazandın" : "Bahis tutmadı"}</small>
+              </div>
+            ) : null}
+            {data.opponent && !vsBot ? <Rematch opponent={data.opponent} /> : null}
+            {nextHref ? (
+              <Link className="btn btn-primary" href={nextHref}>
+                Sıradaki bot ›
+              </Link>
+            ) : null}
           </div>
         ) : done ? null : live ? (
           countdown > 0 ? null : <SkipVote matchId={data.matchId} onSkip={skipToEnd} />
@@ -268,6 +277,50 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
             Devam
           </Button>
         ) : null}
+
+      {over ? (
+        <section className="panel match-detail" aria-label="Maç ayrıntıları">
+          <div className="detail-tabs">
+            <button type="button" aria-pressed={tab === "stats"} onClick={() => setTab("stats")}>İstatistikler</button>
+            <button type="button" aria-pressed={tab === "lineups"} onClick={() => setTab("lineups")}>Kadrolar</button>
+            <Link href="/matches">Maçlara dön</Link>
+          </div>
+          {tab === "stats" ? (
+            <table className="match-stats">
+              <tbody>
+                {rows.map(([label, h, a, unit]) => (
+                  <tr key={label}>
+                    <td>{h}{unit}</td>
+                    <th scope="row">
+                      {label}
+                      <span className="stat-bar" aria-hidden="true">
+                        <i style={{ width: `${(h / (h + a || 1)) * 100}%` }} />
+                        <i style={{ width: `${(a / (h + a || 1)) * 100}%` }} />
+                      </span>
+                    </th>
+                    <td>{a}{unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="match-lineups">
+              {(["home", "away"] as const).map((side) => (
+                <div key={side}>
+                  <strong>{lineups[side].name}</strong>
+                  <ul>
+                    {lineups[side].starters.map((p) => (
+                      <li key={p.id}>
+                        <span>{p.position}</span> {p.name} <small>{p.rating}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
 
         <small className="mp-credit">Gol sesi: paulw2k (Freesound, CC BY 4.0) · Alkış: klankbeeld (Freesound, CC BY)</small>
       </div>
@@ -291,52 +344,6 @@ export function MatchBroadcast({ data, chat, nextHref }: { data: BroadcastData; 
         </ul>
       </section>
 
-      {over ? (
-        <>
-          <section className="panel" aria-label="İstatistikler">
-            <div className="panel-head">
-              <h2>İstatistikler</h2>
-            </div>
-            <table className="match-stats">
-              <tbody>
-                {rows.map(([label, h, a, unit]) => (
-                  <tr key={label}>
-                    <td>{h}{unit}</td>
-                    <th scope="row">{label}</th>
-                    <td>{a}{unit}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-
-          <section className="panel" aria-label="Kadrolar">
-            <div className="panel-head">
-              <h2>Kadrolar</h2>
-            </div>
-            <div className="match-lineups">
-              {(["home", "away"] as const).map((side) => (
-                <div key={side}>
-                  <strong>{lineups[side].name}</strong>
-                  <ul>
-                    {lineups[side].starters.map((p) => (
-                      <li key={p.id}>
-                        <span>{p.position}</span> {p.name} <small>{p.rating}</small>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <div>
-            <Link className="btn btn-secondary" href="/matches">
-              Maçlara dön
-            </Link>
-          </div>
-        </>
-      ) : null}
     </div>
   );
 }

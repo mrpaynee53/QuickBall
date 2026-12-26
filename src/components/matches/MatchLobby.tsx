@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ClubBadge } from "@/components/club/ClubBadge";
 import { postJson } from "@/lib/post-json";
 import { unlockSound } from "@/lib/sound";
 import type { Lobby } from "@/server/modules/matches/service";
@@ -39,18 +40,27 @@ export function MatchLobby({ matchId, lobby: first }: { matchId: string; lobby: 
     else setError(res.error);
   }
 
+  const side = (club: Lobby["me"], user: string, isReady: boolean) => (
+    <div className="vs-side">
+      <ClubBadge logo={club.logo} size={104} />
+      <h2>{club.name}</h2>
+      <span>{user}</span>
+      <em className={isReady ? "is-ready" : ""}>{isReady ? "Hazır ✓" : "Bekleniyor"}</em>
+    </div>
+  );
+
   return (
-    <section className="panel" aria-label="Maç hazırlığı">
-      <div className="panel-head">
-        <h2>{lobby.opponentName} ile maç</h2>
-      </div>
+    <section className="panel vs-card" aria-label="Maç hazırlığı">
       {error ? <div className="form-error" role="alert">{error}</div> : null}
-      <p role="status">
-        {starting ? "Maç başlıyor…" : `Sen: ${lobby.myReady ? "hazır ✓" : "bekleniyor"} · ${lobby.opponentName}: ${lobby.theirReady ? "hazır ✓" : "bekleniyor"}`}
-      </p>
-      <Button variant="primary" block disabled={busy || lobby.myReady} onClick={ready}>
-        {lobby.myReady ? "Rakip bekleniyor…" : "Hazırım"}
-      </Button>
+      {side(lobby.me, "Sen", lobby.myReady)}
+      <div className="vs-mid">
+        <strong>VS</strong>
+        <Button variant="primary" block disabled={busy || lobby.myReady} onClick={ready}>
+          {lobby.myReady ? "Rakip bekleniyor…" : "Hazırım"}
+        </Button>
+        <p role="status">{starting ? "Maç başlıyor…" : lobby.theirReady ? "Rakibin hazır" : "Rakip bekleniyor"}</p>
+      </div>
+      {side(lobby.them, lobby.opponentName, lobby.theirReady)}
     </section>
   );
 }

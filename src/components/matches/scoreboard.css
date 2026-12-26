@@ -47,3 +47,37 @@ body:has(.match-chat) .dock-tabs button:first-child, body:has(.match-chat) .dock
   .is-live .match-pitch { flex: 1; min-height: 0; background: #153d2a; }
   .is-live .match-pitch svg { position: absolute; inset: 0; height: 100%; }
 }
+
+/* Result screen and ready room. */
+.result-strip { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: stretch; }
+.result-strip > * { flex: 1 1 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.result-strip .match-outcome span { font: italic 800 1.5rem var(--font-head); }
+.detail-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); }
+.detail-tabs button { min-height: 44px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--text-2); font: italic 800 1.1rem var(--font-head); text-transform: uppercase; cursor: pointer; }
+.detail-tabs button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
+.detail-tabs a { margin-left: auto; color: var(--accent); font-weight: 700; }
+.stat-bar { display: flex; height: 5px; margin-top: 4px; border-radius: 3px; overflow: hidden; background: var(--border); }
+.stat-bar i:first-child { background: var(--accent); }
+.stat-bar i:last-child { background: var(--negative); }
+.vs-card { display: grid; grid-template-columns: 1fr minmax(120px, 240px) 1fr; align-items: center; gap: var(--space-3); text-align: center; }
+.vs-card > .form-error { grid-column: 1 / -1; }
+.vs-side, .vs-mid { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; }
+.vs-side h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
+.vs-side span { color: var(--text-2); font-size: 0.85rem; }
+.vs-side em { font-style: normal; font-size: 0.8rem; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; }
+.vs-side em.is-ready { color: var(--accent); border-color: var(--accent); }
+.vs-mid strong { font: italic 800 4rem/1 var(--font-head); color: var(--accent); }
+@media (max-width: 639px) { .vs-side .club-badge { width: 64px; height: 64px; } .vs-side h2 { font-size: 1.1rem; } .vs-mid strong { font-size: 2.4rem; } }
+@media (min-width: 1100px) {
+  .vs-card { min-height: 380px; }
+  /* After the whistle too: commentary, match and chat side by side, on one screen. */
+  main.content:has(.match-page) { max-width: none; padding: 12px 40px 12px 16px; }
+  .match-page { --match-height: max(480px, calc(100dvh - 94px)); --side: clamp(230px, 17vw, 300px); display: grid; grid-template-columns: var(--side) minmax(0, 1fr); align-items: start; }
+  .match-page.has-chat { grid-template-columns: var(--side) minmax(0, 1fr) var(--side); }
+  .match-page > .match-stage { grid-column: 2; grid-row: 1; height: var(--match-height); }
+  .match-page > .match-commentary { grid-column: 1; grid-row: 1; height: var(--match-height); display: flex; flex-direction: column; }
+  .match-page .match-commentary .match-feed { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
+  .match-page > .match-chat { grid-column: 3; grid-row: 1; }
+  .match-detail { flex: 1; min-height: 0; overflow-y: auto; }
+  .match-detail .match-stats td, .match-detail .match-stats th { padding-block: 3px; }
+}

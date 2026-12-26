@@ -47,3 +47,10 @@ h2 { font-size: 1.05rem; }
 
 /* Bot and friend squad pages (the own team page styles itself). */
 .squad:not(.is-board) .side-stats div, .level-page .side-stats div { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; }
+
+/* Match-screen look on every page. */
+h1, h2, .btn { font-family: var(--font-head); font-style: italic; font-weight: 800; text-transform: uppercase; }
+.content { max-width: 1200px; }
+.content:has(.dash) { max-width: 1200px; }
+.panel.is-key, .dash-hero, .club-strip { border-bottom: 3px solid var(--accent); }
+.dash-hero, .club-strip { background: linear-gradient(#12261f, #111830); }

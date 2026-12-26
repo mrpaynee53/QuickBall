@@ -316,6 +316,8 @@ export async function playBotMatch(userId: string, level: BotLevel): Promise<Res
 }
 
 const PERSON = { username: true, displayName: true } as const;
+const LOBBY_PERSON = { ...PERSON, clubName: true, clubLogo: true } as const;
+const lobbyClub = (u: { displayName: string; clubName: string | null; clubLogo: string | null }) => ({ name: u.clubName ?? u.displayName, logo: u.clubLogo });
 
 export type InviteRow = { matchId: string; username: string; displayName: string; minutesLeft: number };
 /** A match the player invited someone to, which the friend accepted a moment ago. */
@@ -502,13 +504,14 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
   };
 }
 
-export type Lobby = { myReady: boolean; theirReady: boolean; /** ms until kickoff; null until both are ready */ startsIn: number | null; opponent: string; opponentName: string };
+export type Lobby = { myReady: boolean; theirReady: boolean; /** ms until kickoff; null until both are ready */ startsIn: number | null; opponent: string; opponentName: string; me: LobbyClub; them: LobbyClub };
+export type LobbyClub = { name: string; logo: string | null };
 
 /** The "ready" room of an accepted friend match. Null when the match is not (or no longer) waiting or about to start. */
 export async function getLobby(userId: string, matchId: string): Promise<Lobby | null> {
   const m = await prisma.match.findFirst({
     where: { id: matchId, status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
-    select: { homeUserId: true, homeReady: true, awayReady: true, kickoffAt: true, playedAt: true, homeUser: { select: PERSON }, awayUser: { select: PERSON } },
+    select: { homeUserId: true, homeReady: true, awayReady: true, kickoffAt: true, playedAt: true, homeUser: { select: LOBBY_PERSON }, awayUser: { select: LOBBY_PERSON } },
   });
   if (!m) return null;
   if (!m.kickoffAt && (m.playedAt?.getTime() ?? 0) < Date.now() - LOBBY_MS) return null;
@@ -520,6 +523,8 @@ export async function getLobby(userId: string, matchId: string): Promise<Lobby |
     startsIn: m.kickoffAt ? m.kickoffAt.getTime() - Date.now() : null,
     opponent: other.username,
     opponentName: other.displayName,
+    me: lobbyClub(home ? m.homeUser : m.awayUser),
+    them: lobbyClub(other),
   };
 }
 
