@@ -2,6 +2,8 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import "./player-card.css";
+import portraits86 from "./portraits86.json";
+const artById: Record<string, string> = portraits86;
 import { ClubEmblem } from "./ClubEmblem";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { clubEmblem, ICON_EMBLEM } from "./club-emblems";
@@ -36,7 +38,8 @@ export function PlayerCard({
   const { primary, secondary } = getPrimaryAndAltPos(
     card.shown_position ? [card.shown_position, ...card.positions_raw.split(" ").filter((p) => p !== card.shown_position)].join(" ") : card.positions_raw,
   );
-  const showImage = Boolean(card.avatar_url) && failedUrl !== card.avatar_url;
+  const avatar = card.avatar_url || artById[card.card_key];
+  const showImage = Boolean(avatar) && failedUrl !== avatar;
 
   const flag = flagUrl(card.country);
   const plain = card.card_category === "BRONZE" || card.card_category === "SILVER";
@@ -124,10 +127,10 @@ export function PlayerCard({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               className="pc-avatar"
-              src={card.avatar_url as string}
+              src={avatar as string}
               alt={card.player_name}
               loading="lazy"
-              onError={() => setFailedUrl(card.avatar_url ?? null)}
+              onError={() => setFailedUrl(avatar ?? null)}
             />
           ) : kitClub ? (
             <PlayerAvatar name={card.player_name} club={isIcon ? "ICON" : (card.club as string)} emblem={kitClub} />
