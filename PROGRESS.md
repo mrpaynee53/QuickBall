@@ -120,3 +120,6 @@ Pitch board, free pick order, preview, swap, reveal animation and sound; bots re
 
 ## Maç modu seçimi ve Draft rezervleri (2026-12-27, v1.17)
 /matches iki büyük mod kartı (çizimler public/images/mode-*.svg); level yolu /matches/career. Draft: 21 yer (11 + 5 yedek + 5 rezerv), kadro tamamlanınca en iyi 5 otomatik yedeğe. Takım sayfasının saha ve kartları draftta (MatchTurf ortak). Migration yok. npm test 239 geçti; ekranlar sahte veriyle kontrol edildi; gerçek veritabanıyla denenmedi, typecheck Prisma istemcisi üretilemediği için tamamlanmadı. Bot güçleri yeniden ayarlanmadı.
+
+## Draft ekranı
+Takım ekranıyla aynı düzen (Draft Takımı rozeti, yan panel, seçili oyuncu, yedek şeridi), sürükle-bırak, kartlar rastgele sırada soldan sağa tek tek açılır; yüksek ratingde yalnızca ses farklı. Yalnızca görünüm; kurallar ve sunucu değişmedi.

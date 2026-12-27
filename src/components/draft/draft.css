@@ -1,15 +1,9 @@
-.draft-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: 14px; background: linear-gradient(120deg, #1a2446, #0d1328); border: 1px solid #2b3760; }
-.draft-head h2 { margin: 0; font-size: 1.2rem; }
-.draft-head small { color: var(--text-2); }
-.draft-numbers { display: flex; gap: var(--space-4); text-align: center; }
-.draft-numbers b { display: block; font-size: 1.6rem; line-height: 1.1; }
-.draft-numbers div:nth-child(2) b { color: var(--accent); }
 .draft-captain { position: absolute; z-index: 3; top: -6px; right: -6px; background: var(--gold); color: #111; border-radius: 50%; width: 22px; height: 22px; font: 800 13px/22px sans-serif; text-align: center; }
-/* The draft uses the Team screen's pitch and bench (team-board.css) without its side columns. */
-.shell .squad.is-board.draft-board { grid-template-columns: minmax(0, 1fr); column-gap: 0; row-gap: var(--space-3); }
-.shell .draft-board .slot.is-preview { outline: 3px dashed var(--accent); outline-offset: 2px; }
-.shell .draft-board .qb-card .slot-empty { height: 100%; }
-.shell .draft-board .qb-bench-bar span { font-size: 0.8rem; }
+/* The board itself is the Team screen's (team-board.css). */
+.shell .squad.is-board .slot.is-preview, .shell .squad.is-board .qb-card.is-preview { outline: 3px dashed var(--accent); outline-offset: 2px; }
+.shell .squad.is-board .draft-info { margin: 0; color: var(--text-2); font-size: 0.8rem; text-align: center; }
+.shell .squad.is-board .qb-bench-bar span { font-size: 0.75rem; }
+.shell .squad.is-board.draft-preview-board { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
 
 .draft-formations { display: grid; gap: var(--space-4); }
 @media (min-width: 800px) { .draft-formations { grid-template-columns: 230px 1fr; align-items: start; } }
@@ -24,21 +18,13 @@
 .draft-overlay { position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; align-items: center; background: rgba(6, 9, 20, 0.9); padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-3) calc(90px + env(safe-area-inset-bottom, 0px)); text-align: center; }
 .draft-overlay h2 { font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
 .draft-offers { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin-top: var(--space-5); max-width: 1200px; }
-.draft-offer { width: min(42vw, 196px); display: flex; flex-direction: column; gap: var(--space-2); border-radius: 12px; animation: draft-flip 0.45s ease-out both; }
+.draft-offer { width: min(42vw, 196px); display: flex; flex-direction: column; gap: var(--space-2); border-radius: 12px; animation: draft-open 0.9s ease-out both; }
 .draft-offer-card { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 7%; transition: transform 0.15s; }
 .draft-offer-card:hover, .draft-offer-card:focus-visible { transform: translateY(-6px) scale(1.03); }
-.draft-offer.is-mid { animation-name: draft-rise; animation-duration: 0.7s; }
-.draft-offer.is-mid .draft-offer-card { box-shadow: 0 0 20px #4cc9f0; }
-.draft-offer.is-high { animation-name: draft-walkout; animation-duration: 1.4s; }
-.draft-offer.is-high .draft-offer-card { animation: draft-glow 1.2s ease-in-out infinite alternate; }
-.draft-flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle, rgba(255, 209, 80, 0.85), transparent 65%); animation: draft-flash 1.6s ease-out both; }
 .draft-bar { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-3) calc(var(--space-3) + 70px + env(safe-area-inset-bottom, 0px)); background: #0a0f22; border-top: 2px solid var(--accent); }
-@keyframes draft-flip { from { opacity: 0; transform: rotateY(90deg); } to { opacity: 1; transform: none; } }
-@keyframes draft-rise { from { opacity: 0; transform: translateY(50px) scale(0.85); } to { opacity: 1; transform: none; } }
-@keyframes draft-walkout { 0% { opacity: 0; transform: scale(0.2) rotateY(180deg); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
-@keyframes draft-glow { from { box-shadow: 0 0 10px #ffd150; } to { box-shadow: 0 0 36px #ffd150; } }
-@keyframes draft-flash { 0%, 45% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .draft-offer, .draft-offer-card, .draft-flash { animation: none !important; } .draft-flash { display: none; } }
+/* Every card opens the same way whatever its rating; only the sound differs. */
+@keyframes draft-open { from { opacity: 0; visibility: hidden; transform: perspective(700px) rotateY(90deg); } 1% { visibility: visible; } to { opacity: 1; visibility: visible; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .draft-offer { animation: none !important; } }
 @media (max-width: 600px) {
   .draft-offers { gap: 10px 8px; margin-top: var(--space-3); }
   .draft-offer { width: 28vw; gap: 4px; }
