@@ -108,7 +108,9 @@ export function simulateMatch(input: MatchInput): MatchResult {
       return;
     }
     teams[att].stats.shotsOnTarget++;
-    const pGoal = clamp(C.goal.base + C.goal.perRating * (shooter.rating - keeper.rating), C.goal.min, C.goal.max);
+    // The back line contests the shot with the keeper. Keep the six fields unchanged.
+    const resistance = 0.25 * keeper.rating + 0.75 * teams[def].strength.defense;
+    const pGoal = clamp(C.goal.base + C.goal.perRating * (shooter.rating - resistance), C.goal.min, C.goal.max);
     if (rng.chance(pGoal)) {
       teams[att].stats.goals++;
       score[att]++;

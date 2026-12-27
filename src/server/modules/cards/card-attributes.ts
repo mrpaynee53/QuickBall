@@ -1,5 +1,5 @@
 import data from "./card-attributes.json" with { type: "json" };
-import { grow, targetTotal, totalOf } from "./growth.ts";
+import { grow, totalOf } from "./growth.ts";
 import { toCardViewData as present, type CardLike } from "../../../components/cards/card-adapter.ts";
 
 const index: Readonly<Record<string, string>> = data;
@@ -15,35 +15,18 @@ const missing = new Map<string, number[]>([
   ["icon_michael_owen_88_false", [99,99,81,98,53,93]],
 ]);
 
-function estimateKeeper(ovr: number, raw: number[]) {
-  // Relative shape from 33 GK editions with keeper fields. Retain the
-  // available pace; split remaining power across five keeper skills.
-  const speed = raw[0] ?? Math.round(ovr * .62);
-  const rest = targetTotal(ovr) - speed;
-  const mean = Math.floor(rest / 5);
-  const a = [mean+1, mean-1, mean-3, mean+2, speed, mean+1];
-  for (const i of [3,0,5,1,2,4]) {
-    a[i] = Math.min(99, a[i] + Math.max(0, targetTotal(ovr) - totalOf(a)));
-  }
-  return a;
-}
-
 export function cardPower(card: Edition) {
   const original = card.baseOvr ?? card.ovr;
   const pos = card.positions[0]?.replace(/\++$/, "") ?? "";
   const source = index[card.id];
   const raw = typeof source === "string" ? source.match(/\d\d/g)?.map(Number) ?? [] : [];
-  const keeper = pos === "GK" || source?.[0] === "K";
-  const estimated = raw.length !== 6 || (keeper && source[0] !== "K");
-  let base = raw;
-  if (estimated) {
-    if (keeper) base = estimateKeeper(original, raw);
-    else {
-      const t = targetTotal(original);
-      base = missing.get(card.id) ?? Array.from({length:6}, (_, i) => Math.floor(t/6) + Number(i < t%6));
-    }
-  }
-  const values = grow(base, pos, original, card.ovr - original);
+  // Only K-prefixed editions expose keeper fields. Every other GK keeps
+  // the imported PAC/SHO/PAS/DRI/DEF/PHY values exactly like the card.
+  const keeper = source?.[0] === "K";
+  const estimated = raw.length !== 6;
+  const base = estimated ? missing.get(card.id) : raw;
+  if (!base) throw new Error("Missing six attributes for " + card.id);
+  const values = grow(base, pos, original, card.ovr - original, keeper);
   const attributes = (keeper ? "K" : "") + values.map(n => String(n).padStart(2, "0")).join("");
   return { attributes, power: totalOf(values), estimated, values };
 }

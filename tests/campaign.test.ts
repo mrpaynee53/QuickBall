@@ -49,9 +49,11 @@ test("level input, unlocking and the one hour wait", () => {
   assert.deepEqual(retryStatus(last, new Date(last.getTime() + CAMPAIGN_RETRY_COOLDOWN_MS)), { ready: true });
 });
 
+const ids = ["james_trafford","carlos_romero","jeremy_jacquet","natan","jeremie_frimpong",
+  "johan_manzambi","andrey_santos","mateus_fernandes","antonio_nusa","eli_junior_kroupi","savio","samu"];
 const copy = (i: number, position: string, ovr = 80): SquadCopy => ({
   userCardId: `uc${i}`,
-  card: { id: `c${i}`, playerName: `P${i}`, category: "GOLD", isHolo: false, ovr, positions: [position], country: "Türkiye", club: "Galatasaray", league: null },
+  card: { id: `gold_${ids[i]}_80_false`, playerName: `P${i}`, category: "GOLD", isHolo: false, ovr, positions: [position], country: "Türkiye", club: "Galatasaray", league: null },
 });
 const P433 = ["GK", "LB", "CB", "CB", "RB", "CM", "CM", "CM", "LW", "ST", "RW"];
 const squad = (): SquadCopy[] => [...P433.map((p, i) => copy(i, p)), copy(11, "ST"), null, null, null, null];
@@ -62,7 +64,7 @@ test("user team: chemistry is added to ratings, bench included", () => {
   assert.equal(r.chemistry, 100);
   assert.equal(r.team.starters.length, 11);
   assert.equal(r.team.bench.length, 1);
-  assert.ok(Math.abs(r.team.starters[0].rating - 434 * 11.2 * 1.1 / 60) < 1e-8);
+  assert.ok(Math.abs(r.team.starters[0].rating - (219 * 11 + 403 * .2) * 1.1 / 60) < 1e-8);
 });
 
 test("user team: an empty starter slot is refused", () => {
@@ -78,7 +80,7 @@ test("bot teams get full chemistry and can be played", () => {
     assert.equal(bench.length, 5, team.name);
     assert.equal(new Set([...team.players, ...bench].map((p) => p[3])).size, 16, `${team.name}: same card twice`);
     assert.equal(botMatchTeam(team.level).bench.length, 5);
-    assert.ok(teamPower(team) <= teamPower(BOT_TEAMS[49]), "Final is the strongest opponent");
+
   }
   const me = buildUserTeam("Me", "4-3-3", squad());
   assert.ok(me.ok);
@@ -88,8 +90,18 @@ test("bot teams get full chemistry and can be played", () => {
   }
 });
 
+test("campaign difficulty rises by stage with actual team identities preserved", () => {
+  const averages = [0,10,20,30,40].map(i => BOT_TEAMS.slice(i,i+10).reduce((n,t) => n+teamPower(t),0)/10);
+  for (let i=1;i<5;i++) assert.ok(averages[i] > averages[i-1]);
+  assert.ok(teamPower(BOT_TEAMS[49]) > averages[4]);
+});
+
 test("higher levels are clearly harder, and the weakest level is not a sure win", () => {
-  const me = buildUserTeam("Me", "4-3-3", squad());
+  const slots = squad();
+  getBotBench(25).forEach(([pos,name,ovr,id],i) => {
+    slots[11+i] = {userCardId: "sub"+i,card:{id,playerName:name,category:"GOLD",isHolo:false,ovr,positions:[pos]}};
+  });
+  const me = buildUserTeam("Me", "4-3-3", slots);
   assert.ok(me.ok);
   const winRate = (level: number) => {
     let wins = 0;

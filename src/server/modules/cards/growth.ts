@@ -26,11 +26,14 @@ function priorities(pos: string) {
 
 // Recompute from the original six each time. Buying +3 in one go or three
 // separate steps is identical. Never take points away from a strong card.
-export function grow(base: readonly number[], position: string, original: number, levels: number) {
+export function grow(base: readonly number[], position: string, original: number, levels: number, keeperFields = false) {
   const result = [...base];
-  const weights = priorities(position);
+  const outfieldKeeper = position === "GK" && !keeperFields;
+  const weights = outfieldKeeper ? [3,1,4,2,3,4] : priorities(position);
   const start = totalOf(base);
-  const gap = targetTotal(original) - start;
+  // Standard keepers have outfield fields on a different scale. Give
+  // them the tier increment without closing a fictitious 250-point gap.
+  const gap = outfieldKeeper ? 0 : Math.min(24, targetTotal(original) - start);
   for (let level = 1; level <= levels; level++) {
     const ovr = original + level;
     const correction = Math.round(gap * level / 4);
