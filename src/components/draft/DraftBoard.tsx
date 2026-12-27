@@ -158,20 +158,22 @@ export function DraftBoard({ state }: { state: DraftState }) {
   };
 
   return (
-    <section className="panel">
+    <section className={run ? "panel" : "panel draft-entry"}>
       {error ? <div className="form-error" role="alert">{error}</div> : null}
 
       {!run ? (
         <>
-          <p>Giriş {formatCoins(DRAFT_ENTRY)} coin. Ödül, draft bitince verilir:</p>
-          <ul>
+          <div className="draft-fee"><h2>Ödül yolu</h2><span>Giriş ücreti <b>{formatCoins(DRAFT_ENTRY)} coin</b></span></div>
+          <ol className="draft-track">
             {DRAFT_COINS.map((c, wins) => (
               <li key={wins}>
-                {wins} galibiyet: {c ? `${formatCoins(c)} coin` : "ödül yok"}
-                {wins === DRAFT_ROUNDS ? " + Gold Pack" : ""}
+                <span>{wins} galibiyet</span>
+                <strong>{c ? `${formatCoins(c)} coin` : "Ödül yok"}</strong>
+                {wins === DRAFT_ROUNDS && <b>+ Gold Pack</b>}
               </li>
             ))}
-          </ul>
+          </ol>
+          <p>Ödülün Draft bitince verilir.</p>
           {state.waitMs > 0 ? (
             <p>Yeni draft {Math.ceil(state.waitMs / 60000)} dakika sonra açılacak. Sayfayı yenile.</p>
           ) : asking ? (

@@ -227,3 +227,29 @@ body .crest-option[aria-pressed=true] {background:#c1ff4414;border:2px solid var
  .shell .dock-tabs button {font-size:.65rem;padding:8px 2px}
  .shell .field :is(input,select) {font-size:16px}
 }
+
+.shell .draft-entry{padding:clamp(18px,3vw,40px);background:linear-gradient(115deg,#0c2032f5,#071420de),var(--ground) center/cover}
+.draft-fee{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.draft-fee h2{font-size:2rem;margin:0}
+.draft-fee b,.draft-track li:last-child{color:var(--gold)}
+.draft-entry .draft-track{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;margin:32px 0 20px;padding:0}
+.draft-track li{position:relative;text-align:center;padding:32px 4px 14px;background:linear-gradient(transparent,#52deff0b);margin:0}
+.draft-track li:before,.draft-track li:after{content:"";position:absolute;top:8px;left:0;width:100%;height:3px;background:var(--accent-2)}
+.draft-track li:first-child:before{left:50%;width:50%}
+.draft-track li:last-child:before{width:50%;background:linear-gradient(90deg,var(--accent-2),var(--gold))}
+.draft-track li:after{top:0;left:50%;transform:translateX(-50%) rotate(45deg);width:13px;height:13px;border:3px solid #0c2032;box-sizing:content-box;box-shadow:0 0 0 1px var(--accent-2)}
+.draft-track li:last-child:after{background:var(--gold);box-shadow:0 0 16px #ffda8099}
+.draft-track li:last-child{background:linear-gradient(transparent,#ffda801c)}
+.draft-track strong{display:block;font:italic 800 clamp(1.3rem,2.3vw,2rem)/1.3 var(--font-head);text-transform:uppercase}
+.draft-entry>p{margin:14px 0;color:var(--text-2)}
+.draft-entry>p a{color:var(--accent-2)}
+.draft-entry>.btn{min-width:160px}
+@media(max-width:740px){
+.draft-entry .draft-track{grid-template-columns:1fr;margin:16px 0}
+.draft-track li{display:grid;grid-template-columns:1fr 1.25fr;text-align:left;align-items:center;padding:14px 0 14px 32px;background:none}
+.draft-track li b{grid-column:2}
+.draft-track li:before,.draft-track li:first-child:before,.draft-track li:last-child:before{left:10px;top:0;width:3px;height:100%}
+.draft-track li:first-child:before{top:50%;height:50%}
+.draft-track li:last-child:before{height:50%}
+.draft-track li:after{left:11px;top:50%;transform:translate(-50%,-50%) rotate(45deg)}
+}
