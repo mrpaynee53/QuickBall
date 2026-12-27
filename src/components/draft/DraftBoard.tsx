@@ -13,7 +13,7 @@ import { benchBonus } from "@/lib/bench-bonus";
 import { teamChemistry } from "@/lib/chemistry";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
-import { playSound, unlockSound } from "@/lib/sound";
+import { playDraftSweep, playSound, unlockSound } from "@/lib/sound";
 import { DRAFT_BENCH, DRAFT_COINS, DRAFT_ENTRY, DRAFT_ROUNDS, draftFits, draftPositions } from "@/server/modules/draft/draft-logic";
 import type { DraftState } from "@/server/modules/draft/service";
 import { formationLayout, getFormation } from "@/server/modules/squad/formations";
@@ -23,7 +23,6 @@ import "./draft.css";
 import "@/components/dashboard/dashboard.css";
 
 type Slot = NonNullable<DraftState["run"]>["squad"][number];
-const tier = (ovr: number) => (ovr >= 88 ? "high" : ovr >= 84 ? "mid" : "low");
 
 function MiniPitch({ id }: { id: string }) {
   const formation = getFormation(id);
@@ -99,7 +98,6 @@ function FormationPicker({ formations, busy, onPick }: { formations: string[]; b
 /** Seconds before the first offered card opens, and between two cards. */
 const OPEN_DELAY = 0.14;
 const OPEN_STEP = 0.34;
-const offerSound = { high: "fanfare", mid: "reveal", low: "place" } as const;
 
 function DraftLogo() {
   return (
@@ -143,8 +141,8 @@ export function DraftBoard({ state }: { state: DraftState }) {
   useEffect(() => setPreview(null), [offerKey]);
   useEffect(() => {
     if (!run || !offerKey || seen === offerKey) return;
-    const sound = offerSound[tier(Math.max(...run.options.map(c => c.ovr)))];
-    const timer = setTimeout(() => playSound(sound), OPEN_DELAY * 1000);
+    const best = Math.max(...run.options.map(c => c.ovr));
+    const timer = setTimeout(() => playDraftSweep(best), OPEN_DELAY * 1000 - 100);
     return () => clearTimeout(timer);
   }, [offerKey, seen]); // eslint-disable-line react-hooks/exhaustive-deps
 

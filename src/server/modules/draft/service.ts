@@ -24,7 +24,7 @@ const CARD_SELECT = {
 const PREMIUM = CARD_CATEGORIES.filter((c) => POOL_BY_CATEGORY[c] !== "STANDARD");
 
 type Fail = { ok: false; error: string; status: number };
-type Result = { ok: true; value: { matchId?: string } } | Fail;
+type Result = { ok: true; value: { matchId?: string; balance?: number; amount?: number } } | Fail;
 const fail = (error: string, status = 409): Fail => ({ ok: false, error, status });
 const done: Result = { ok: true, value: {} };
 
@@ -228,12 +228,13 @@ export async function claimDraft(userId: string, matchId?: string): Promise<Resu
     if (!run || run.status !== "ENDED") return fail("Alınacak ödül yok.");
     if (matchId && !(await tx.draftMatch.findFirst({ where: { id: matchId, runId: run.id }, select: { id: true } }))) return fail("Draft değişti.");
     const coins = DRAFT_COINS[run.wins];
-    if (coins > 0 && (await applyCoinChange(tx, userId, coins, "DRAFT_REWARD", `draft:${run.id}`)) === null) {
+    const balance = coins > 0 ? await applyCoinChange(tx, userId, coins, "DRAFT_REWARD", `draft:${run.id}`) : undefined;
+    if (balance === null) {
       throw new Error("Draft reward could not be paid");
     }
     if (run.wins === DRAFT_ROUNDS) await tx.unopenedPack.create({ data: { userId, pack: "GOLD", source: `draft:${run.id}` } });
     await tx.draftRun.update({ where: { id: run.id }, data: { status: "CLAIMED" } });
-    return done;
+    return { ok: true, value: { amount: coins, balance } };
   });
 }
 

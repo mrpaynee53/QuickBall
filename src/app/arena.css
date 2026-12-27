@@ -311,3 +311,13 @@ body .crest-option[aria-pressed=true] {background:#c1ff4414;border:2px solid var
  .shell .task-prize .cr-foot .btn {min-width:112px}
  .claim-stack.multi {transform:scale(.85)}
 }
+
+/* Draft winnings: the counter always ends at the balance returned by the transaction. */
+.shell .coin-badge {position:relative;overflow:visible}
+.shell .coin-badge.qb-counting {animation:qb-deposit 1.35s ease-out}
+.qb-flying {position:absolute;left:7px;top:calc(50% - 11px);width:22px;height:22px;display:grid;place-items:center;pointer-events:none;opacity:0;color:#694408;border:1px solid #fff1a4;border-radius:50%;background:linear-gradient(145deg,#fff7b5,#ffc341 67%,#d88a14);box-shadow:0 0 10px #ffbe4299,0 3px 5px #0006}
+.shell .draft-paid {display:grid;justify-items:center;gap:2px;min-width:155px;color:var(--text);font-size:13px;line-height:1.2}
+.shell .draft-paid b {font:italic 850 clamp(1.6rem,3vw,2.2rem)/1.1 var(--font-head);color:var(--gold);text-shadow:0 0 18px #ffcc4544}
+@keyframes qb-deposit {0%,28%,100%{box-shadow:0 0 0 transparent}49%,72%{box-shadow:0 0 20px #ffcb525e;border-color:#ffde82;background:#47351b;color:#fff3bb}}
+@media(prefers-reduced-motion:no-preference){.draft-paid b{animation:qb-receipt .35s ease-out both}}
+@keyframes qb-receipt {from{opacity:0;transform:translateY(6px) scale(.92)}to{opacity:1;transform:none}}

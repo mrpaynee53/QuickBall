@@ -12,6 +12,7 @@ export function isMuted(): boolean {
 }
 export function setMuted(muted: boolean): void {
   try { localStorage.setItem(KEY, muted ? "1" : "0"); } catch {}
+  if (muted && draftBus && ctx) draftBus.gain.setTargetAtTime(0, ctx.currentTime, .01);
   if (crowdGain) {
     crowdGain.gain.cancelScheduledValues(0);
     crowdGain.gain.value = muted ? 0 : CROWD_VOLUME;
@@ -168,4 +169,53 @@ function swellCrowd(context: AudioContext): boolean {
   level.linearRampToValueAtTime(CROWD_VOLUME * 2.8, t + 0.35);
   level.linearRampToValueAtTime(CROWD_VOLUME, t + 2);
   return true;
+}
+
+// One short foil sweep for the entire offer. Rarity changes weight, not pitch or note count.
+let draftBus: GainNode | undefined;
+export function playDraftSweep(best: number): void {
+  if (isMuted()) return;
+  unlockSound();
+  const ac = ctx;
+  if (!ac || ac.state !== "running") return;
+  const now = ac.currentTime;
+  const weight = best >= 88 ? 1 : best >= 84 ? 0.5 : 0;
+  const length = .36 + .12 * weight;
+  draftBus?.gain.setTargetAtTime(0, now, .015);
+  const bus = ac.createGain();
+  draftBus = bus;
+  bus.connect(ac.destination);
+  const noise = ac.createBuffer(1, Math.ceil(ac.sampleRate * length), ac.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const paper = ac.createBufferSource();
+  paper.buffer = noise;
+  const filter = ac.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.Q.value = .85;
+  filter.frequency.setValueAtTime(420, now);
+  filter.frequency.exponentialRampToValueAtTime(1450, now + .12);
+  filter.frequency.exponentialRampToValueAtTime(280, now + length);
+  const sweep = ac.createGain();
+  sweep.gain.setValueAtTime(0, now);
+  sweep.gain.linearRampToValueAtTime(.095, now + .105);
+  sweep.gain.exponentialRampToValueAtTime(.0001, now + length);
+  paper.connect(filter).connect(sweep).connect(bus);
+  paper.start(now);
+  const body = ac.createOscillator();
+  const impact = ac.createGain();
+  const hit = now + .115;
+  body.type = "sine";
+  body.frequency.setValueAtTime(184, hit);
+  body.frequency.exponentialRampToValueAtTime(82, hit + .115);
+  impact.gain.setValueAtTime(0, hit);
+  impact.gain.linearRampToValueAtTime(.032 + .028 * weight, hit + .012);
+  impact.gain.exponentialRampToValueAtTime(.0001, now + length);
+  body.connect(impact).connect(bus);
+  body.onended = () => {
+    bus.disconnect();
+    if (draftBus === bus) draftBus = undefined;
+  };
+  body.start(hit);
+  body.stop(now + length);
 }
