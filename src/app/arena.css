@@ -167,9 +167,6 @@ body :is(input,select,textarea):focus-visible {outline:2px solid var(--accent-2)
 .shell .draft-formation.is-on {border-color:var(--accent);color:var(--accent);background:#182f2b}
 .shell .draft-head h2 {font-size:1.6rem}
 .shell .draft-offers {background-color:#071624}
-.shell .level-road {padding-block:36px 48px;background:linear-gradient(#02122082,#031222ba),var(--ground) center/cover;border-radius:18px;border:var(--edge)}
-.shell .level-node strong {font-size:.98rem}
-.shell .level-node small {color:#cce0ec}
 .shell .match-board,.shell .vs-card {background:linear-gradient(90deg,#072935ee,#081221ab,#221d37eb),var(--ground) center/cover;border:var(--edge);border-radius:16px}
 .shell .match-score strong {letter-spacing:-.025em;color:white}
 .shell .match-event.is-goal {border-color:#beff446b;background:#b9ff4412}
