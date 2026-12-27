@@ -15,6 +15,8 @@ export interface QuickballCardData {
   card_category: CardCategory;
   is_holo: boolean;
   ovr: number;
+  /** Six two-digit fields for this copy, prefixed with K for keeper fields. */
+  attributes?: string;
   power?: number;
   estimated?: boolean;
   positions_raw: string;

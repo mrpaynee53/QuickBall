@@ -81,7 +81,7 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
     <dialog ref={dialog} className="card-dialog" onClose={onClose} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
       <div className="card-dialog-body">
         <div className="card-dialog-card">
-          <PlayerCard card={card} />
+          <PlayerCard card={card} attributes={card.attributes} />
         </div>
         <RecordView rows={rows} />
         {error ? (

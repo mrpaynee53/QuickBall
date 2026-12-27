@@ -116,7 +116,7 @@ function CardView({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   return (
     <dialog ref={dialog} className="card-dialog" onClose={onClose} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
       <div className="card-dialog-body">
-        <div className="card-dialog-card"><PlayerCard card={card} /></div>
+        <div className="card-dialog-card"><PlayerCard card={card} attributes={card.attributes} /></div>
         <RecordView rows={rows} />
         <Button variant="secondary" onClick={() => dialog.current?.close()}>Kapat</Button>
       </div>
