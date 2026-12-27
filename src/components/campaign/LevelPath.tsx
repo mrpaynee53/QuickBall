@@ -51,7 +51,7 @@ function FinalShield({ level }: { level: number }) {
 function Route({ levels }: Pick<CampaignOverview, "levels">) {
   const count = levels.length;
   const endY = Math.floor((count - 2) / 5) * STEP + 400;
-  const height = endY + 160;
+  const height = endY + 226;
   const stops = levels.map((_, i) => i === count - 1 ? { x: WIDTH / 2, y: endY } : point(i, count));
   return (
     <div className="career-road" style={{ height }}>
