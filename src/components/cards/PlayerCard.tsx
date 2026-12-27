@@ -27,10 +27,12 @@ function getPrimaryAndAltPos(positionsRaw: string): { primary: string; secondary
 export function PlayerCard({
   card,
   className = "",
+  squad = false,
   onClick,
 }: {
   card: QuickballCardData;
   className?: string;
+  squad?: boolean;
   onClick?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,7 +47,7 @@ export function PlayerCard({
   const plain = card.card_category === "BRONZE" || card.card_category === "SILVER";
   const isIcon = card.card_category === "ICON";
   const kitClub = isIcon ? ICON_EMBLEM : clubEmblem(card.club);
-  const emblem = plain ? null : kitClub;
+  const emblem = plain && !squad ? null : kitClub;
 
   // Tilt and holo light are written straight to CSS variables: no re-render per mouse move.
   function setTilt(rx: number, ry: number, hx: number, hy: number) {
@@ -73,8 +75,27 @@ export function PlayerCard({
     }
   }
 
+  const badges = (<>
+          {flag ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="pc-flag" src={flag} alt={card.country as string} title={card.country as string} loading="lazy" />
+          ) : card.country ? (
+            <div className="pc-chip" title={card.country}>
+              {card.country}
+            </div>
+          ) : null}
+          {squad && card.league && <span className="mini-league" title={card.league} aria-label={card.league}>{leagueCode(card.league)}</span>}
+          {emblem ? (
+            <ClubEmblem emblem={emblem} title={isIcon ? "Icon" : (card.club as string)} />
+          ) : card.club ? (
+            <div className="pc-chip" title={card.club}>
+              {card.club}
+            </div>
+          ) : null}
+  </>);
   const classes = [
     "pc",
+    squad ? "qb-mini" : "",
     `pc--${card.card_category.toLowerCase()}`,
     card.is_holo ? "pc--holo" : "",
     onClick ? "pc--interactive" : "",
@@ -89,7 +110,7 @@ export function PlayerCard({
       className={classes}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      onPointerMove={onPointerMove}
+      onPointerMove={squad ? undefined : onPointerMove}
       onPointerLeave={() => setTilt(0, 0, 50, 50)}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -103,23 +124,9 @@ export function PlayerCard({
         <div className="pc-side">
           <span className="pc-ovr">{card.ovr}</span>
           <span className="pc-pos">{primary}</span>
-          {secondary && <span className="pc-pos-alt">{secondary}</span>}
-          <div className="pc-divider" />
-          {flag ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="pc-flag" src={flag} alt={card.country as string} title={card.country as string} loading="lazy" />
-          ) : card.country ? (
-            <div className="pc-chip" title={card.country}>
-              {card.country}
-            </div>
-          ) : null}
-          {emblem ? (
-            <ClubEmblem emblem={emblem} title={isIcon ? "Icon" : (card.club as string)} />
-          ) : card.club ? (
-            <div className="pc-chip" title={card.club}>
-              {card.club}
-            </div>
-          ) : null}
+          {!squad && secondary && <span className="pc-pos-alt">{secondary}</span>}
+          {!squad && <div className="pc-divider" />}
+          {squad ? <div className="mini-badges">{badges}</div> : badges}
         </div>
 
         <div className="pc-art">
@@ -143,7 +150,7 @@ export function PlayerCard({
         </div>
       </div>
 
-      <div className="pc-bottom">
+      {squad ? <div className="mini-name" title={card.player_name}>{card.player_name.trim().split(/\s+/).pop()}</div> : <div className="pc-bottom">
         <div className="pc-name">{card.player_name}</div>
         <div className="pc-meta">
           {card.league ? (
@@ -153,7 +160,17 @@ export function PlayerCard({
           ) : null}
           <span className="pc-category">{card.card_category}</span>
         </div>
-      </div>
+      </div>}
     </div>
   );
+}
+
+function leagueCode(league: string) {
+  const names: Record<string, string> = {
+    "premier league": "PL", "laliga ea sports": "LL", "la liga": "LL",
+    "bundesliga": "BL", "serie a": "SA", "ligue 1": "L1", "süper lig": "SL",
+    "major league soccer": "MLS", "eredivisie": "ED"
+  };
+  const words = league.trim().split(/\s+/);
+  return names[league.toLowerCase()] ?? (words.length === 1 ? league.slice(0, 3) : words.slice(0, 3).map(w => w[0]).join("")).toUpperCase();
 }

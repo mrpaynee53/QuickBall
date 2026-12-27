@@ -91,3 +91,58 @@
   .squad.is-board .qb-bench-bar input { width: 100%; }
   .squad.is-board .qb-bench-row { flex: 1; min-width: 0; }
 }
+
+/* Squad cards keep their own text scale, independent of collection thumbnails. */
+.shell .qb-mini.pc {
+ container-type:inline-size;aspect-ratio:100/110;max-width:none;position:relative;
+ border:1.5px solid var(--pc-border);border-radius:15% 15% 10% 10% / 9% 9% 8% 8%;
+ box-shadow:inset 0 1px 2px #fff8,0 4px 9px #0007;transform:none;pointer-events:none;
+}
+.shell .qb-mini.pc--gold{background:linear-gradient(125deg,#ffe9a2,#e7bd59 54%,#ffe59e);color:#322208}
+.shell .qb-mini.pc--silver{background:linear-gradient(125deg,#f1f6fa,#aebccc 60%,#e9f2f8);color:#162232}
+.shell .qb-mini.pc--bronze{background:linear-gradient(125deg,#ffd4a9,#ca8c5a 60%,#efc79e);color:#2a160b}
+.shell .qb-mini .pc-top{position:absolute;inset:0;height:auto;padding:0}
+.shell .qb-mini .pc-inner-frame{inset:3%;border-radius:8%;opacity:.48}
+.shell .qb-mini .pc-holo-badge{display:none}
+.shell .qb-mini .pc-side{width:36%;padding:6% 0 0 3%;z-index:2;position:static}
+.shell .qb-mini .pc-ovr{font:900 max(16px,30cqw)/.97 var(--font-head);letter-spacing:-.025em}
+.shell .qb-mini .pc-pos{font:800 max(9px,15cqw)/1 var(--font-head);margin-top:2cqw;letter-spacing:0}
+.shell .qb-mini .pc-art{position:absolute;right:-7%;top:0;width:81%;height:64%}
+.shell .qb-mini .pc-art :is(img,svg){width:100%;height:98%;object-fit:contain;object-position:bottom}
+.shell .qb-mini .mini-name{position:absolute;z-index:11;inset:63% 0 auto;height:17%;font:italic 800 max(10px,14cqw)/18cqw var(--font-head);color:white;background:#081523ed;text-align:center;text-transform:uppercase;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-inline:3%}
+.shell .qb-mini .mini-badges{position:absolute;inset:80% 0 0;display:flex;align-items:center;justify-content:center;gap:7cqw;background:#fff1}
+.shell .qb-mini .pc-flag{width:21cqw;height:14cqw;margin:0;object-fit:cover;border-radius:1px}
+.shell .qb-mini .pc-emblem{width:17cqw;height:18cqw}
+.shell .qb-mini :is(.mini-league,.pc-chip){font:800 max(7px,10.5cqw)/1 var(--font-head);max-width:27%;overflow:hidden;border-radius:3px;padding:2cqw;color:#f3ffff;background:#112337}
+.shell .is-board .fit-close .mini-name{color:var(--warning)}
+.shell .is-board .fit-wrong .mini-name{color:var(--negative)}
+.shell .squad.is-board .qb-bench{width:min(100%,1520px);justify-self:center;padding:6px 10px;background:#071623ed;gap:10px}
+.shell .is-board .qb-bench-bar{width:130px;gap:7px}
+.shell .is-board .qb-bench-bar strong{font:italic 800 1.22rem var(--font-head);text-transform:uppercase}
+.shell .is-board .qb-bench-bar input{width:100%;min-width:0}
+.shell .is-board .qb-card{width:clamp(100px,6.2vw,120px);height:auto;aspect-ratio:100/110;margin-top:16px}
+.shell .is-board .qb-strip{gap:12px;padding:5px}
+.shell .is-board .qb-card em{top:-16px;font:700 11px/16px var(--font);z-index:2}
+.shell .is-board .slot-empty{aspect-ratio:100/110}
+.shell .squad.is-board .pitch{container-type:size;aspect-ratio:auto;width:100%;max-width:1420px;height:max(calc(var(--rows) * 134px),100dvh - 270px);background:none;border:none;box-shadow:none;overflow:visible}
+.match-turf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 5px 15px #0007)}
+.shell .is-board .pitch>*{--w:min(132px,var(--safe-width),calc((100cqh / var(--rows) - 23px) / 1.1));--run:calc(100cqh - var(--w) * 1.1 - 23px)}
+.shell .squad.is-board .slot-pitch{width:var(--w);top:calc(2px + var(--w)*.55 + var(--run)*(var(--y) - 10)/80)}
+.shell .squad.is-board .chem-lines{height:calc(var(--run)*1.25);top:calc(2px + var(--w)*.55 - var(--run)*.125)}
+.shell .is-board .slot-foot{top:100%;height:18px;gap:4px}
+.shell .is-board .slot-foot b{font-size:11px}
+.shell .is-board .board-formation{display:none}
+@media(max-width:1099px){
+ .shell .is-board .qb-bench-bar{width:100%}
+ .shell .is-board .qb-bench-bar input{width:142px}
+ .shell .is-board .qb-card{width:90px}
+ .shell .squad.is-board .pitch{height:calc(var(--rows) * clamp(96px,21vw,134px))}
+}
+@media(max-width:560px){
+ .shell .squad.is-board .pitch{height:calc(var(--rows) * clamp(92px,26vw,125px))}
+ .shell .is-board .slot-foot{padding:0 3px;gap:2px;height:15px}
+ .shell .is-board .slot-foot b{font-size:9px;margin:0}
+ .shell .is-board .slot-foot i{width:4px;height:4px}
+ .shell .is-board .qb-arrow{display:none}
+ .shell .is-board .qb-card{width:82px}
+}

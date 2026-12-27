@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { QuickballCardData } from "@/components/cards/card-types";
+import { PlayerCard } from "@/components/cards/PlayerCard";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
@@ -71,6 +72,9 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const numbers = shirtNumbers(all.flatMap((s) => (s.entry ? [{ id: s.entry.userCardId, position: s.position ?? s.entry.card.positions_raw.split(" ")[0], number: s.entry.number }] : [])));
   // Formation rows decide how tall a card may be (see team-board.css).
   const rowCount = new Set(starters.map((s) => s.y)).size;
+  const safeWidth = Math.min(22, ...starters.flatMap(a => starters
+    .filter(b => b.y === a.y && b.x > a.x)
+    .map(b => (projectX(b.x, b.y) - projectX(a.x, a.y)) * 0.94)));
 
   // Collection cards shown after the bench, loaded page by page.
   const [items, setItems] = useState<Item[]>([]);
@@ -275,8 +279,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const cardIn = (s: SlotView) =>
     s.entry ? (
       <span className="slot-card">
-        <CardThumb card={s.position && s.entry.fit === "exact" ? { ...s.entry.card, shown_position: s.position } : s.entry.card} />
-        <span className="slot-label">{s.entry.card.player_name.split(" ").pop()}</span>
+        <PlayerCard squad card={s.position && s.entry.fit === "exact" ? { ...s.entry.card, shown_position: s.position } : s.entry.card} />
       </span>
     ) : (
       <span className="slot-empty"><b>+</b><small>{s.label}</small></span>
@@ -307,15 +310,15 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
         {error ? <div className="form-error" role="alert">{error}</div> : null}
       </aside>
 
-      <div className="pitch" role="group" aria-label="Saha" style={{ "--rows": rowCount } as CSSProperties}>
-        <div className="pitch-lines" aria-hidden="true" />
+      <div className="pitch" role="group" aria-label="Saha" style={{ "--rows": rowCount, "--safe-width": safeWidth + "cqw" } as CSSProperties}>
+        <MatchTurf />
         <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
+          {chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={projectX(l.a.x, l.a.y)} y1={l.a.y} x2={projectX(l.b.x, l.b.y)} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
         </svg>
         {starters.map((s) => {
           const source: Source = { slot: s.index, card: s.entry?.card ?? null };
           return (
-            <div key={s.index} data-slot={s.index} className={`slot slot-pitch${s.entry?.fit ? ` fit-${s.entry.fit}` : ""}${picked(source)}`} style={{ left: `${s.x}%`, "--y": s.y } as CSSProperties} {...cardProps(source)}>
+            <div key={s.index} data-slot={s.index} className={`slot slot-pitch${s.entry?.fit ? ` fit-${s.entry.fit}` : ""}${picked(source)}`} style={{ left: `${projectX(s.x, s.y)}%`, "--y": s.y } as CSSProperties} {...cardProps(source)}>
               {cardIn(s)}
               <span className="slot-foot" aria-hidden="true">
                 <b>{s.position}</b>
@@ -355,7 +358,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
 
       <section className="qb-bench" data-tray aria-label="Yedekler ve koleksiyon">
         <div className="qb-bench-bar">
-          <strong>Yedekler ve koleksiyon</strong>
+          <strong>Yedekler</strong>
           <input type="search" placeholder="Oyuncu ara" aria-label="Oyuncu ara" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); row.current?.scrollTo({ left: 0 }); }} />
           {pick ? (
             <>
@@ -380,7 +383,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
               const source: Source = { userCardId: it.userCardId, card: it.card };
               return (
                 <div key={it.userCardId} className={`qb-card${picked(source)}`} aria-label={it.card.player_name} {...cardProps(source)}>
-                  <CardThumb card={it.card} />
+                  <PlayerCard squad card={it.card} />
                 </div>
               );
             })}
@@ -408,7 +411,42 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
         />
       ) : null}
 
-      {drag ? <span className="drag-ghost" style={{ left: drag.x, top: drag.y, width: 90 }}><CardThumb card={drag.card} /></span> : null}
+      {drag ? <span className="drag-ghost" style={{ left: drag.x, top: drag.y, width: 90 }}><PlayerCard squad card={drag.card} /></span> : null}
     </div>
+  );
+}
+
+// Project only the display coordinates. Formation and chemistry use the original slots.
+function projectX(x: number, y: number) {
+  return 50 + (x - 50) * (0.72 + 0.0035 * y);
+}
+
+function MatchTurf() {
+  return (
+    <svg className="match-turf" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="grass" x2="0" y2="1">
+          <stop stopColor="#0b392f"/><stop offset=".55" stopColor="#176148"/><stop offset="1" stopColor="#104335"/>
+        </linearGradient>
+        <radialGradient id="shade" r=".67"><stop stopColor="#a0ffc3" stopOpacity=".06"/><stop offset="1" stopColor="#03131e" stopOpacity=".54"/></radialGradient>
+        <clipPath id="touchlines"><path d="M172 4H828L998 698H2Z"/></clipPath>
+      </defs>
+      <path d="M172 4H828L998 698H2Z" fill="url(#grass)" stroke="#629e8c" strokeWidth="6"/>
+      <g clipPath="url(#touchlines)">
+        {[0, 2, 4, 6, 8, 10].map(n => {
+          const line = (k:number) => 700*k/(18-k/2);
+          return <rect key={n} y={line(n)} width="1000" height={line(n+1)-line(n)} fill="#9effac" opacity=".075"/>;
+        })}
+        <rect width="1000" height="700" fill="url(#shade)"/>
+      </g>
+      <g stroke="#c0f5d9" strokeWidth="2" strokeOpacity=".39" fill="none">
+        <path d="M184 13H816L977 687H23ZM115 280H885"/>
+        <ellipse cx="500" cy="280" rx="105" ry="59"/>
+        <path d="M306 13L293 91H707L694 13M412 13L410 39H590L588 13M443 91Q500 124 557 91"/>
+        <path d="M217 687L241 537H759L783 687M371 687L375 631H625L629 687M430 537Q500 478 570 537"/>
+        <path d="M462 13V4H538V13M446 687V699H554V687"/>
+      </g>
+      {[63,280,581].map(y=><circle key={y} cx="500" cy={y} r="4" fill="#dcfff0" opacity=".45"/>)}
+    </svg>
   );
 }
