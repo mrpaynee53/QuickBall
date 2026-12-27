@@ -109,3 +109,9 @@
 .pc.classic .pc-holo-layer{opacity:.58;bottom:calc(100% - var(--cut))}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.classic:not(.qb-mini):hover .pc-avatar{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.pc.classic{transform:none!important}}
+
+/* Preserve the formation's position feedback on light and dark editions. */
+.shell .is-board :is(.fit-close,.fit-wrong) .qb-mini .classic-name {
+  background:#091624; border-radius:2cqw; padding-inline:3cqw; color:var(--warning,#ffd664);
+}
+.shell .is-board .fit-wrong .qb-mini .classic-name {color:var(--negative,#ff8787)}
