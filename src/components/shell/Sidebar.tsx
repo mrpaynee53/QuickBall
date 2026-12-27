@@ -21,7 +21,7 @@ export function Sidebar() {
               <Link
                 href={item.href}
                 className="nav-link"
-                aria-current={pathname === item.href ? "page" : undefined}
+                aria-current={pathname === item.href || pathname.startsWith(item.href + "/") || (item.href === "/matches" && pathname === "/draft") ? "page" : undefined}
               >
                 <Icon name={item.icon} />
                 {item.label}

@@ -12,7 +12,7 @@ export function BottomNav() {
   return (
     <nav className="bottom-nav" aria-label="Ana menü">
       {NAV_ITEMS.map((item) => (
-        <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
+        <Link key={item.href} href={item.href} aria-current={pathname === item.href || pathname.startsWith(item.href + "/") || (item.href === "/matches" && pathname === "/draft") ? "page" : undefined}>
           <Icon name={item.icon} size={22} />
           {item.label}
           {item.href === "/social" ? <SocialDot /> : null}

@@ -16,7 +16,7 @@ import { getLearnedPositions } from "@/server/modules/positions/service";
 import { withLearnedPositions } from "@/server/modules/positions/position-logic";
 import { starterAverage } from "@/server/modules/squad/squad-logic";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Ana sayfa" };
 
 // Always fresh: claim timers change with every claim.
 export const dynamic = "force-dynamic";
@@ -37,8 +37,8 @@ export default async function DashboardPage() {
   const rating = starterAverage(starterOvrs);
 
   const claims: ClaimInfo[] = [
-    { kind: "hourly", title: "Saatlik Claim", text: `Saatte bir ${CLAIM_CONFIG.hourly.cardCount} kart`, remainingMs: status.hourly.ready ? 0 : status.hourly.remainingMs },
-    { kind: "bulk", title: "12 Saatlik Claim", text: `12 saatte bir ${CLAIM_CONFIG.bulk.cardCount} kart`, remainingMs: status.bulk.ready ? 0 : status.bulk.remainingMs },
+    { kind: "hourly", title: "Saatlik ödül", text: `Saatte bir ${CLAIM_CONFIG.hourly.cardCount} kart`, remainingMs: status.hourly.ready ? 0 : status.hourly.remainingMs },
+    { kind: "bulk", title: "12 saatlik ödül", text: `12 saatte bir ${CLAIM_CONFIG.bulk.cardCount} kart`, remainingMs: status.bulk.ready ? 0 : status.bulk.remainingMs },
   ];
 
   const layout = formationLayout(getFormation(squad.formation) ?? getFormation(DEFAULT_FORMATION)!);

@@ -46,7 +46,7 @@ function ClaimBox({ info, busy, onClaim }: { info: ClaimInfo; busy: string | nul
       <p>{info.text}</p>
       {ready ? (
         <Button variant="primary" disabled={busy !== null} onClick={onClaim}>
-          {busy === info.kind ? "Açılıyor…" : "Claim"}
+          {busy === info.kind ? "Açılıyor…" : "Ödülü al"}
         </Button>
       ) : (
         <>
@@ -125,7 +125,7 @@ export function ClaimPanel({ claims }: { claims: ClaimInfo[] }) {
   }
 
   return (
-    <section className="panel claim-panel" aria-label="Ücretsiz claim">
+    <section className="panel claim-panel" aria-label="Ücretsiz kartlar">
       <div className="panel-head">
         <h2>Ücretsiz kartlar</h2>
         <span className="panel-note">Otomatik yenilenir</span>

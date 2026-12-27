@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Link from "next/link";
 import { BetPanel } from "@/components/bets/BetPanel";
 import { ClaimPanel, type ClaimInfo } from "@/components/claims/ClaimPanel";
@@ -22,16 +23,16 @@ export function DashboardView(p: {
       ? { href: "/packs", label: "İlk paketini aç" }
       : p.starters < STARTERS
         ? { href: "/team", label: "Takımını tamamla" }
-        : { href: "/packs", label: "Paket aç" };
+        : { href: "/matches", label: "Maça çık" };
   const tiles = [
-    { href: "/packs", title: "Paket aç", text: "Gold, özel ve Icon paketleri" },
-    { href: "/collection", title: "Koleksiyon", text: p.cards === 0 ? "Henüz kartın yok" : `${p.cards} kart` },
-    { href: "/team", title: "Takımım", text: p.starters === 0 ? "İlk 11'ini kur" : `${p.formation} formasyonu, ${p.starters}/${STARTERS} oyuncu` },
+    { href: "/packs", title: "Paket aç", icon: "packs" as const, text: "Gold, özel ve Icon paketleri" },
+    { href: "/collection", title: "Koleksiyon", icon: "collection" as const, text: p.cards === 0 ? "Henüz kartın yok" : `${p.cards} kart` },
+    { href: "/team", title: "Takımım", icon: "team" as const, text: p.starters === 0 ? "İlk 11'ini kur" : `${p.formation} formasyonu, ${p.starters}/${STARTERS} oyuncu` },
   ];
   const stats = [
     { label: "Coin", value: formatCoins(p.coins), tone: "gold" },
     { label: "Kart", value: p.cards, tone: "" },
-    { label: "Rating", value: p.rating ?? "–", tone: "accent" },
+    { label: "Ort. reyting", value: p.rating ?? "–", tone: "accent" },
     { label: "Kimya", value: p.chemistry, tone: "good", suffix: "/100" },
   ];
 
@@ -53,7 +54,7 @@ export function DashboardView(p: {
             </div>
           ))}
         </dl>
-        <Link href={nextStep.href} className="btn btn-primary">{nextStep.label}</Link>
+        <Link href={nextStep.href} className="btn btn-primary">{nextStep.label} <span aria-hidden="true">→</span></Link>
       </section>
 
       <div className="dash-main">
@@ -68,6 +69,7 @@ export function DashboardView(p: {
       <nav className="dash-tiles" aria-label="Kısayollar">
         {tiles.map((t) => (
           <Link key={t.title} href={t.href} className={t.href === "/team" ? "is-key" : undefined}>
+            <Icon name={t.icon} size={28} />
             <strong>{t.title}</strong>
             <span>{t.text}</span>
           </Link>

@@ -40,7 +40,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
     <>
       <div className="page-head">
         <h1>Market</h1>
-        <p>İstediğin kartı coinle al. {total.toLocaleString("tr-TR")} kart bulundu, fiyat kartın değeri. Sattığında %85 geri alırsın.</p>
+        <p>{total.toLocaleString("tr-TR")} kart · Satışta kart değerinin %85’ini geri alırsın.</p>
       </div>
 
       <section className="panel">
