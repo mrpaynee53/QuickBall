@@ -3,7 +3,7 @@
 .campaign-emblem.is-big { width: 64px; height: 70px; flex: none; }
 .campaign-emblem svg { width: 100%; height: 100%; }
 
-/* Career: next opponent, chapter tabs, level cards. */
+/* Career: next opponent, continuous level path. */
 .career { display: flex; flex-direction: column; gap: var(--space-4); }
 .next-match { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-5); color: inherit; text-decoration: none; border: 1px solid var(--accent); border-radius: 18px; background: linear-gradient(110deg, #16331f, #0b1a28 55%, #0a1220); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .next-emblem .campaign-emblem.is-big { width: 96px; height: 106px; }
@@ -14,25 +14,61 @@
 .next-facts b { padding: 4px 10px; border: 1px solid #2d425a; border-radius: 999px; background: #07111c; }
 .next-facts .is-gold { color: var(--gold); border-color: var(--gold); }
 .next-go { padding: 12px 24px; border-radius: 10px; background: var(--accent); color: #0b1408; font: italic 800 1.15rem var(--font-head); text-transform: uppercase; }
-.chapters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(84px, 1fr); gap: var(--space-2); overflow-x: auto; }
-.chapters button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-2); color: inherit; font: inherit; background: #0a1420; border: 1px solid #25364a; border-radius: 12px; cursor: pointer; }
-.chapters button.is-on { border-color: var(--accent); background: #13241c; }
-.chapters small { color: var(--text-2); }
-.chapters progress { width: 100%; height: 4px; accent-color: var(--positive); }
-.level-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-@media (min-width: 700px) { .level-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.level-card a { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); height: 100%; padding: var(--space-3); text-align: center; color: inherit; text-decoration: none; background: linear-gradient(180deg, #122235, #0a1420); border: 1px solid #25364a; border-radius: 14px; transition: transform 0.15s, border-color 0.15s; }
-.level-card a:hover, .level-card a:focus-visible { transform: translateY(-3px); border-color: var(--accent); }
-.level-top { display: flex; justify-content: space-between; align-self: stretch; gap: var(--space-2); font-size: 0.75rem; color: var(--text-2); }
-.level-top i { font-style: normal; font-weight: 800; }
-.level-card strong { font-size: 0.92rem; line-height: 1.2; }
-.level-card small { color: var(--text-2); }
-.level-card em { font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--gold); }
-.level-card.is-cleared a { border-color: #2f7d63; }
-.level-card.is-cleared .level-top i { color: var(--positive); }
-.level-card.is-current a { border: 2px solid var(--accent); box-shadow: 0 0 18px rgba(201, 255, 71, 0.35); }
-.level-card.is-current .level-top i { color: var(--accent); }
-.level-card.is-locked a { opacity: 0.5; }
+/* One continuous route. Each stop is anchored at the centre of its crest. */
+.career-road { position:relative; container-type:inline-size; margin:0; background:#0a1b29ed; border:var(--edge); border-radius:18px; color:var(--text); }
+.career-road ol { margin:0; padding:0; list-style:none }
+.road-lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.road-stop { --size:72px; position:absolute; width:18%; transform:translateX(-50%); text-align:center; }
+.road-stop a { display:flex; flex-direction:column; align-items:center; gap:5px; margin-top:calc(var(--size) * -.5); text-decoration:none; color:inherit; border-radius:12px; scroll-margin-block:110px }
+.road-token { position:relative; display:flex; align-items:center; justify-content:center; width:var(--size); height:var(--size); border-radius:50%; background:#08151e; border:2px solid #429682; color:var(--positive); margin-bottom:7px; transition:transform .18s }
+.road-token .campaign-emblem.is-big { width:67%; height:auto; aspect-ratio:48/52 }
+.road-token b,.road-token i { position:absolute; display:grid; place-items:center; font:800 16px/1 var(--font) }
+.road-token b { top:-17px; left:50%; transform:translateX(-50%); border:1px solid currentColor; border-radius:9px; padding:4px 8px; background:#122b36 }
+.road-token i { bottom:-1px; right:-3px; background:var(--positive); color:#09251c; border-radius:50%; width:22px; height:22px; border:2px solid #091a28 }
+.road-stop strong { font-size:clamp(14px,1.58cqw,19px); line-height:1.12; overflow-wrap:anywhere; max-width:100% }
+.road-stop small,.road-stop em { font-size:clamp(12px,1.35cqw,16px); line-height:1.14; color:var(--text-2); font-style:normal }
+.road-stop em { color:var(--gold); font-weight:700 }
+.road-current { --size:88px; color:var(--accent) }
+.road-current .road-token { border-color:var(--accent); box-shadow:0 0 0 4px #193420,0 0 0 6px var(--accent),0 0 0 11px #c1ff4426; margin-bottom:16px }
+.road-current .road-token b { background:var(--accent); color:#07131a; border-color:var(--accent) }
+.road-locked { color:#93a9bc }
+.road-locked .road-token { color:inherit; border-color:#506171 }
+.road-locked .campaign-emblem { opacity:.48 }
+.road-locked i { background:#24384a; color:#becddb }
+.road-final { --size:180px; width:62% }
+.road-final .road-token { background:radial-gradient(ellipse,#ffcf6233,transparent 72%); border:0; box-shadow:none; color:var(--gold); margin-bottom:6px }
+.road-final .road-token b { background:none; border:none; color:var(--gold); top:-45px; text-transform:uppercase; letter-spacing:.23em; font-size:20px; padding:0 }
+.final-shield { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:165%; height:auto; max-width:none; overflow:visible }
+.final-shield text { font:italic 800 83px var(--font-head) }
+.road-final .road-token i { right:6%; bottom:8%; width:23%; height:23%; border:2px solid var(--gold); background:#101c26; color:var(--gold) }
+.road-final .road-token i svg { width:57%; height:57% }
+.road-final strong { color:var(--text); font:italic 800 clamp(26px,4cqw,43px)/1 var(--font-head); text-transform:uppercase }
+.road-final.road-current .final-shield { filter:drop-shadow(0 0 14px #ffca5377) }
+.road-final.road-current strong { color:var(--gold) }
+.road-stop a:focus-visible { outline:2px solid var(--accent); outline-offset:4px }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .road-stop a:hover .road-token { transform:translateY(-3px) scale(1.06) }
+}
+@container (max-width:820px) {
+  .road-stop:not(.road-final) { --size:min(9cqw,66px) }
+  .road-current:not(.road-final) { --size:min(10.5cqw,76px) }
+  .road-stop:not(.road-final) strong { font-family:var(--font-head); font-size:clamp(11px,2.5cqw,16px) }
+  .road-stop:not(.road-final) :is(small,em) { font-size:clamp(10px,2cqw,13px) }
+  .road-token b { top:-16px; padding:2px 5px; font-size:13px }
+  .road-token i { width:17px; height:17px; font-size:12px }
+  .road-token i svg { width:10px; height:10px }
+  .road-final { --size:clamp(100px,25cqw,150px) }
+}
+@container (max-width:530px) {
+  .road-stop:not(.road-final) { --size:12cqw; width:18.5% }
+  .road-stop:not(.road-final) .road-token { border-width:1px }
+  .road-current:not(.road-final) .road-token { box-shadow:0 0 0 2px #193420,0 0 0 4px var(--accent); margin-bottom:9px }
+  .road-token b { font-size:11px; top:-14px; padding:1px 4px }
+  .road-token i { bottom:-4px; right:-4px; width:15px; height:15px; border-width:1px }
+  .road-stop:not(.road-final) :is(strong,small,em) { background:#0a1b29; border-radius:3px }
+  .road-final .road-token b { top:-34px; font-size:16px }
+  .road-final { width:86% }
+}
 
 .level-page { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 920px; margin: 0 auto; }
 .level-stats { grid-template-columns: repeat(3, 1fr); }
