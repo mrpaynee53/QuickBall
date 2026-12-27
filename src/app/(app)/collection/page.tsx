@@ -1,3 +1,4 @@
+import { cardAttributes } from "@/server/modules/cards/card-attributes";
 import { upgraded } from "@/server/modules/upgrades/upgrade-logic";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -159,7 +160,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                       ["Sarı kart", String(stat.yellowCards)],
                       ["Kırmızı kart", String(stat.redCards)],
                     ] as [string, string][],
-                    card: <PlayerCard card={view} />,
+                    card: <PlayerCard attributes={cardAttributes(card.id)} card={view} />,
                     action: value !== null ? <SellCardButton cardId={card.id} payout={value} copies={count} /> : null,
                     extra: (<><PositionTrainer cardId={card.id} learnable={learnablePositions(card.positions, learned)} learned={learned} price={POSITION_TRAINING_PRICE} /><CardUpgrader cardId={card.id} /></>),
                   };

@@ -28,11 +28,13 @@ export function PlayerCard({
   card,
   className = "",
   squad = false,
+  attributes,
   onClick,
 }: {
   card: QuickballCardData;
   className?: string;
   squad?: boolean;
+  attributes?: string;
   onClick?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -83,7 +85,7 @@ export function PlayerCard({
               {card.country}
             </div>
           ) : null}
-          {squad && card.league && <LeagueEmblem title={card.league} />}
+          {card.league && <LeagueEmblem title={card.league} />}
           {emblem ? (
             <ClubEmblem emblem={emblem} title={isIcon ? "Icon" : (card.club as string)} />
           ) : card.club ? (
@@ -92,8 +94,18 @@ export function PlayerCard({
             </div>
           ) : null}
   </>);
+  const showStats = !squad && !!attributes;
+  const keeper = attributes?.startsWith("K");
+  const values = attributes?.replace(/^K/, "").match(/\d\d/g) ?? [];
+  const labels = keeper ? ["DIV","HAN","KIC","REF","SPD","POS"] : ["PAC","SHO","PAS","DRI","DEF","PHY"];
+  const fullName = card.player_name.replace(/arrow_drop_(up|down)/g, "").trim();
+  const parts = fullName.split(/\s+/);
+  const last = parts.at(-1) ?? fullName;
+  const name = squad ? last : fullName.length <= 16 ? fullName : parts.slice(-2).join(" ").length <= 15 ? parts.slice(-2).join(" ") : last;
+  const size = Math.max(6, Math.min(squad ? 13.5 : 14.5, 154 / Math.max(1,name.length)));
   const classes = [
-    "pc",
+    "pc classic",
+    showStats ? "classic-stats" : "",
     squad ? "qb-mini" : "",
     `pc--${card.card_category.toLowerCase()}`,
     card.is_holo ? "pc--holo" : "",
@@ -115,20 +127,18 @@ export function PlayerCard({
       tabIndex={onClick ? 0 : undefined}
       aria-label={onClick ? `${card.player_name}, ${card.ovr}` : undefined}
     >
-      {card.is_holo && <div className="pc-holo-layer" aria-hidden="true" />}
-      <div className="pc-inner-frame" aria-hidden="true" />
-      {card.is_holo && <span className="pc-holo-badge">HOLO</span>}
-
-      <div className="pc-top">
-        <div className="pc-side">
-          <span className="pc-ovr">{card.ovr}</span>
-          <span className="pc-pos">{primary}</span>
-          {!squad && secondary && <span className="pc-pos-alt">{secondary}</span>}
-          {!squad && <div className="pc-divider" />}
-          {squad ? <div className="mini-badges">{badges}</div> : badges}
+      <svg className="classic-rim" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M1 14L10 4Q50 -2 90 4L99 14V123Q99 129 93 130L50 139L7 130Q1 129 1 123Z" fill="none" stroke="var(--rim)" strokeWidth="2"/>
+        <path d="M3 15L11 6Q50 0 89 6L97 15V122Q97 126 92 128L50 136.5L8 128Q3 126 3 122Z" fill="none" stroke="currentColor" opacity=".38" strokeWidth=".5"/>
+      </svg>
+      <div className="classic-top">
+        <div className="classic-id">
+          <span>{card.ovr}</span>
+          <b>{primary}</b>
+          {!squad && <small>{card.card_category === "THUNDERSTRUCK" ? "THUNDER" : card.card_category}</small>}
+          {secondary && !squad && <em title={secondary}>{secondary}</em>}
         </div>
-
-        <div className="pc-art">
+        <div className="classic-face">
           {showImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -149,17 +159,14 @@ export function PlayerCard({
         </div>
       </div>
 
-      {squad ? <div className="mini-name" title={card.player_name}>{card.player_name.trim().split(/\s+/).pop()}</div> : <div className="pc-bottom">
-        <div className="pc-name">{card.player_name}</div>
-        <div className="pc-meta">
-          {card.league ? (
-            <span className="pc-league" title={card.league}>
-              <LeagueEmblem title={card.league} /><span>{card.league}</span>
-            </span>
-          ) : null}
-          <span className="pc-category">{card.card_category}</span>
-        </div>
-      </div>}
+      <div className="classic-base">
+        <div className="classic-name" style={{fontSize: size + "cqw"}} title={fullName}>{name}</div>
+        {showStats && <div className="classic-six">
+          {labels.map((label,i) => <span key={label}>{label}<b>{Number(values[i])}</b></span>)}
+        </div>}
+        <div className="classic-marks">{badges}</div>
+      </div>
+      {card.is_holo && <><div className="pc-holo-layer" aria-hidden="true" /><b className="classic-holo">HOLO</b></>}
     </div>
   );
 }

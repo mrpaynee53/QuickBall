@@ -1,3 +1,4 @@
+import { cardAttributes } from "@/server/modules/cards/card-attributes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -89,7 +90,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           <div className="card-grid">
             {items.map(({ card, price, owned }) => (
               <div key={card.id} className="card-slot market-slot">
-                <PlayerCard card={toCardViewData(card)} />
+                <PlayerCard attributes={cardAttributes(card.id)} card={toCardViewData(card)} />
                 {owned > 0 ? <span className="card-count" title={`Sende ${owned} adet var`}>×{owned}</span> : null}
                 <BuyCardButton cardId={card.id} price={price} canAfford={user.coins >= price} />
               </div>
