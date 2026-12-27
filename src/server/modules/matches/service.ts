@@ -35,9 +35,8 @@ type SquadDb = Pick<typeof prisma, "squad">;
 type LoadedTeam = { team: MatchTeam; cardIds: Record<string, string> };
 
 /**
- * Builds the engine team from the saved squad. Rating = card OVR only: the chemistry-to-rating formula is not
- * approved yet (GAME_DESIGN.md section 14), so it is NOT applied. `cardIds` maps each match player id (a UserCard id)
- * to its card, for the match record. Returns null when fewer than 11 starters are set.
+ * Snapshot of the squad with its copy-specific upgrades and chemistry.
+ * Maps user card IDs to editions for the match record.
  */
 async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null> {
   const squad = await db.squad.findUnique({
@@ -68,7 +67,7 @@ async function loadTeam(db: SquadDb, userId: string): Promise<LoadedTeam | null>
     slots[s.slotIndex] = { userCardId: s.userCard.id, card: withLearnedPositions(upgraded(s.userCard.card, s.userCard.upgrade), learned), number: s.userCard.shirtNumber };
     cardIds[s.userCard.id] = s.userCard.card.id;
   }
-  // Same rating rule as the campaign: OVR + chemistry / 10, minus the out-of-position penalty.
+  // Shared with campaign and draft.
   const built = buildUserTeam(squad.user.clubName ?? squad.user.displayName, squad.formation, slots);
   return built.ok ? { team: built.team, cardIds } : null;
 }

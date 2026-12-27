@@ -2,7 +2,7 @@
 // transaction with the player's row locked.
 import { randomInt, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
-import { toCardViewData } from "@/components/cards/card-adapter";
+import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { simulateMatch, type MatchEvent, type MatchTeam, type Side, type TeamStats } from "@/engine/match";
 import { matchKits } from "@/lib/kit";
 import { prisma } from "@/server/db/client";
@@ -194,10 +194,9 @@ export async function playRound(userId: string): Promise<Result> {
     const mine = buildUserTeam(user.clubName ?? "Takımım", run.formation, squad);
     if (!mine.ok) return fail(mine.error);
 
-    const level = 31 + randomInt(20); // only for the bot's name, emblem and player names
-    const base = botMatchTeam(level);
-    const rating = DRAFT_OPPONENTS[run.wins];
-    const bot: MatchTeam = { name: base.name, starters: base.starters.map((p) => ({ ...p, rating })), bench: [] };
+    const pool = DRAFT_OPPONENTS[run.wins];
+    const level = pool[randomInt(pool.length)];
+    const bot = botMatchTeam(level);
 
     const seed = randomUUID();
     const match = simulateMatch({ seed, home: mine.team, away: bot });

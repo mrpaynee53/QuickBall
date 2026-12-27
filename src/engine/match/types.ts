@@ -12,10 +12,7 @@ export type MatchPlayer = {
   name: string;
   /** Slot position for a starter; the player's main position for a substitute. */
   position: Position;
-  /**
-   * Rating used in this match: the card OVR with chemistry already applied by the caller.
-   * The engine never reads chemistry itself and never changes a card's own OVR.
-   */
+  /** Normalized six-stat total including chemistry and the weighted bench. */
   rating: number;
   /** Shirt number chosen by the owner. Display only: the engine never reads it. */
   number?: number;
@@ -25,7 +22,7 @@ export type MatchTeam = {
   name: string;
   /** Exactly 11, exactly one goalkeeper. */
   starters: MatchPlayer[];
-  /** 0 to 5 substitutes. They do not count towards team strength until they enter the pitch. */
+  /** 0 to 5 substitutes. Their 20% contribution is already in the kickoff values. */
   bench: MatchPlayer[];
 };
 

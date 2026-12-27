@@ -9,7 +9,7 @@ import type { QuickballCardData } from "@/components/cards/card-types";
 import { MatchTurf, projectX } from "@/components/pitch/MatchTurf";
 import { onPitch } from "@/components/pitch/StadiumPitch";
 import { Button } from "@/components/ui/Button";
-import { benchBonus } from "@/lib/bench-bonus";
+import { squadPower } from "@/lib/squad-power";
 import { teamChemistry } from "@/lib/chemistry";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
@@ -120,8 +120,9 @@ function teamNumbers(squad: Slot[]) {
   );
   const ovrs = starters.flatMap((s) => (s.card ? [s.card.ovr] : []));
   const rating = ovrs.length ? ovrs.reduce((a, b) => a + b, 0) / ovrs.length : 0;
-  const bench = benchBonus(squad.filter(s => !s.position).slice(0, DRAFT_BENCH).flatMap(s => s.card ? [s.card.ovr] : []));
-  return { chemistry, rating, bench, power: rating + chemistry.total / 10 + bench };
+  const { power, bench } = squadPower(starters.map(s => s.card?.power ?? 0),
+    squad.filter(s => !s.position).slice(0, DRAFT_BENCH).map(s => s.card?.power ?? 0), chemistry.total);
+  return { chemistry, rating, bench, power };
 }
 
 export function DraftBoard({ state }: { state: DraftState }) {
@@ -132,7 +133,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = state.run;
-  const [preview, setPreview] = useState<QuickballCardData | null>(null);
+  const [preview, setPreview] = useState<Slot["card"]>(null);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
 
   // Offered cards open one by one, left to right; one cue per set.
@@ -307,6 +308,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
                     if (!busy && (e.detail === 0 || !held.current)) void send("pick", card.card_key);
                   }}>
                   <CardThumb card={card} />
+                  <strong style={{color:"var(--accent, #bcfc42)"}}>Güç {card.power}{card.estimated ? " (tahmini)" : ""}</strong>
                 </button>
               </div>
             ))}
@@ -383,7 +385,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
               <>
                 <div className="board-focus-card"><CardThumb card={focused.card} /></div>
                 <strong>{focused.card.player_name}</strong>
-                <p>{focused.card.positions_raw.split(" ")[0]} · {focused.card.ovr} OVR · {focused.card.card_category}</p>
+                <p>{focused.card.positions_raw.split(" ")[0]} · {focused.card.ovr} OVR · {focused.card.card_category} · Güç {focused.card.power}{focused.card.estimated ? " (tahmini)" : ""}</p>
                 <dl>
                   {focused.position ? (
                     <>

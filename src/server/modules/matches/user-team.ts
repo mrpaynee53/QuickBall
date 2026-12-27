@@ -1,11 +1,11 @@
 // Turns a saved squad into a match team. Pure: unit-tested with node:test.
 import { toCardViewData, type CardLike } from "../../../components/cards/card-adapter.ts";
-import { benchBonus } from "../../../lib/bench-bonus.ts";
+import { squadPower } from "../../../lib/squad-power.ts";
 import { teamChemistry, type ChemSlot } from "../../../lib/chemistry.ts";
 import type { MatchPlayer, MatchTeam, Position } from "../../../engine/match/types.ts";
 import { STARTER_COUNT, DEFAULT_FORMATION, formationLayout, getFormation } from "../squad/formations.ts";
 import { positionFit } from "../squad/position-fit.ts";
-import { chemistryBonus } from "./campaign-logic.ts";
+import { cardPower } from "../cards/card-attributes.ts";
 
 /** One squad slot, index 0-15 (0-10 starters, 11-15 bench). */
 export type SquadCopy = { userCardId: string; card: CardLike; number?: number | null } | null;
@@ -30,13 +30,15 @@ export function buildUserTeam(name: string, formationId: string, slots: readonly
   if (chemSlots.some((s) => !s.entry)) return { ok: false, error: "Maça çıkmak için ilk 11'i tamamlamalısın." };
 
   const chemistry = teamChemistry(chemSlots).total;
-  const bonus = chemistryBonus(chemistry) + benchBonus(slots.slice(STARTER_COUNT).flatMap((c) => (c ? [c.card.ovr] : [])));
+  const subs = slots.slice(STARTER_COUNT, STARTER_COUNT + 5);
+  const totals = (copies: readonly SquadCopy[]) => copies.map(c => c ? cardPower(c.card).power : 0);
+  const { matchValue } = squadPower(totals(slots.slice(0, STARTER_COUNT)), totals(subs), chemistry);
   const player = (copy: NonNullable<SquadCopy>, position: Position): MatchPlayer => ({
     id: copy.userCardId,
     name: copy.card.playerName,
     ...(copy.number ? { number: copy.number } : {}),
     position,
-    rating: Math.round((copy.card.ovr + bonus) * 10) / 10,
+    rating: matchValue(cardPower(copy.card).power),
   });
 
   return {
@@ -45,7 +47,7 @@ export function buildUserTeam(name: string, formationId: string, slots: readonly
     team: {
       name,
       starters: layout.map((l) => player(slots[l.index]!, l.position)),
-      bench: slots.slice(STARTER_COUNT).flatMap((c) => (c ? [player(c, c.card.positions[0] as Position)] : [])),
+      bench: subs.flatMap((c) => (c ? [player(c, c.card.positions[0] as Position)] : [])),
     },
   };
 }

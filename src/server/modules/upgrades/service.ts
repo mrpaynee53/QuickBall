@@ -1,13 +1,14 @@
 // Upgrading ONE owned copy. Coins, ledger row and the new rating are written in one transaction. Server only.
 import { prisma } from "@/server/db/client";
 import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
+import { cardPower } from "../cards/card-attributes";
 import { MAX_UPGRADE, upgradePrice } from "./upgrade-logic";
 
 export async function getUpgradeCopies(userId: string, cardId: string) {
   const rows = await prisma.userCard.findMany({
     where: { ownerId: userId, cardId },
     orderBy: [{ upgrade: "desc" }, { acquiredAt: "asc" }],
-    select: { id: true, upgrade: true, squadSlot: { select: { id: true } }, card: { select: { ovr: true } } },
+    select: { id: true, upgrade: true, squadSlot: { select: { id: true } }, card: { select: { id: true, ovr: true, positions: true } } },
   });
   return rows.map((r) => ({
     id: r.id,
@@ -16,7 +17,14 @@ export async function getUpgradeCopies(userId: string, cardId: string) {
     inSquad: r.squadSlot !== null,
     options: Array.from({ length: MAX_UPGRADE }, (_, i) => i + 1).flatMap((add) => {
       const price = upgradePrice(r.card.ovr, r.upgrade, add);
-      return price === null ? [] : [{ add, price, ovr: r.card.ovr + r.upgrade + add }];
+      if (price === null) return [];
+      const at = (level: number) => cardPower({ ...r.card, baseOvr: r.card.ovr, ovr: r.card.ovr + level });
+      const before = at(r.upgrade);
+      const after = at(r.upgrade + add);
+      const labels = after.attributes.startsWith("K") ? ["DIV","HAN","KIC","REF","SPD","POS"] : ["PAC","SHO","PAS","DRI","DEF","PHY"];
+      const changes = after.values.flatMap((v,i) => v > before.values[i] ? [labels[i] + " +" + (v-before.values[i])] : []);
+      return [{ add, price, ovr: r.card.ovr + r.upgrade + add, from: before.power, to: after.power,
+        changes: changes.join(" · "), estimated: before.estimated }];
     }),
   }));
 }

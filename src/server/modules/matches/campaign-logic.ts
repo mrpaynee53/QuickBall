@@ -1,7 +1,9 @@
 // Pure campaign rules (GAME_DESIGN.md section 15). No database, no framework imports.
 import { BOT_TEAMS, type BotTeam } from "./bot-teams.ts";
 import { BOT_BENCHES } from "./bot-benches.ts";
-import { benchBonus } from "../../../lib/bench-bonus.ts";
+import { squadPower } from "../../../lib/squad-power.ts";
+import { cardPower } from "../cards/card-attributes.ts";
+import type { BotPlayer } from "./bot-teams.ts";
 import type { MatchTeam } from "../../../engine/match/types.ts";
 
 export const CAMPAIGN_LEVELS = 50;
@@ -47,11 +49,6 @@ export function retryStatus(lastAttemptAt: Date | null, now: Date): RetryStatus 
   return remainingMs <= 0 ? { ready: true } : { ready: false, remainingMs };
 }
 
-/** Same rule as the Team screen's "Takım gücü": every 10 chemistry = +1 rating. */
-export function chemistryBonus(chemistry: number): number {
-  return Math.min(100, Math.max(0, chemistry)) / 10;
-}
-
 export function getBotTeam(level: number): BotTeam {
   const team = BOT_TEAMS[level - 1];
   if (!team) throw new RangeError(`No bot team for level ${level}`);
@@ -66,22 +63,27 @@ export function getBotBench(level: number) {
   return BOT_BENCHES[getBotTeam(level).level - 1];
 }
 
-/** Same bench rule as the players' teams (GAME_DESIGN.md v1.13). */
+function botTotal([position, , ovr, id]: BotPlayer) {
+  return cardPower({ id, ovr, positions: [position] }).power;
+}
+function strength(team: BotTeam) {
+  return squadPower(team.players.map(botTotal), getBotBench(team.level).map(botTotal), BOT_CHEMISTRY);
+}
 export function botBenchBonus(level: number): number {
-  return benchBonus(getBotBench(level).map((p) => p[2]));
+  return strength(getBotTeam(level)).bench;
 }
-
-/** "Takım gücü" of a bot: average OVR plus the chemistry and bench bonuses. */
 export function teamPower(team: BotTeam): number {
-  return Math.round((teamAverage(team) + chemistryBonus(BOT_CHEMISTRY) + botBenchBonus(team.level)) * 10) / 10;
+  return Math.round(strength(team).power * 10) / 10;
 }
-
 export function botMatchTeam(level: number): MatchTeam {
   const team = getBotTeam(level);
-  const bonus = chemistryBonus(BOT_CHEMISTRY) + botBenchBonus(level);
+  const { matchValue } = strength(team);
+  const player = (p: BotPlayer, id: string) => ({
+    id, name: p[1], position: p[0], rating: matchValue(botTotal(p))
+  });
   return {
     name: team.name,
-    starters: team.players.map(([position, name, ovr], i) => ({ id: `bot:${level}:${i}`, name, position, rating: ovr + bonus })),
-    bench: getBotBench(level).map(([position, name, ovr], i) => ({ id: `bot:${level}:b${i}`, name, position, rating: ovr + bonus })),
+    starters: team.players.map((p, i) => player(p, `bot:${level}:${i}`)),
+    bench: getBotBench(level).map((p, i) => player(p, `bot:${level}:b${i}`)),
   };
 }

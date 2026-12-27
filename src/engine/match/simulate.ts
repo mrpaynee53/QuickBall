@@ -36,7 +36,7 @@ function validateTeam(team: MatchTeam, label: string): void {
   if (team.starters.filter((p) => p.position === "GK").length !== 1) throw new RangeError(`${label}: exactly one goalkeeper is required`);
   const ids = new Set<string>();
   for (const p of [...team.starters, ...team.bench]) {
-    if (!Number.isFinite(p.rating) || p.rating < 1 || p.rating > 120) throw new RangeError(`${label}: invalid rating for ${p.id}`);
+    if (!Number.isFinite(p.rating) || p.rating < 1 || p.rating > 131) throw new RangeError(`${label}: invalid rating for ${p.id}`);
     if (ids.has(p.id)) throw new RangeError(`${label}: duplicate player id ${p.id}`);
     ids.add(p.id);
   }

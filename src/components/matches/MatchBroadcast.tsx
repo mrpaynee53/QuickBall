@@ -314,7 +314,7 @@ export function MatchBroadcast({ data, chat, nextHref, afterMatch }: { afterMatc
                   <ul>
                     {lineups[side].starters.map((p) => (
                       <li key={p.id}>
-                        <span>{p.position}</span> {p.name} <small>{p.rating}</small>
+                        <span>{p.position}</span> {p.name} <small>{Number(p.rating.toFixed(1))}</small>
                       </li>
                     ))}
                   </ul>

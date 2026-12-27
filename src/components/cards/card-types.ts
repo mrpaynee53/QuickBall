@@ -15,6 +15,8 @@ export interface QuickballCardData {
   card_category: CardCategory;
   is_holo: boolean;
   ovr: number;
+  power?: number;
+  estimated?: boolean;
   positions_raw: string;
   /** Display only: the position the card is playing in, shown as its main one. */
   shown_position?: string;

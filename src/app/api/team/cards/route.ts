@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { RATE_LIMITS } from "@/lib/config";
-import { toCardViewData } from "@/components/cards/card-adapter";
+import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { consumeRateLimit } from "@/server/modules/auth/rate-limit";
 import { withLearnedPositions } from "@/server/modules/positions/position-logic";

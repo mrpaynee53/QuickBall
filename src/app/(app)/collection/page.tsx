@@ -1,4 +1,3 @@
-import { cardAttributes } from "@/server/modules/cards/card-attributes";
 import { upgraded } from "@/server/modules/upgrades/upgrade-logic";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -19,7 +18,7 @@ import { POSITION_TRAINING_PRICE, learnablePositions, withLearnedPositions } fro
 import { getLearnedPositions } from "@/server/modules/positions/service";
 import { keeperRows } from "@/components/cards/RecordView";
 import { PlayerCard } from "@/components/cards/PlayerCard";
-import { toCardViewData } from "@/components/cards/card-adapter";
+import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { DevGrantPanel } from "@/components/collection/DevGrantPanel";
 import { PositionTrainer } from "@/components/collection/PositionTrainer";
 import { SellCardButton } from "@/components/collection/SellCardButton";
@@ -147,6 +146,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                       ["Oyuncu", card.playerName],
                       ["Kart türü", CATEGORY_LABELS[card.category] ?? card.category],
                       ["OVR", upgrade ? `${card.ovr + upgrade} (+${upgrade})` : String(card.ovr)],
+                      ["Güç", String(view.power) + (view.estimated ? " (tahmini)" : "")],
                       ["Pozisyon", view.positions_raw || "-"],
                       ["Ülke", view.country ?? "-"],
                       ["Kulüp", view.club ?? "-"],
@@ -160,7 +160,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                       ["Sarı kart", String(stat.yellowCards)],
                       ["Kırmızı kart", String(stat.redCards)],
                     ] as [string, string][],
-                    card: <PlayerCard attributes={cardAttributes(card.id)} card={view} />,
+                    card: <PlayerCard attributes={view.attributes} card={view} />,
                     action: value !== null ? <SellCardButton cardId={card.id} payout={value} copies={count} /> : null,
                     extra: (<><PositionTrainer cardId={card.id} learnable={learnablePositions(card.positions, learned)} learned={learned} price={POSITION_TRAINING_PRICE} /><CardUpgrader cardId={card.id} /></>),
                   };

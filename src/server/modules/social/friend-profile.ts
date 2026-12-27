@@ -1,6 +1,6 @@
 // Read-only profile of an accepted friend: club, squad and each card's match record. Server only.
 // Nothing private is returned (no user id, coins, copy ids or the rest of the collection).
-import { toCardViewData } from "@/components/cards/card-adapter";
+import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { prisma } from "@/server/db/client";
 import { listHistory } from "@/server/modules/matches/service";
 import { EMPTY_STAT, getPlayerStats } from "@/server/modules/matches/player-stats";

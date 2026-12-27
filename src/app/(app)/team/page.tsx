@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { toCardViewData } from "@/components/cards/card-adapter";
+import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { TeamBoard, type SlotView } from "@/components/team/TeamBoard";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { withLearnedPositions } from "@/server/modules/positions/position-logic";

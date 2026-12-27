@@ -7,7 +7,7 @@ import { PlayerCard } from "@/components/cards/PlayerCard";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
-import { benchBonus } from "@/lib/bench-bonus";
+import { squadPower } from "@/lib/squad-power";
 import { teamChemistry } from "@/lib/chemistry";
 import { postJson } from "@/lib/post-json";
 import { shirtNumbers } from "@/lib/shirt-numbers";
@@ -67,8 +67,9 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   const all = [...starters, ...subs];
   const entryAt = (i: number) => all.find((s) => s.index === i)?.entry ?? null;
   const chemistry = teamChemistry(starters);
-  const bench5 = benchBonus(subs.flatMap((s) => (s.entry ? [s.entry.card.ovr] : [])));
-  const power = average === null ? null : (Number(average) + chemistry.total / 10 + bench5).toFixed(1);
+  const totals = (slots: SlotView[]) => slots.map(s => s.entry?.card.power ?? 0);
+  const { power: score, bench: bench5 } = squadPower(totals(starters), totals(subs), chemistry.total);
+  const power = starters.some(s => s.entry) ? score.toFixed(1) : null;
 
   const numbers = shirtNumbers(all.flatMap((s) => (s.entry ? [{ id: s.entry.userCardId, position: s.position ?? s.entry.card.positions_raw.split(" ")[0], number: s.entry.number }] : [])));
   // Formation rows decide how tall a card may be (see team-board.css).
@@ -347,6 +348,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
               ) : (
                 <div><dt>Yeri</dt><dd>{focused.label}</dd></div>
               )}
+              <div><dt>Güç</dt><dd>{focused.entry.card.power}{focused.entry.card.estimated ? " (tahmini)" : ""}</dd></div>
               <div><dt>Kulüp</dt><dd>{focused.entry.card.club || "–"}</dd></div>
               <div><dt>Lig</dt><dd>{focused.entry.card.league || "–"}</dd></div>
               <div><dt>Ülke</dt><dd>{focused.entry.card.country ?? "–"}</dd></div>

@@ -11,6 +11,7 @@ export type CardLike = {
   category: CardCategory;
   isHolo: boolean;
   ovr: number;
+  baseOvr?: number;
   /** Primary position first. */
   positions: readonly string[];
   learned?: readonly string[];

@@ -1,4 +1,3 @@
-import { cardAttributes } from "@/server/modules/cards/card-attributes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -9,7 +8,7 @@ import { getMarketClubGroups, getMarketCountries, listMarket } from "@/server/mo
 import { LEAGUE_NAMES, LEAGUE_ORDER } from "@/server/modules/cards/club-leagues";
 import { LeagueClubSelect } from "@/components/market/LeagueClubSelect";
 import { PlayerCard } from "@/components/cards/PlayerCard";
-import { toCardViewData } from "@/components/cards/card-adapter";
+import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { Pagination } from "@/components/collection/Pagination";
 import { BuyCardButton } from "@/components/market/BuyCardButton";
 import { Button } from "@/components/ui/Button";
@@ -88,13 +87,16 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       ) : (
         <>
           <div className="card-grid">
-            {items.map(({ card, price, owned }) => (
+            {items.map(({ card, price, owned }) => {
+              const view = toCardViewData(card);
+              return (
               <div key={card.id} className="card-slot market-slot">
-                <PlayerCard attributes={cardAttributes(card.id)} card={toCardViewData(card)} />
+                <PlayerCard attributes={view.attributes} card={view} />
                 {owned > 0 ? <span className="card-count" title={`Sende ${owned} adet var`}>×{owned}</span> : null}
                 <BuyCardButton cardId={card.id} price={price} canAfford={user.coins >= price} />
               </div>
-            ))}
+              );
+            })}
           </div>
           <Pagination
             page={page}

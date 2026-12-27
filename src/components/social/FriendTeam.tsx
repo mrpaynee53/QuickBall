@@ -8,7 +8,7 @@ import { RecordView, keeperRows } from "@/components/cards/RecordView";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
-import { benchBonus } from "@/lib/bench-bonus";
+import { squadPower } from "@/lib/squad-power";
 import { teamChemistry } from "@/lib/chemistry";
 import type { FriendProfile } from "@/server/modules/social/friend-profile";
 import "@/components/team/team-board.css";
@@ -19,8 +19,9 @@ type Entry = FriendProfile["bench"][number];
 export function FriendTeam({ profile }: { profile: FriendProfile }) {
   const [open, setOpen] = useState<Entry | null>(null);
   const chemistry = teamChemistry(profile.pitch);
-  const bench5 = benchBonus(profile.bench.map((e,i) => e.card.ovr));
-  const power = profile.average === null ? null : (profile.average + chemistry.total / 10 + bench5).toFixed(1);
+  const { power: score, bench: bench5 } = squadPower(profile.pitch.map(s => s.entry?.card.power ?? 0),
+    profile.bench.map(e => e.card.power ?? 0), chemistry.total);
+  const power = profile.average === null ? null : score.toFixed(1);
 
   const safeWidth = Math.min(22, ...profile.pitch.flatMap(a => profile.pitch
     .filter(b => a.y === b.y && b.x > a.x)
@@ -99,6 +100,7 @@ function CardView({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const rows: [string, string | number][] = [
     ["Oyuncu", card.player_name],
     ["OVR", card.ovr],
+    ["Güç", String(card.power) + (card.estimated ? " (tahmini)" : "")],
     ["Pozisyon", positions.join(" ")],
     ["Ülke", card.country || "-"],
     ["Kulüp", card.club || "-"],

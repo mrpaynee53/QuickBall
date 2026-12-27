@@ -17,7 +17,7 @@ export function upgradePrice(base: number, current: number, add: number): number
 }
 
 export function upgraded<T extends { ovr: number }>(card: T, upgrade: number): T {
-  return upgrade ? { ...card, ovr: card.ovr + upgrade } : card;
+  return upgrade ? { ...card, baseOvr: card.ovr, ovr: card.ovr + upgrade } : card;
 }
 
 /** Cards sorted by the rating shown to the owner (best copy, upgrades included), then name. */
