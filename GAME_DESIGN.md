@@ -2,6 +2,8 @@
 
 ## CHANGELOG
 
+- **v1.17** – FUT Draft kadrosuna 5 rezerv yeri eklendi (11 ilk, 5 yedek, 5 rezerv). Kadro tamamlanınca en yüksek ratingli 5 yedek oyuncu yedeğe, kalanlar rezerve geçer; rezervlerin maça etkisi yoktur. Maçlar sayfası iki mod seçimi (Level Yolu, FUT Draft) ile açılır. (sahibinin kararı)
+
 - **v1.17** – Maç ekranlarında anlatım solda, sohbet sağda ve kendiliğinden açık (geniş ekran; diğer sayfalarda sohbet eskisi gibi yan sekmeden açılır). v1.16’daki "sohbet solda" kuralının yerine geçer. (sahibinin kararı)
 - **v1.16** – 3 dakikalık maç korunarak santra, gol sevinci, devre arası ve paslar eski hızına döndürüldü. Arkadaş maçında kaybedilen maç günlük 5 ödüllü maç hakkından düşmez; yalnızca galibiyet ve beraberlik düşer. Online maçta sohbet solda hep açık. (sahibinin kararı)
 - **v1.15** – Arkadaş maçında iki oyuncu da onaylarsa sonuç hemen görülür; maç bitince rövanş daveti atılabilir; her kulüp iç saha ve deplasman forma rengi seçer (yalnızca görünüm). (sahibinin kararı)
@@ -586,7 +588,7 @@ Do not silently decide these details. Propose options and request approval befor
 ## 17. FUT DRAFT (owner decision, 2026-12-26)
 
 - Entry 30,000 coins. One run at a time; a new one opens 1 hour after the last one ended (reward must be claimed). No daily limit.
-- One of 5 random formations, then the captain (5 special or Icon cards), then 5 offers for every other place: 11 starters and 5 substitutes. Pool: all cards of 80+ OVR, equal probability. Drafted cards are not added to the collection.
+- One of 5 random formations, then the captain (5 special or Icon cards), then 5 offers for every other place: 11 starters, 5 substitutes and 5 reserves (v1.17; reserves are offered for the same positions as the bench: GK, CB, CM, ST, LW). When the squad is complete the 5 best non-starters are placed on the bench; reserves have no effect on matches. Pool: all cards of 80+ OVR, equal probability. Drafted cards are not added to the collection.
 - Chemistry and bench bonus apply as in other matches.
 - Up to 4 knockout matches against bots whose players are all rated 97, 99, 101, 103 (recalibrated after the LWB/RWB/CF and position fix). A draw goes to penalties (50/50).
 - Reward once, at the end, for 0-4 wins: 0 / 15,000 / 30,000 / 50,000 / 120,000 coins; 4 wins also give 1 unopened Gold Pack.

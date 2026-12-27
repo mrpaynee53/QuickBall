@@ -46,7 +46,7 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
         <div>
           <span className="badge">Level {team.level}{team.cleared ? " ✓" : ""}</span>
           <h1>{team.name}</h1>
-          <Link href="/matches">‹ Level yolu</Link>
+          <Link href="/matches/career">‹ Level yolu</Link>
         </div>
       </div>
 

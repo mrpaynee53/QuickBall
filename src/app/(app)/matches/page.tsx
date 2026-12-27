@@ -2,30 +2,55 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LiveMatchBanner } from "@/components/matches/LiveMatchBanner";
-import { LevelPath } from "@/components/campaign/LevelPath";
+import { formatCoins } from "@/lib/format";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
+import { DRAFT_COINS, DRAFT_ENTRY, DRAFT_ROUNDS } from "@/server/modules/draft/draft-logic";
 import { getCampaignOverview } from "@/server/modules/matches/campaign-service";
+import "./modes.css";
 
 export const metadata: Metadata = { title: "Maçlar" };
 
-// Always fresh: unlocks change with every match.
+// Always fresh: progress changes with every match.
 export const dynamic = "force-dynamic";
 
 export default async function MatchesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const overview = await getCampaignOverview(user.id);
+  const { highestCleared, levels } = await getCampaignOverview(user.id);
 
   return (
     <>
       <div className="page-head">
         <h1>Maçlar</h1>
-        <p>{overview.highestCleared}/50 seviye tamamlandı. Rakibini seç.</p>
+        <p>Modunu seç, sahaya çık.</p>
         <Link className="btn btn-secondary btn-small" href="/matches/history">Maç geçmişi</Link>
-        <Link className="btn btn-primary btn-small" href="/draft">FUT Draft</Link>
       </div>
       <LiveMatchBanner />
-      <LevelPath overview={overview} />
+      <div className="modes">
+        <Link className="mode mode-career" href="/matches/career">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/mode-career.svg" alt="" />
+          <span className="mode-body">
+            <small>Kariyer</small>
+            <h2>Level Yolu</h2>
+            <span className="mode-text">Kendi kadronla {levels.length} rakibi sırayla yen. Her level bir öncekinden güçlü; ilk galibiyetler coin, bazı leveller özel kart kazandırır.</span>
+            <span className="mode-facts"><b>{highestCleared}/{levels.length} tamamlandı</b><b>Giriş ücretsiz</b></span>
+            <progress max={levels.length} value={highestCleared} aria-label="Level ilerlemesi" />
+            <span className="mode-go">{highestCleared === 0 ? "Yola çık" : "Devam et"} ›</span>
+          </span>
+        </Link>
+        <Link className="mode mode-draft" href="/draft">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/mode-draft.svg" alt="" />
+          <span className="mode-body">
+            <small>Turnuva</small>
+            <h2>FUT Draft</h2>
+            <span className="mode-text">Diziliş ve kaptan seç, sana sunulan kartlardan geçici bir yıldız kadro kur. {DRAFT_ROUNDS} eleme maçında şampiyonluğu kovala; yenilirsen biter.</span>
+            <span className="mode-facts"><b>Giriş {formatCoins(DRAFT_ENTRY)} coin</b><b>Ödül {formatCoins(DRAFT_COINS[DRAFT_ROUNDS])} coin + Gold Pack</b></span>
+            <span className="mode-go">Draft’a git ›</span>
+          </span>
+        </Link>
+      </div>
     </>
   );
 }

@@ -2,20 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { CardThumb } from "@/components/cards/CardThumb";
+import { PlayerCard } from "@/components/cards/PlayerCard";
 import type { QuickballCardData } from "@/components/cards/card-types";
-import { CardBack, StadiumPitch, onPitch } from "@/components/pitch/StadiumPitch";
+import { MatchTurf, projectX } from "@/components/pitch/MatchTurf";
+import { onPitch } from "@/components/pitch/StadiumPitch";
 import { Button } from "@/components/ui/Button";
 import { benchBonus } from "@/lib/bench-bonus";
 import { teamChemistry } from "@/lib/chemistry";
 import { formatCoins } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
 import { playSound, unlockSound } from "@/lib/sound";
-import { DRAFT_COINS, DRAFT_ENTRY, DRAFT_ROUNDS, draftFits, draftPositions } from "@/server/modules/draft/draft-logic";
+import { DRAFT_BENCH, DRAFT_COINS, DRAFT_ENTRY, DRAFT_ROUNDS, draftFits, draftPositions } from "@/server/modules/draft/draft-logic";
 import type { DraftState } from "@/server/modules/draft/service";
 import { formationLayout, getFormation } from "@/server/modules/squad/formations";
 import { positionFit } from "@/server/modules/squad/position-fit";
+import "@/components/team/team-board.css";
 import "./draft.css";
 
 type Slot = NonNullable<DraftState["run"]>["squad"][number];
@@ -33,6 +36,32 @@ function MiniPitch({ id }: { id: string }) {
     </svg>
   );
 }
+
+/** The same tilted pitch as the Team screen. */
+function DraftPitch({ label, positions, lines, children }: {
+  label: string;
+  positions: { x: number; y: number }[];
+  lines?: { key: string; value: number | null; x1: number; y1: number; x2: number; y2: number }[];
+  children: ReactNode;
+}) {
+  const rows = new Set(positions.map((s) => s.y)).size;
+  const safeWidth = Math.min(22, ...positions.flatMap((a) => positions
+    .filter((b) => b.y === a.y && b.x > a.x)
+    .map((b) => (projectX(b.x, b.y) - projectX(a.x, a.y)) * 0.94)));
+  return (
+    <div className="pitch" role="group" aria-label={label} style={{ "--rows": rows, "--safe-width": `${safeWidth}cqw` } as CSSProperties}>
+      <MatchTurf />
+      {lines ? (
+        <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {lines.map((l) => <line key={l.key} className={`chem-${l.value ?? "none"}`} x1={projectX(l.x1, l.y1)} y1={l.y1} x2={projectX(l.x2, l.y2)} y2={l.y2} vectorEffect="non-scaling-stroke" />)}
+        </svg>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+const onTurf = (s: { x: number; y: number }) => ({ left: `${projectX(s.x, s.y)}%`, "--y": s.y }) as CSSProperties;
 
 /** Pick one of the offered formations, with a big preview. */
 function FormationPicker({ formations, busy, onPick }: { formations: string[]; busy: boolean; onPick: (id: string) => void }) {
@@ -52,17 +81,15 @@ function FormationPicker({ formations, busy, onPick }: { formations: string[]; b
         <h2>Diziliş: {on}</h2>
         <p>Dizilişi seçtikten sonra değiştiremezsin.</p>
         <Button variant="primary" disabled={busy} onClick={() => onPick(on)}>Bu dizilişi seç</Button>
-        <StadiumPitch label={`${on} dizilişi`} formation={on}>
-          {formationLayout(getFormation(on)!).map((s) => {
-            const p = onPitch(s.x, s.y);
-            return (
-              <span key={s.index} className="stadium-slot" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
-                <CardBack />
-                <span className="stadium-pos">{s.position}</span>
-              </span>
-            );
-          })}
-        </StadiumPitch>
+        <div className="squad is-board draft-board">
+          <DraftPitch label={`${on} dizilişi`} positions={formationLayout(getFormation(on)!)}>
+            {formationLayout(getFormation(on)!).map((l) => (
+              <div key={l.index} className="slot slot-pitch" style={onTurf(l)}>
+                <span className="slot-empty"><b>+</b><small>{l.position}</small></span>
+              </div>
+            ))}
+          </DraftPitch>
+        </div>
       </div>
     </div>
   );
@@ -79,8 +106,9 @@ function teamNumbers(squad: Slot[]) {
   );
   const ovrs = starters.flatMap((s) => (s.card ? [s.card.ovr] : []));
   const rating = ovrs.length ? ovrs.reduce((a, b) => a + b, 0) / ovrs.length : 0;
-  const bench = benchBonus(squad.flatMap((s) => (!s.position && s.card ? [s.card.ovr] : [])));
-  return { chemistry, rating, power: rating + chemistry.total / 10 + bench };
+  const others = squad.flatMap((s) => (!s.position && s.card ? [s.card.ovr] : [])).sort((a, b) => b - a);
+  const bench = benchBonus(others.slice(0, DRAFT_BENCH));
+  return { chemistry, rating, bench, power: rating + chemistry.total / 10 + bench };
 }
 
 export function DraftBoard({ state }: { state: DraftState }) {
@@ -139,23 +167,55 @@ export function DraftBoard({ state }: { state: DraftState }) {
     }
   }
 
-  const slot = (s: Slot, pitch: boolean) => {
-    const p = onPitch(s.x, s.y);
+  const slotProps = (s: Slot) => ({
+    role: "button",
+    tabIndex: 0,
+    "aria-label": s.card ? `${s.label}: ${s.card.player_name}, ${s.card.ovr}` : `${s.label} seç`,
+    onClick: () => tap(s),
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(s); }
+    },
+  });
+  const state_ = (s: Slot) => `${swapFrom === s.index ? " is-swap-from" : ""}${preview && s.index === target ? " is-preview" : ""}`;
+  const captainMark = (s: Slot) => (run?.captainSlot === s.index ? <span className="draft-captain">C</span> : null);
+  const emptySlot = (s: Slot) => <span className="slot-empty"><b>+</b><small>{s.label}</small></span>;
+
+  const starterSlot = (s: Slot) => {
+    const printed = s.card?.positions_raw.split(" ") ?? [];
+    const fit = s.card ? positionFit(printed, draftPositions(printed, s.position), s.position!) : null;
     return (
-      <button
-        type="button"
-        key={s.index}
-        className={`stadium-slot${swapFrom === s.index ? " is-swap-from" : ""}${preview && s.index === target ? " is-preview" : ""}`}
-        style={pitch ? ({ left: `${p.x}%`, top: `${p.y}%` } as CSSProperties) : undefined}
-        aria-label={s.card ? s.card.player_name : `${s.label} seç`}
-        onClick={() => tap(s)}
-      >
-        {s.card ? <CardThumb card={s.card} /> : <CardBack />}
-        <span className="stadium-pos">{s.label}</span>
-        {run?.captainSlot === s.index ? <span className="draft-captain">C</span> : null}
-      </button>
+      <div key={s.index} className={`slot slot-pitch${fit ? ` fit-${fit}` : ""}${state_(s)}`} style={onTurf(s)} {...slotProps(s)}>
+        {s.card ? (
+          <span className="slot-card"><PlayerCard squad card={fit === "exact" ? { ...s.card, shown_position: s.position! } : s.card} /></span>
+        ) : emptySlot(s)}
+        <span className="slot-foot" aria-hidden="true">
+          <b>{s.position}</b>
+          {[2, 5, 8].map((min) => <i key={min} className={(numbers.chemistry.players[s.index] ?? 0) >= min ? "on" : ""} />)}
+        </span>
+        {captainMark(s)}
+      </div>
     );
   };
+
+  const subRow = (title: string, note: string, list: Slot[]) => (
+    <div className="qb-bench">
+      <div className="qb-bench-bar"><strong>{title}</strong><span>{note}</span></div>
+      <div className="qb-bench-row">
+        <div className="qb-strip">
+          {list.map((s) => (
+            <div key={s.index} className={`qb-card slot${state_(s)}`} {...slotProps(s)}>
+              {s.card ? <PlayerCard squad card={s.card} /> : emptySlot(s)}
+              <em>{s.card ? s.card.positions_raw.split(" ")[0] : s.label}</em>
+              {captainMark(s)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+  const starterSlots = squad.filter((s) => s.position);
+  const subs = squad.filter((s) => !s.position);
+  const reserves = subs.slice(DRAFT_BENCH);
 
   return (
     <section className={run ? "panel" : "panel draft-entry"}>
@@ -212,7 +272,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
           <div className="draft-head">
             <div>
               <h2>Draft Kadrosu</h2>
-              <small>{run.formation} · {run.picked}/16 seçildi · {run.wins}/{DRAFT_ROUNDS} galibiyet</small>
+              <small>{run.formation} · {run.picked}/{run.squad.length} seçildi · {run.wins}/{DRAFT_ROUNDS} galibiyet</small>
             </div>
             <div className="draft-numbers">
               <div><b>{numbers.rating ? numbers.rating.toFixed(1) : "–"}</b><small>Rating{diff(numbers.rating, before.rating)}</small></div>
@@ -221,15 +281,18 @@ export function DraftBoard({ state }: { state: DraftState }) {
             </div>
           </div>
           {run.canSwap && run.picked > 1 ? <p>Yer değiştirmek için önce karta, sonra hedefe dokun.</p> : null}
-          <StadiumPitch
-            label="Draft kadrosu"
-            formation={run.formation}
-            lines={numbers.chemistry.links.map((l) => ({ key: `${l.a.index}-${l.b.index}`, value: l.value, x1: l.a.x, y1: l.a.y, x2: l.b.x, y2: l.b.y }))}
-          >
-            {squad.filter((s) => s.position).map((s) => slot(s, true))}
-          </StadiumPitch>
-          <h3>Yedekler</h3>
-          <div className="draft-bench">{squad.filter((s) => !s.position).map((s) => slot(s, false))}</div>
+          {run.squad.length > 16 ? <p>21 kart seçilince en yüksek ratingli 5 oyuncu otomatik olarak yedeğe geçer.</p> : null}
+          <div className="squad is-board draft-board">
+            <DraftPitch
+              label="Draft kadrosu"
+              positions={starterSlots}
+              lines={numbers.chemistry.links.map((l) => ({ key: `${l.a.index}-${l.b.index}`, value: l.value, x1: l.a.x, y1: l.a.y, x2: l.b.x, y2: l.b.y }))}
+            >
+              {starterSlots.map(starterSlot)}
+            </DraftPitch>
+            {subRow("Yedekler", `Yedek bonusu +${numbers.bench}`, subs.slice(0, DRAFT_BENCH))}
+            {reserves.length > 0 ? subRow("Rezervler", "Maça etkisi yok", reserves) : null}
+          </div>
         </>
       ) : null}
 

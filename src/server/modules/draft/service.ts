@@ -13,7 +13,8 @@ import { buildUserTeam } from "@/server/modules/matches/user-team";
 import { FORMATIONS, SLOT_COUNT, formationLayout, getFormation } from "@/server/modules/squad/formations";
 import {
   DRAFT_COINS, DRAFT_ENTRY, DRAFT_MIN_OVR, DRAFT_OPPONENTS, DRAFT_OPTIONS, DRAFT_ROUNDS,
-  cooldownLeft, sample, shootout, BENCH_POSITIONS, DRAFT_STAND_INS, draftFits, draftPositions,
+  cooldownLeft, sample, shootout, DRAFT_STAND_INS, draftFits, draftPositions,
+  DRAFT_SQUAD_SIZE, arrangeBench, benchPosition,
 } from "./draft-logic";
 
 const CARD_SELECT = {
@@ -37,7 +38,16 @@ const openSlotOf = (run: { openSlot: number | null; options: string[]; picks: Pr
   return run.openSlot ?? (run.options.length > 0 && picks.some((p) => p !== null) ? nextSlot(picks) : null);
 };
 const startersOf = (formationId: string) => formationLayout(getFormation(formationId)!).map((l) => l.position as string);
-const slotPosition = (formationId: string, slot: number): string => startersOf(formationId)[slot] ?? BENCH_POSITIONS[slot - startersOf(formationId).length];
+const slotPosition = (formationId: string, slot: number): string => startersOf(formationId)[slot] ?? benchPosition(slot);
+
+/** Once every place is filled, the best non-starters are moved to the bench. Runs started with
+ * 16 places have no reserves and are left as they are. */
+async function arranged(tx: Tx, picks: (string | null)[], captainSlot: number | null) {
+  if (picks.length !== DRAFT_SQUAD_SIZE || picks.includes(null)) return { picks, captainSlot };
+  const rows = await tx.card.findMany({ where: { id: { in: picks as string[] } }, select: { id: true, ovr: true } });
+  const ovr = new Map(rows.map((c) => [c.id, c.ovr]));
+  return arrangeBench(picks, captainSlot, (id) => ovr.get(id) ?? 0);
+}
 
 /** Five cards for the captain (slot = null) or for one squad slot. A footballer appears only once. */
 async function makeOptions(tx: Tx, formationId: string, picks: (string | null)[], slot: number | null): Promise<string[]> {
@@ -74,7 +84,7 @@ export async function startDraft(userId: string): Promise<Result> {
         userId,
         status: "FORMATION",
         formations: sample(FORMATIONS, 5, (n) => randomInt(n)).map((f) => f.id),
-        picks: Array.from({ length: SLOT_COUNT }, () => null),
+        picks: Array.from({ length: DRAFT_SQUAD_SIZE }, () => null),
         options: [],
       },
     });
@@ -107,7 +117,7 @@ export async function openSlot(userId: string, value: string): Promise<Result> {
     await lockUser(tx, userId);
     const run = await latestRun(tx, userId);
     if (!run || run.status !== "PICKING" || !run.formation || picksOf(run).every((p) => p === null)) return fail("Önce kaptanını seç.");
-    if (!Number.isInteger(slot) || slot < 0 || slot >= SLOT_COUNT || picksOf(run)[slot] !== null) return fail("Geçersiz seçim.");
+    if (!Number.isInteger(slot) || slot < 0 || slot >= picksOf(run).length || picksOf(run)[slot] !== null) return fail("Geçersiz seçim.");
     const open = openSlotOf(run);
     if (open !== null) return open === slot ? done : fail("Önce açık olan 5 karttan birini seç.");
     const options = await makeOptions(tx, run.formation, picksOf(run), slot);
@@ -131,9 +141,10 @@ export async function pickCard(userId: string, cardId: string): Promise<Result> 
     }
     if (slot === null || picks[slot] !== null) return fail("Geçersiz seçim.");
     picks[slot] = cardId;
+    const squad = await arranged(tx, picks, captain ? slot : run.captainSlot);
     await tx.draftRun.update({
       where: { id: run.id },
-      data: { picks, options: [], openSlot: null, status: picks.includes(null) ? "PICKING" : "PLAYING", ...(captain ? { captainSlot: slot } : {}) },
+      data: { ...squad, options: [], openSlot: null, status: picks.includes(null) ? "PICKING" : "PLAYING" },
     });
     return done;
   });
@@ -142,7 +153,7 @@ export async function pickCard(userId: string, cardId: string): Promise<Result> 
 /** Moves or swaps squad places, only before the first match. */
 export async function swapSlots(userId: string, value: string): Promise<Result> {
   const [a, b] = value.split(",").map(Number);
-  const valid = (n: number) => Number.isInteger(n) && n >= 0 && n < SLOT_COUNT;
+  const valid = (n: number) => Number.isInteger(n) && n >= 0 && n < DRAFT_SQUAD_SIZE;
   if (!valid(a) || !valid(b) || a === b) return fail("Geçersiz istek.", 400);
   return prisma.$transaction(async (tx): Promise<Result> => {
     await lockUser(tx, userId);
@@ -152,9 +163,10 @@ export async function swapSlots(userId: string, value: string): Promise<Result> 
     }
     if ((await tx.draftMatch.count({ where: { runId: run.id } })) > 0) return fail("Turnuva başladı, kadro kilitli.");
     const picks = [...picksOf(run)];
+    if (a >= picks.length || b >= picks.length) return fail("Geçersiz istek.", 400);
     [picks[a], picks[b]] = [picks[b], picks[a]];
     const captainSlot = run.captainSlot === a ? b : run.captainSlot === b ? a : run.captainSlot;
-    await tx.draftRun.update({ where: { id: run.id }, data: { picks, captainSlot } });
+    await tx.draftRun.update({ where: { id: run.id }, data: await arranged(tx, picks, captainSlot) });
     return done;
   });
 }
@@ -179,7 +191,8 @@ export async function playRound(userId: string): Promise<Result> {
     await lockUser(tx, userId);
     const run = await latestRun(tx, userId);
     if (!run || run.status !== "PLAYING" || !run.formation) return fail("Oynanacak draft maçı yok.");
-    const picks = picksOf(run);
+    // Only the starters and the substitutes go to the match; reserves are left out.
+    const picks = (await arranged(tx, picksOf(run), run.captainSlot)).picks.slice(0, SLOT_COUNT);
     const cards = await cardsById(tx, picks.filter((p): p is string => p !== null));
     const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { clubName: true } });
     const squad = picks.map((id, i) => {
@@ -264,7 +277,7 @@ export async function getDraftState(userId: string) {
         position: layout[index]?.position ?? null,
         x: layout[index]?.x ?? 0,
         y: layout[index]?.y ?? 0,
-        label: layout[index]?.position ?? BENCH_POSITIONS[index - layout.length] ?? "",
+        label: layout[index]?.position ?? benchPosition(index),
         card: view(id),
       })),
     },

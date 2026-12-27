@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DraftBoard } from "@/components/draft/DraftBoard";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
@@ -15,6 +16,7 @@ export default async function DraftPage() {
       <div className="page-head">
         <h1>FUT Draft</h1>
         <p>Geçici bir kadro kur, 4 eleme maçı oyna.</p>
+        <Link className="btn btn-secondary btn-small" href="/matches">‹ Maçlar</Link>
       </div>
       <DraftBoard state={await getDraftState(user.id)} />
     </>

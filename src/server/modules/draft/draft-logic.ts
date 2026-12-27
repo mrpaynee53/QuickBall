@@ -37,6 +37,27 @@ export function shootout(randomInt: (max: number) => number): { home: number; aw
 /** Positions no 80+ card has, served by cards of these positions. */
 export const DRAFT_STAND_INS: Readonly<Record<string, readonly string[]>> = { LWB: ["LB", "LM"], RWB: ["RB", "RM"], CF: ["ST", "CAM"] };
 export const BENCH_POSITIONS = ["GK", "CB", "CM", "ST", "LW"] as const;
+/** A draft squad: 11 starters, 5 substitutes and 5 reserves. Reserves have no effect on the match. */
+export const DRAFT_STARTERS = 11;
+export const DRAFT_BENCH = 5;
+export const DRAFT_RESERVES = 5;
+export const DRAFT_SQUAD_SIZE = DRAFT_STARTERS + DRAFT_BENCH + DRAFT_RESERVES;
+
+/** The position offered for a bench or reserve place (the reserves repeat the bench positions). */
+export const benchPosition = (slot: number): string => BENCH_POSITIONS[(slot - DRAFT_STARTERS) % DRAFT_BENCH];
+
+/** Sorts everything after the starters by rating: the best five become the substitutes, the rest reserves.
+ * Empty places go last. The captain mark follows its card. */
+export function arrangeBench(
+  picks: readonly (string | null)[],
+  captainSlot: number | null,
+  ovrOf: (id: string) => number,
+): { picks: (string | null)[]; captainSlot: number | null } {
+  const rating = (id: string | null) => (id ? ovrOf(id) : -1);
+  const out = [...picks.slice(0, DRAFT_STARTERS), ...picks.slice(DRAFT_STARTERS).sort((a, b) => rating(b) - rating(a))];
+  const captain = captainSlot === null ? null : picks[captainSlot];
+  return { picks: out, captainSlot: captain ? out.indexOf(captain) : captainSlot };
+}
 
 export function draftFits(positions: readonly string[], slot: string): boolean {
   return positions.includes(slot) || (DRAFT_STAND_INS[slot] ?? []).some((p) => positions.includes(p));

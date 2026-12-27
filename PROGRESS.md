@@ -117,3 +117,6 @@ Code, migration 17_fut_draft and tests written. 40 full runs passed against a sc
 
 ## Draft board (2026-12-26)
 Pitch board, free pick order, preview, swap, reveal animation and sound; bots recalibrated to 97/99/101/103. Migration 18_draft_board. DB flow run on scratch PostgreSQL; screens NOT seen in a browser.
+
+## Maç modu seçimi ve Draft rezervleri (2026-12-27, v1.17)
+/matches iki büyük mod kartı (çizimler public/images/mode-*.svg); level yolu /matches/career. Draft: 21 yer (11 + 5 yedek + 5 rezerv), kadro tamamlanınca en iyi 5 otomatik yedeğe. Takım sayfasının saha ve kartları draftta (MatchTurf ortak). Migration yok. npm test 239 geçti; ekranlar sahte veriyle kontrol edildi; gerçek veritabanıyla denenmedi, typecheck Prisma istemcisi üretilemediği için tamamlanmadı. Bot güçleri yeniden ayarlanmadı.
