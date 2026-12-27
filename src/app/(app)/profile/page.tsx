@@ -25,6 +25,7 @@ export default async function ProfilePage() {
         <h1>Profil</h1>
         <p>Hesap bilgilerin.</p>
       </div>
+      <div className="club-settings">
       <section className="panel">
         <dl className="profile-list">
           <div>
@@ -56,6 +57,7 @@ export default async function ProfilePage() {
         </div>
         <ProfileForm initialDisplayName={user.displayName} />
       </section>
+      </div>
     </>
   );
 }

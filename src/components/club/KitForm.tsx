@@ -19,7 +19,8 @@ export function KitForm({ homeKit, awayKit }: { homeKit: string; awayKit: string
   return (
     <div className="form">
       {([["homeKit", "İç saha forması"], ["awayKit", "Deplasman forması"]] as const).map(([key, label]) => (
-        <label key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <label key={key} className="kit-choice">
+          <span aria-hidden="true" className="kit-preview" style={{ color: kit[key] }} />
           {label}
           <input type="color" value={kit[key]} onChange={(e) => setKit({ ...kit, [key]: e.target.value })} style={{ width: 64, height: 44 }} />
         </label>

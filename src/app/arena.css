@@ -192,3 +192,38 @@ body :is(input,select,textarea):focus-visible {outline:2px solid var(--accent-2)
 @media(prefers-reduced-motion:reduce){
  .shell .pack-card:hover .pack-image,.shell .dash-tiles a:hover,body .btn:hover:not(:disabled){transform:none}
 }
+
+.club-settings {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.club-settings>.panel {max-width:none;min-width:0}
+.club-settings .profile-list {grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+.club-settings .profile-list dd {font-weight:700;font-size:1.15rem;overflow-wrap:anywhere}
+.kit-choice {display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;background:var(--bg-2);cursor:pointer}
+.kit-choice input {flex:none;margin-left:auto;cursor:pointer;background:none;border:var(--edge);border-radius:8px;padding:3px}
+.kit-preview {width:48px;flex:none;aspect-ratio:1;background:linear-gradient(100deg,#fff3,transparent 35%,#0002 70%),currentColor;clip-path:polygon(31% 2%,40% 9%,60% 9%,69% 2%,86% 10%,100% 34%,83% 47%,76% 38%,77% 95%,23% 95%,24% 38%,17% 47%,0 34%,14% 10%)}
+.kit-preview::after {content:"";display:block;width:40%;height:6%;margin:42% auto;background:#fff8;transform:skew(-15deg)}
+body .crest-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+body .crest-option {min-width:0;padding:7px 2px}
+body .crest-option[aria-pressed=true] {background:#c1ff4414;border:2px solid var(--accent)}
+@media(min-width:870px){
+ .club-settings {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .club-settings>.panel:first-child {grid-column:1/-1}
+ .club-settings>.panel:nth-child(2) {grid-row:2/4;grid-column:1}
+ .club-settings>.panel {padding:24px}
+}
+@media(max-width:440px){
+ .shell .pack-result-actions {flex-wrap:wrap}
+ .shell .content:not(:has(.squad,.match-page)) {padding-inline:12px 23px}
+ .shell .card-grid {gap:14px 10px}
+ .shell .card-grid .pc-top {padding:10px 8px 0}
+ .shell .card-grid .pc-name {font-size:1rem}
+ .shell .card-grid .pc-emblem {width:26px;height:27px}
+ .shell .card-grid .pc-divider {margin:4px 0}
+ .shell .card-grid .pc-flag {width:22px;margin-bottom:3px}
+ .shell .card-grid .pc-ovr {font-size:1.5rem}
+ .shell .card-grid .pc-holo-badge {font-size:8px;padding:1px 5px}
+ .shell .card-grid .pc-category {font-size:8px}
+ .shell .card-grid .pc-meta {gap:2px}
+ .shell .card-grid .pc-bottom {padding:0 7px}
+ .shell .dock-tabs button {font-size:.65rem;padding:8px 2px}
+ .shell .field :is(input,select) {font-size:16px}
+}
