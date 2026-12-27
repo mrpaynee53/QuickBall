@@ -1,4 +1,4 @@
-// FUT Draft: every offer, pick, match and reward is decided here, on the server, inside one
+// Quick Draft: every offer, pick, match and reward is decided here, on the server, inside one
 // transaction with the player's row locked.
 import { randomInt, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -14,7 +14,7 @@ import { FORMATIONS, SLOT_COUNT, formationLayout, getFormation } from "@/server/
 import {
   DRAFT_COINS, DRAFT_ENTRY, DRAFT_MIN_OVR, DRAFT_OPPONENTS, DRAFT_OPTIONS, DRAFT_ROUNDS,
   cooldownLeft, sample, shootout, DRAFT_STAND_INS, draftFits, draftPositions,
-  DRAFT_SQUAD_SIZE, arrangeBench, benchPosition,
+  DRAFT_SQUAD_SIZE, benchPosition,
 } from "./draft-logic";
 
 const CARD_SELECT = {
@@ -39,15 +39,6 @@ const openSlotOf = (run: { openSlot: number | null; options: string[]; picks: Pr
 };
 const startersOf = (formationId: string) => formationLayout(getFormation(formationId)!).map((l) => l.position as string);
 const slotPosition = (formationId: string, slot: number): string => startersOf(formationId)[slot] ?? benchPosition(slot);
-
-/** Once every place is filled, the best non-starters are moved to the bench. Runs started with
- * 16 places have no reserves and are left as they are. */
-async function arranged(tx: Tx, picks: (string | null)[], captainSlot: number | null) {
-  if (picks.length !== DRAFT_SQUAD_SIZE || picks.includes(null)) return { picks, captainSlot };
-  const rows = await tx.card.findMany({ where: { id: { in: picks as string[] } }, select: { id: true, ovr: true } });
-  const ovr = new Map(rows.map((c) => [c.id, c.ovr]));
-  return arrangeBench(picks, captainSlot, (id) => ovr.get(id) ?? 0);
-}
 
 /** Five cards for the captain (slot = null) or for one squad slot. A footballer appears only once. */
 async function makeOptions(tx: Tx, formationId: string, picks: (string | null)[], slot: number | null): Promise<string[]> {
@@ -141,7 +132,7 @@ export async function pickCard(userId: string, cardId: string): Promise<Result> 
     }
     if (slot === null || picks[slot] !== null) return fail("Geçersiz seçim.");
     picks[slot] = cardId;
-    const squad = await arranged(tx, picks, captain ? slot : run.captainSlot);
+    const squad = { picks, captainSlot: captain ? slot : run.captainSlot };
     await tx.draftRun.update({
       where: { id: run.id },
       data: { ...squad, options: [], openSlot: null, status: picks.includes(null) ? "PICKING" : "PLAYING" },
@@ -166,7 +157,7 @@ export async function swapSlots(userId: string, value: string): Promise<Result> 
     if (a >= picks.length || b >= picks.length) return fail("Geçersiz istek.", 400);
     [picks[a], picks[b]] = [picks[b], picks[a]];
     const captainSlot = run.captainSlot === a ? b : run.captainSlot === b ? a : run.captainSlot;
-    await tx.draftRun.update({ where: { id: run.id }, data: await arranged(tx, picks, captainSlot) });
+    await tx.draftRun.update({ where: { id: run.id }, data: { picks, captainSlot } });
     return done;
   });
 }
@@ -192,7 +183,7 @@ export async function playRound(userId: string): Promise<Result> {
     const run = await latestRun(tx, userId);
     if (!run || run.status !== "PLAYING" || !run.formation) return fail("Oynanacak draft maçı yok.");
     // Only the starters and the substitutes go to the match; reserves are left out.
-    const picks = (await arranged(tx, picksOf(run), run.captainSlot)).picks.slice(0, SLOT_COUNT);
+    const picks = picksOf(run).slice(0, SLOT_COUNT);
     const cards = await cardsById(tx, picks.filter((p): p is string => p !== null));
     const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { clubName: true } });
     const squad = picks.map((id, i) => {
@@ -230,11 +221,12 @@ export async function playRound(userId: string): Promise<Result> {
   }, { timeout: 20_000 });
 }
 
-export async function claimDraft(userId: string): Promise<Result> {
+export async function claimDraft(userId: string, matchId?: string): Promise<Result> {
   return prisma.$transaction(async (tx): Promise<Result> => {
     await lockUser(tx, userId);
     const run = await latestRun(tx, userId);
     if (!run || run.status !== "ENDED") return fail("Alınacak ödül yok.");
+    if (matchId && !(await tx.draftMatch.findFirst({ where: { id: matchId, runId: run.id }, select: { id: true } }))) return fail("Draft değişti.");
     const coins = DRAFT_COINS[run.wins];
     if (coins > 0 && (await applyCoinChange(tx, userId, coins, "DRAFT_REWARD", `draft:${run.id}`)) === null) {
       throw new Error("Draft reward could not be paid");
@@ -290,12 +282,15 @@ export type DraftState = Awaited<ReturnType<typeof getDraftState>>;
 export async function getDraftMatch(userId: string, matchId: string) {
   const m = await prisma.draftMatch.findFirst({
     where: { id: matchId, run: { userId } },
-    select: { round: true, data: true, createdAt: true, run: { select: { user: { select: { clubLogo: true, homeKit: true } } } } },
+    select: { round: true, data: true, createdAt: true, run: { select: { status: true, wins: true, user: { select: { clubLogo: true, homeKit: true } } } } },
   });
   if (!m) return null;
   const d = m.data as unknown as MatchData;
   const pens = d.penalties ? ` Penaltılar: ${d.penalties.home}-${d.penalties.away}.` : "";
   return {
+    draftAction: m.run.status === "ENDED" && (!d.won || m.round === DRAFT_ROUNDS)
+      ? { reward: DRAFT_COINS[m.run.wins], next: 0 }
+      : { reward: 0, next: m.run.status === "PLAYING" && m.run.wins === m.round ? m.round + 1 : 0 },
     liveMs: Date.now() - m.createdAt.getTime(),
     matchId,
     skippable: true,

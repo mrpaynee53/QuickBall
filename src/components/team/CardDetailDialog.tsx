@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RecordView, keeperRows } from "@/components/cards/RecordView";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import type { QuickballCardData } from "@/components/cards/card-types";
 import { CardUpgrader } from "@/components/collection/CardUpgrader";
@@ -69,6 +70,7 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
     ["Adet", detail ? String(detail.copies) : "…"],
     ["Satış değeri", value !== null ? formatCoins(value) : "Satılamaz"],
     ["Oynadığı maç", stat ? String(stat.matches) : "…"],
+    ...((detail?.positions ?? card.positions_raw.split(" ")).includes("GK") ? keeperRows(stat) : []),
     ["Gol", stat ? String(stat.goals) : "…"],
     ["Asist", stat ? String(stat.assists) : "…"],
     ["Sarı kart", stat ? String(stat.yellowCards) : "…"],
@@ -81,14 +83,7 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
         <div className="card-dialog-card">
           <PlayerCard card={card} />
         </div>
-        <dl className="profile-list">
-          {rows.map(([label, v]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <RecordView rows={rows} />
         {error ? (
           <div className="form-error" role="alert">
             {error}
@@ -96,6 +91,8 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
         ) : null}
 
         {inSquadSlot && number !== undefined ? (
+          <details className="qb-shirt">
+          <summary>Forma numarası · {number}</summary>
           <form
             key={number}
             className="shirt-form"
@@ -108,6 +105,7 @@ export function CardDetailDialog({ card, inSquadSlot, busy, onClose, onSell, onR
             <input id="shirt-number" name="number" type="number" inputMode="numeric" min={1} max={99} defaultValue={number} required />
             <Button variant="secondary" type="submit" className="btn-small" disabled={busy}>Kaydet</Button>
           </form>
+          </details>
         ) : null}
 
         <div className="card-dialog-actions">

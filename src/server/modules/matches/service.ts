@@ -304,7 +304,7 @@ export async function playBotMatch(userId: string, level: BotLevel): Promise<Res
           homeScore: result.score.home,
           awayScore: result.score.away,
           winner: result.winner,
-          lineups: { home: home.team, away } as unknown as Prisma.InputJsonValue,
+          lineups: { home: home.team, away, homeCards: home.cardIds } as unknown as Prisma.InputJsonValue,
           events: result.events as unknown as Prisma.InputJsonValue,
           stats: result.stats as unknown as Prisma.InputJsonValue,
         },

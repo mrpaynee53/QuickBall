@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     : body?.action === "swap" ? await swapSlots(user.id, value)
     : body?.action === "pick" ? await pickCard(user.id, value)
     : body?.action === "play" ? await playRound(user.id)
-    : body?.action === "claim" ? await claimDraft(user.id)
+    : body?.action === "claim" ? await claimDraft(user.id, value)
     : null;
   if (!result) return jsonError("Geçersiz istek.", 400);
   if (!result.ok) return jsonError(result.error, result.status);

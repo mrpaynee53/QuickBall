@@ -54,14 +54,14 @@ export function TaskReward({ done, total, claimed, url, pack }: { done: number; 
       )}
       {error && !packId ? <span className="inline-error" role="alert">{error}</span> : null}
       {packId ? (
-        <dialog ref={dialog} className="claim-reveal" aria-label={`${pack} kazandın`} onClose={() => setPackId(null)}>
+        <dialog ref={dialog} className="claim-reveal task-prize" aria-label={`${pack} kazandın`} onClose={() => setPackId(null)}>
           <div className="cr-body">
             <div className="cr-item">
               <section className={pack === "Special Pack" ? "pack-card pack-card-special" : "pack-card"}>
                 <div className="pack-art">
                   <PackArt pack={pack === "Special Pack" ? "SPECIAL" : "GOLD"} className="pack-image" />
                 </div>
-                <h2>{pack}</h2>
+                <h2>{pack}</h2><p>Paketi kazandın!</p>
               </section>
             </div>
             {error ? <div className="form-error" role="alert">{error}</div> : null}

@@ -1,5 +1,7 @@
 /** Original QuickBall foil packs, drawn in SVG (no image files). Same foil pouch, one colourway and print per pack. */
 
+import { useId } from "react";
+
 type Style = { label: string; foil: string[]; ink: string; trim: [string, string]; print: string; accent: string };
 
 const STYLES: Record<string, Style> = {
@@ -20,7 +22,7 @@ const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
 export function PackArt({ pack, className }: { pack: string; className?: string }) {
   const style = STYLES[pack] ?? STYLES.GOLD;
-  const key = `pack-${style.label.toLowerCase()}`;
+  const key = `pack-${style.label.toLowerCase()}-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const url = (name: string) => `url(#${key}-${name})`;
   return (
     <svg className={className} viewBox="0 0 200 300" role="img" aria-label={`QuickBall ${style.label} paketi`}>

@@ -42,10 +42,14 @@ function ClaimBox({ info, busy, onClaim }: { info: ClaimInfo; busy: string | nul
   const ready = info.remainingMs <= 0 || left <= 0;
   return (
     <div className={`claim-box${ready ? " is-ready" : ""}`}>
-      <strong>{info.title}</strong>
-      <p>{info.text}</p>
       {ready ? (
-        <Button variant="primary" disabled={busy !== null} onClick={onClaim}>
+        <div className={info.kind === "bulk" ? "claim-stack multi" : "claim-stack"} role="img" aria-label={info.title + " · " + info.text}>
+          {info.kind === "bulk" && <><i /><i /><i /><i /></>}
+          <i>QB</i><b>{info.kind === "bulk" ? "×5" : "×1"}</b>
+        </div>
+      ) : <><strong>{info.title}</strong><p>{info.text}</p></>}
+      {ready ? (
+        <Button variant="primary" aria-label={info.title + " · Ödülü al"} disabled={busy !== null} onClick={onClaim}>
           {busy === info.kind ? "Açılıyor…" : "Ödülü al"}
         </Button>
       ) : (

@@ -16,6 +16,7 @@ import {
 import { EMPTY_STAT, getPlayerStats } from "@/server/modules/matches/player-stats";
 import { POSITION_TRAINING_PRICE, learnablePositions, withLearnedPositions } from "@/server/modules/positions/position-logic";
 import { getLearnedPositions } from "@/server/modules/positions/service";
+import { keeperRows } from "@/components/cards/RecordView";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/components/cards/card-adapter";
 import { DevGrantPanel } from "@/components/collection/DevGrantPanel";
@@ -152,7 +153,8 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
                       ["Adet", String(count)],
                       ["Satış değeri", value !== null ? formatCoins(value) : "Satılamaz"],
                       ["Oynadığı maç", String(stat.matches)],
-                      ["Gol", String(stat.goals)],
+                      ...(card.positions.includes("GK") ? keeperRows(stat) : []),
+    ["Gol", String(stat.goals)],
                       ["Asist", String(stat.assists)],
                       ["Sarı kart", String(stat.yellowCards)],
                       ["Kırmızı kart", String(stat.redCards)],

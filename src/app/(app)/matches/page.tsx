@@ -44,7 +44,7 @@ export default async function MatchesPage() {
           <img src="/images/mode-draft.svg" alt="" />
           <span className="mode-body">
             <small>Turnuva</small>
-            <h2>FUT Draft</h2>
+            <h2>Quick Draft</h2>
             <span className="mode-text">Diziliş ve kaptan seç, sana sunulan kartlardan geçici bir yıldız kadro kur. {DRAFT_ROUNDS} eleme maçında şampiyonluğu kovala; yenilirsen biter.</span>
             <span className="mode-facts"><b>Giriş {formatCoins(DRAFT_ENTRY)} coin</b><b>Ödül {formatCoins(DRAFT_COINS[DRAFT_ROUNDS])} coin + Gold Pack</b></span>
             <span className="mode-go">Draft’a git ›</span>

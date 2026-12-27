@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import type { QuickballCardData } from "@/components/cards/card-types";
@@ -86,7 +86,7 @@ function FormationPicker({ formations, busy, onPick }: { formations: string[]; b
           <DraftPitch label={`${on} dizilişi`} positions={formationLayout(getFormation(on)!)}>
             {formationLayout(getFormation(on)!).map((l) => (
               <div key={l.index} className="slot slot-pitch" style={onTurf(l)}>
-                <span className="slot-empty"><b>+</b><small>{l.position}</small></span>
+                <span className="slot-empty draft-empty"><b>QB</b><small>{l.position}</small></span>
               </div>
             ))}
           </DraftPitch>
@@ -97,8 +97,8 @@ function FormationPicker({ formations, busy, onPick }: { formations: string[]; b
 }
 
 /** Seconds before the first offered card opens, and between two cards. */
-const OPEN_DELAY = 0.4;
-const OPEN_STEP = 0.9;
+const OPEN_DELAY = 0.14;
+const OPEN_STEP = 0.34;
 const offerSound = { high: "fanfare", mid: "reveal", low: "place" } as const;
 
 function DraftLogo() {
@@ -122,28 +122,30 @@ function teamNumbers(squad: Slot[]) {
   );
   const ovrs = starters.flatMap((s) => (s.card ? [s.card.ovr] : []));
   const rating = ovrs.length ? ovrs.reduce((a, b) => a + b, 0) / ovrs.length : 0;
-  const others = squad.flatMap((s) => (!s.position && s.card ? [s.card.ovr] : [])).sort((a, b) => b - a);
-  const bench = benchBonus(others.slice(0, DRAFT_BENCH));
+  const bench = benchBonus(squad.filter(s => !s.position).slice(0, DRAFT_BENCH).flatMap(s => s.card ? [s.card.ovr] : []));
   return { chemistry, rating, bench, power: rating + chemistry.total / 10 + bench };
 }
 
 export function DraftBoard({ state }: { state: DraftState }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const [refreshing, refresh] = useTransition();
+  const busy = sending || refreshing;
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = state.run;
   const [preview, setPreview] = useState<QuickballCardData | null>(null);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
 
-  // Offered cards open one by one, left to right; each plays its own sound as it opens.
+  // Offered cards open one by one, left to right; one cue per set.
   const offerKey = run?.options.map((c) => c.card_key).join() ?? "";
   const [seen, setSeen] = useState(""); // an offer already watched does not replay
   useEffect(() => setPreview(null), [offerKey]);
   useEffect(() => {
     if (!run || !offerKey || seen === offerKey) return;
-    const timers = run.options.map((c, i) => setTimeout(() => playSound(offerSound[tier(c.ovr)]), (OPEN_DELAY + i * OPEN_STEP) * 1000));
-    return () => timers.forEach(clearTimeout);
+    const sound = offerSound[tier(Math.max(...run.options.map(c => c.ovr)))];
+    const timer = setTimeout(() => playSound(sound), OPEN_DELAY * 1000);
+    return () => clearTimeout(timer);
   }, [offerKey, seen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A swap is shown at once; the server's answer replaces it.
@@ -155,8 +157,20 @@ export function DraftBoard({ state }: { state: DraftState }) {
   const dragged = useRef(false);
   const [drag, setDrag] = useState<{ x: number; y: number; card: QuickballCardData } | null>(null);
   const stop = () => { start.current = null; setDrag(null); };
-  const row = useRef<HTMLDivElement>(null);
-  const step = (direction: 1 | -1) => row.current?.scrollBy({ left: direction * 440, behavior: "smooth" });
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
+  function release() {
+    if (hold.current !== null) clearTimeout(hold.current);
+    hold.current = null;
+    setPreview(null);
+  }
+  useEffect(() => {
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("blur", release);
+      if (hold.current !== null) clearTimeout(hold.current);
+    };
+  }, []);
   const [focus, setFocus] = useState<number | null>(null);
 
   async function send(action: string, value?: string) {
@@ -166,8 +180,8 @@ export function DraftBoard({ state }: { state: DraftState }) {
     const res = await postJson<{ matchId?: string }>("/api/draft", { action, value });
     setAsking(false);
     if (!res.ok) setError(res.error);
-    else if (res.body.matchId) return router.push(`/draft/match/${res.body.matchId}`);
-    router.refresh();
+    else if (res.body.matchId) return window.location.replace(`/draft/match/${res.body.matchId}`);
+    refresh(() => router.refresh());
     setBusy(false);
   }
 
@@ -178,6 +192,14 @@ export function DraftBoard({ state }: { state: DraftState }) {
   const squad = current.map((s) => (preview && s.index === target ? { ...s, card: preview } : s));
   const numbers = teamNumbers(squad);
   const before = teamNumbers(current);
+  const total = before.chemistry.total;
+  const prev = useRef(total);
+  const [change, setChange] = useState({ delta: 0, tick: 0 });
+  useEffect(() => {
+    const delta = total - prev.current;
+    prev.current = total;
+    if (delta) setChange(c => ({ delta, tick: c.tick + 1 }));
+  }, [total]);
   const diff = (a: number, b: number) => (preview && Math.round(a - b) !== 0 ? ` (${a > b ? "+" : ""}${Math.round(a - b)})` : "");
   const canMove = !!run?.canSwap && !preview && !busy;
 
@@ -249,7 +271,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
     s.card ? (
       <span className="slot-card"><PlayerCard squad card={fitOf(s) === "exact" ? { ...s.card, shown_position: s.position! } : s.card} /></span>
     ) : (
-      <span className="slot-empty"><b>+</b><small>{s.label}</small></span>
+      <span className="slot-empty draft-empty"><b>QB</b><small>{s.label}</small></span>
     );
 
   const starterSlots = squad.filter((s) => s.position);
@@ -258,19 +280,36 @@ export function DraftBoard({ state }: { state: DraftState }) {
 
   const overlay = (
     <>
-      {run && run.options.length > 0 && !preview ? (
-        <div className="draft-overlay" role="dialog" aria-label="Kart seçimi">
+      {run && run.options.length > 0 ? (
+        <div className={preview ? "draft-overlay peeking" : "draft-overlay"} role="dialog" aria-label="Kart seçimi">
           <h2>{run.captain ? "Kaptanını seç" : `${run.squad[run.openSlot ?? 0]?.label} seç`}</h2>
+          <p>Seçmek için dokun · Takımda görmek için basılı tut</p>
           {error ? <div className="form-error" role="alert">{error}</div> : null}
           <div key={offerKey} className="draft-offers">
             {/* Server order is random, so the best card can be anywhere. */}
             {run.options.map((card, i) => (
               <div key={card.card_key} className="draft-offer" style={seen === offerKey ? { animation: "none" } : { animationDelay: `${OPEN_DELAY + i * OPEN_STEP}s` }}>
-                <button type="button" className="draft-offer-card" aria-label={`${card.player_name}, ${card.ovr}`} onClick={() => { if (!busy) void send("pick", card.card_key); }}>
+                <button type="button" className="draft-offer-card" aria-label={`${card.player_name}, ${card.ovr}`} disabled={busy}
+                  onContextMenu={e => e.preventDefault()}
+                  onPointerDown={e => {
+                    if (!e.isPrimary || e.button !== 0) return;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    held.current = false;
+                    hold.current = setTimeout(() => {
+                      held.current = true;
+                      setSeen(offerKey);
+                      setPreview(card);
+                    }, 350);
+                  }}
+                  onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
+                  onKeyDown={e => { if (e.key === " ") { e.preventDefault(); setSeen(offerKey); setPreview(card); } }}
+                  onKeyUp={e => { if (e.key === " ") { e.preventDefault(); release(); } }}
+                  onBlur={release}
+                  onClick={e => {
+                    if (!busy && (e.detail === 0 || !held.current)) void send("pick", card.card_key);
+                  }}>
                   <CardThumb card={card} />
                 </button>
-                <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void send("pick", card.card_key)}>Seç</Button>
-                <Button variant="secondary" className="btn-small" onClick={() => { setSeen(offerKey); setPreview(card); }}>Takımda gör</Button>
               </div>
             ))}
           </div>
@@ -280,8 +319,6 @@ export function DraftBoard({ state }: { state: DraftState }) {
       {preview ? (
         <div className="draft-bar">
           <strong>{preview.player_name} · Kimya {numbers.chemistry.total}{diff(numbers.chemistry.total, before.chemistry.total)}</strong>
-          <Button variant="primary" className="btn-small" disabled={busy} onClick={() => void send("pick", preview.card_key)}>Bunu seç</Button>
-          <Button variant="secondary" className="btn-small" onClick={() => setPreview(null)}>Kartlara dön</Button>
         </div>
       ) : null}
     </>
@@ -298,11 +335,12 @@ export function DraftBoard({ state }: { state: DraftState }) {
           <aside className="squad-side">
             <div className="board-club">
               <DraftLogo />
-              <div><small>FUT Draft</small><h1>Draft Takımı</h1></div>
+              <div><small>Quick Draft</small><h1>Draft Takımı</h1></div>
             </div>
             <dl className="side-stats">
               <div><dt>Rating{diff(numbers.rating, before.rating)}</dt><dd>{numbers.rating ? numbers.rating.toFixed(1) : "–"}</dd></div>
-              <div><dt>Kimya{diff(numbers.chemistry.total, before.chemistry.total)}</dt><dd>{numbers.chemistry.total}<small>/100</small></dd></div>
+              <div><dt>Kimya{diff(numbers.chemistry.total, before.chemistry.total)}</dt><dd style={{position:"relative"}}>{numbers.chemistry.total}
+              {change.delta !== 0 && <span key={change.tick} aria-hidden="true" className={change.delta > 0 ? "chem-pop plus" : "chem-pop"}>{change.delta > 0 ? "+" : ""}{change.delta}</span>}<small>/100</small></dd></div>
               <div><dt>Takım gücü{diff(numbers.power, before.power)}</dt><dd>{numbers.power ? numbers.power.toFixed(1) : "–"}</dd><small>Yedek bonusu +{numbers.bench}</small></div>
               <div><dt>Kadro</dt><dd>{starterSlots.filter((s) => s.card).length}<small>/11</small></dd></div>
             </dl>
@@ -365,20 +403,10 @@ export function DraftBoard({ state }: { state: DraftState }) {
             )}
           </aside>
 
-          <section className="qb-bench" aria-label="Yedekler">
-            <div className="qb-bench-bar">
-              <strong>Yedekler</strong>
-              {swapFrom !== null ? (
-                <>
-                  <span role="status">Yer değiştirilecek yeri seç</span>
-                  <Button variant="secondary" className="btn-small" onClick={() => setSwapFrom(null)}>Vazgeç</Button>
-                </>
-              ) : run.canSwap && run.picked > 1 ? <span>Sürükle ya da dokunarak yer değiştir</span> : null}
-              {run.squad.length > 16 ? <span>Kadro dolunca en iyi 5 kart yedeğe geçer</span> : null}
-            </div>
+          <section className="qb-bench draft-bench-all" aria-label="Yedekler ve rezervler">
+            {swapFrom !== null && <Button variant="secondary" className="btn-small" onClick={() => setSwapFrom(null)}>Vazgeç</Button>}
             <div className="qb-bench-row">
-              <button type="button" className="qb-arrow" aria-label="Sola git" onClick={() => step(-1)}>‹</button>
-              <div className="qb-strip" ref={row}>
+              <div className="qb-strip draft-ten">
                 {rows.map(({ s, name, last }) => (
                   <div key={s.index} className={`qb-card${last ? " is-last" : ""}${state_(s)}`} {...slotProps(s)}>
                     {cardIn(s)}
@@ -387,7 +415,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
                   </div>
                 ))}
               </div>
-              <button type="button" className="qb-arrow" aria-label="Sağa git" onClick={() => step(1)}>›</button>
+
             </div>
           </section>
 

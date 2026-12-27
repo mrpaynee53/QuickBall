@@ -108,7 +108,7 @@ export async function playLevel(userId: string, level: number) {
       const seed = randomUUID();
       const match = simulateMatch({ seed, home: mine.team, away: bot });
       const result: "WIN" | "DRAW" | "LOSS" = match.winner === "home" ? "WIN" : match.winner === "away" ? "LOSS" : "DRAW";
-      const lineups = { home: mine.team, away: bot };
+      const lineups = { home: mine.team, away: bot, homeCards: cardIds };
 
       const saved = await tx.campaignMatch.create({
         data: {

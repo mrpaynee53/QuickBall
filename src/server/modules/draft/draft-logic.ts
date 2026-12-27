@@ -1,11 +1,11 @@
-// Pure FUT Draft rules (GAME_DESIGN.md section 17). No database, no framework imports.
+// Pure Quick Draft rules (GAME_DESIGN.md section 17). No database, no framework imports.
 
 export const DRAFT_ENTRY = 30_000;
 export const DRAFT_MIN_OVR = 80;
 export const DRAFT_OPTIONS = 5;
 export const DRAFT_ROUNDS = 4;
 /** Match rating of every bot player, per round. Tuned by simulation: recalibrate if pool or chemistry changes. */
-export const DRAFT_OPPONENTS = [97, 99, 101, 103] as const;
+export const DRAFT_OPPONENTS = [94, 99, 101, 103] as const;
 export const DRAFT_COOLDOWN_MS = 60 * 60 * 1000;
 /** Total coins for 0-4 wins, paid once when the run ends. Champions also get one unopened Gold Pack. */
 export const DRAFT_COINS = [0, 15_000, 30_000, 50_000, 120_000] as const;

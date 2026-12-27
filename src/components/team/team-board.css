@@ -146,3 +146,21 @@
  .shell .is-board .qb-arrow{display:none}
  .shell .is-board .qb-card{width:82px}
 }
+
+
+.shell .is-board .qb-mini .pc-pos {font-size:clamp(11px,17.5cqw,22px);letter-spacing:-.03em}
+.shell .is-board .qb-mini .pc-side {width:39%;padding-left:1%}
+.shell .is-board .slot-foot b:first-child {font-size:clamp(11px,1vw,14px);line-height:1}
+.shell .squad.is-board .slot-foot {background:#04121bf5;border:1px solid #a8cede42;white-space:nowrap}
+@media(min-width:1100px){
+ .shell .squad.is-board .pitch{height:max(calc(var(--rows)*148px),100dvh - 265px)}
+ .shell .squad.is-board.qb-friend {grid-template-columns:220px minmax(0,1fr);max-width:1510px;margin:auto}
+}
+.shell .squad.qb-friend .qb-strip {justify-content:center;display:grid;grid-template-columns:repeat(5,minmax(0,115px))}
+.shell .squad.qb-friend .qb-card {margin:0;width:100%}
+@media(max-width:560px){
+ .shell .squad.is-board .slot-foot {gap:2px;padding:0 2px}
+ .shell .squad.is-board .slot-foot .slot-number{font-size:9px}
+ .shell .squad.is-board.qb-friend .qb-strip {gap:4px;width:100%}
+ .shell .squad.is-board .squad-side .btn {min-height:40px}
+}

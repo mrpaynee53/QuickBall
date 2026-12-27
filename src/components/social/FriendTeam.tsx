@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { CardThumb } from "@/components/cards/CardThumb";
+import { MatchTurf, projectX } from "@/components/pitch/MatchTurf";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+
+import { RecordView, keeperRows } from "@/components/cards/RecordView";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { ClubBadge } from "@/components/club/ClubBadge";
 import { Button } from "@/components/ui/Button";
@@ -17,18 +19,21 @@ type Entry = FriendProfile["bench"][number];
 export function FriendTeam({ profile }: { profile: FriendProfile }) {
   const [open, setOpen] = useState<Entry | null>(null);
   const chemistry = teamChemistry(profile.pitch);
-  const bench5 = benchBonus(profile.bench.map((e) => e.card.ovr));
+  const bench5 = benchBonus(profile.bench.map((e,i) => e.card.ovr));
   const power = profile.average === null ? null : (profile.average + chemistry.total / 10 + bench5).toFixed(1);
 
+  const safeWidth = Math.min(22, ...profile.pitch.flatMap(a => profile.pitch
+    .filter(b => a.y === b.y && b.x > a.x)
+    .map(b => (projectX(b.x,b.y) - projectX(a.x,a.y)) * .94)));
   const cardIn = (e: Entry, position?: string) => (
     <span className="slot-card">
-      <CardThumb card={position ? { ...e.card, shown_position: position } : e.card} />
-      <span className="slot-label">{e.card.player_name.split(" ").pop()}</span>
+      <PlayerCard squad card={position ? { ...e.card, shown_position: position } : e.card} />
+
     </span>
   );
 
   return (
-    <div className="squad">
+    <div className="squad is-board qb-friend">
       <aside className="squad-side">
         <Link className="btn btn-secondary btn-small" href="/social">‹ Sosyal</Link>
         <ClubBadge logo={profile.clubLogo} size={72} />
@@ -40,18 +45,19 @@ export function FriendTeam({ profile }: { profile: FriendProfile }) {
           <div><dt>Takım gücü</dt><dd>{power ?? "–"}</dd><small>Yedek bonusu +{bench5}</small></div>
           <div><dt>Kadro</dt><dd>{profile.filled}<small>/11</small></dd></div>
         </dl>
+        <progress value={chemistry.total} max={100} aria-label="Kimya" />
+        <Link className="btn btn-primary btn-small" href={`/social/${profile.username}?view=matches`}>Maç geçmişi</Link>
         <p>Formasyon: {profile.formation}</p>
       </aside>
 
-      <div className="pitch" role="group" aria-label="Saha">
-        <span className="pitch-formation" aria-hidden="true">{profile.formation}</span>
-        <div className="pitch-lines" aria-hidden="true" />
+      <div className="pitch" role="group" aria-label="Saha" style={{ "--rows": new Set(profile.pitch.map(s => s.y)).size, "--safe-width": safeWidth + "cqw" } as CSSProperties}>
+        <MatchTurf />
         <svg className="chem-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
+          {chemistry.links.map((l) => <line key={`${l.a.index}-${l.b.index}`} className={`chem-${l.value ?? "none"}`} x1={projectX(l.a.x,l.a.y)} y1={l.a.y} x2={projectX(l.b.x,l.b.y)} y2={l.b.y} vectorEffect="non-scaling-stroke" />)}
         </svg>
         {profile.pitch.map((s) => {
           const e = s.entry;
-          const style = { left: `${s.x}%`, top: `${s.y}%` };
+          const style = { left: `${projectX(s.x,s.y)}%`, "--y": s.y } as CSSProperties;
           return e ? (
             <button key={s.index} type="button" className={`slot slot-pitch fit-${e.fit}`} style={style} aria-label={e.card.player_name} onClick={() => setOpen(e)}>
               {cardIn(e, e.fit === "exact" ? s.position : undefined)}
@@ -69,8 +75,8 @@ export function FriendTeam({ profile }: { profile: FriendProfile }) {
         <section className="qb-bench" aria-label="Yedekler">
           <div className="qb-bench-bar"><strong>Yedekler</strong></div>
           <div className="qb-strip">
-            {profile.bench.map((e) => (
-              <button key={e.card.card_key} type="button" className="slot qb-card" aria-label={e.card.player_name} onClick={() => setOpen(e)}>
+            {profile.bench.map((e,i) => (
+              <button key={i} type="button" className="slot qb-card" aria-label={e.card.player_name} onClick={() => setOpen(e)}>
                 {cardIn(e)}
               </button>
             ))}
@@ -98,6 +104,7 @@ function CardView({ entry, onClose }: { entry: Entry; onClose: () => void }) {
     ["Kulüp", card.club || "-"],
     ["Lig", card.league || "-"],
     ["Oynadığı maç", stat.matches],
+    ...(positions.includes("GK") ? keeperRows(stat) : []),
     ["Gol", stat.goals],
     ["Asist", stat.assists],
     ["Sarı kart", stat.yellowCards],
@@ -108,14 +115,7 @@ function CardView({ entry, onClose }: { entry: Entry; onClose: () => void }) {
     <dialog ref={dialog} className="card-dialog" onClose={onClose} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
       <div className="card-dialog-body">
         <div className="card-dialog-card"><PlayerCard card={card} /></div>
-        <dl className="profile-list">
-          {rows.map(([label, v]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <RecordView rows={rows} />
         <Button variant="secondary" onClick={() => dialog.current?.close()}>Kapat</Button>
       </div>
     </dialog>

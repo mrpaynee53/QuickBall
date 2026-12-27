@@ -1,3 +1,4 @@
+import { DraftAction } from "@/components/draft/DraftAction";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -17,7 +18,7 @@ export default async function DraftMatchPage({ params }: { params: Promise<{ id:
   return (
     <>
       <Link className="btn btn-secondary btn-small" href="/draft">‹ Draft’a dön</Link>
-      <MatchBroadcast data={match} />
+      <MatchBroadcast data={match} afterMatch={<DraftAction matchId={id} {...match.draftAction} />} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordView } from "@/components/cards/RecordView";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
@@ -145,14 +146,7 @@ export function BulkSell({ items }: { items: Item[] }) {
         <dialog ref={dialog} className="card-dialog" onClose={() => setOpenId(null)} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
           <div className="card-dialog-body">
             <div className="card-dialog-card">{open.card}</div>
-            <dl className="profile-list">
-              {open.details.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <RecordView rows={open.details} />
             {open.action ? <div className="card-dialog-actions">{open.action}</div> : null}
             {open.extra}
             <Button variant="secondary" onClick={() => dialog.current?.close()}>
