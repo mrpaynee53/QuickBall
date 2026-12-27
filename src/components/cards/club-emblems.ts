@@ -24,14 +24,14 @@ export const SYMBOLS = {
 } as const;
 
 export type SymbolName = keyof typeof SYMBOLS;
-export type Emblem = { bg: string; fg: string; symbol?: SymbolName; initials: string; kit?: KitPattern };
+export type Emblem = { mark?: string; bg: string; fg: string; symbol?: SymbolName; initials: string; kit?: KitPattern };
 
 // name | other spellings | background | foreground | initials | symbol
 const ROWS: [string, string[], string, string, string, SymbolName?][] = [
   // Süper Lig
-  ["Beşiktaş", [], "#ffffff", "#111111", "BJK", "eagle"],
-  ["Galatasaray", [], "#a90432", "#fdb912", "GS", "lion"],
-  ["Fenerbahçe", [], "#0a1e50", "#ffed00", "FB", "bird"],
+  ["Beşiktaş", ["Besiktas JK"], "#ffffff", "#111111", "BJK", "eagle"],
+  ["Galatasaray", ["Galatasaray SK"], "#a90432", "#fdb912", "GS", "lion"],
+  ["Fenerbahçe", ["Fenerbahce SK"], "#0a1e50", "#ffed00", "FB", "bird"],
   ["Trabzonspor", [], "#7a1f3d", "#6cc5ea", "TS", "wave"],
   ["Başakşehir", [], "#14284b", "#f47b20", "BŞK"],
   ["Samsunspor", [], "#c8102e", "#ffffff", "SAM", "ship"],
@@ -47,7 +47,20 @@ const ROWS: [string, string[], string, string, string, SymbolName?][] = [
   ["Kocaelispor", [], "#0a7a3f", "#ffffff", "KOC", "anchor"],
   ["Eyüpspor", [], "#5b2a86", "#f4d000", "EYP"],
   ["Amed", [], "#0b6e4f", "#ffffff", "AMD", "tower"],
+  ["Shakhtar Donetsk", ["Shakhtar"], "#ff7515", "#121212", "SHA"],
+  ["Rangers", ["Rangers FC"], "#073da1", "#fff", "RAN"],
+  ["RCD Mallorca", ["Mallorca"], "#cf0929", "#ffba15", "RCD"],
+  ["River Plate", ["CA River Plate"], "#fff", "#e31d38", "RIV"],
+  ["Club Brugge", ["Club Brugge KV"], "#111", "#007bd1", "CLU"],
+  ["Ajax", ["AFC Ajax"], "#fff", "#dc1325", "AJAX"],
+  ["PSV", ["PSV Eindhoven"], "#dc1325", "#fff", "PSV"],
+  ["FC Porto", ["Porto"], "#1446b8", "#fff", "POR"],
+  ["Sporting CP", ["Sporting Lisbon"], "#008041", "#fff", "SCPOR"],
+  ["SL Benfica", ["Benfica"], "#df0028", "#fff", "SLB"],
+  ["Feyenoord", ["Feyenoord Rotterdam"], "#ee1c25", "#fff", "FEY"],
+  ["Celtic", ["Celtic FC"], "#078d51", "#fff", "CELT"],
   // Premier League
+  ["West Ham", ["West Ham United"], "#7d1534", "#70cefa", "WHU"],
   ["Arsenal", [], "#c8102e", "#ffffff", "ARS", "cannon"],
   ["Aston Villa", [], "#670e36", "#95bfe5", "AVL", "lion"],
   ["AFC Bournemouth", [], "#b50e12", "#111111", "BOU", "wave"],
@@ -63,15 +76,15 @@ const ROWS: [string, string[], string, string, string, SymbolName?][] = [
   ["Leeds United", [], "#ffffff", "#1d428a", "LEE", "crown"],
   ["Liverpool", [], "#c8102e", "#ffffff", "LIV", "ship"],
   ["Manchester City", [], "#6cabdd", "#1c2c5b", "MCI", "anchor"],
-  ["Man Utd", ["Manchester United"], "#da291c", "#fbe122", "MUN", "star"],
+  ["Man Utd", ["Man United", "Manchester United"], "#da291c", "#fbe122", "MUN", "star"],
   ["Newcastle Utd", ["Newcastle United"], "#111111", "#ffffff", "NEW", "tower"],
   ["Nott'm Forest", ["Nottingham Forest"], "#dd0000", "#ffffff", "NFO", "tree"],
   ["Sunderland", [], "#eb172b", "#ffffff", "SUN", "sun"],
-  ["Spurs", ["Tottenham Hotspur"], "#ffffff", "#132257", "TOT", "bird"],
+  ["Spurs", ["Tottenham", "Tottenham Hotspur"], "#ffffff", "#132257", "TOT", "bird"],
   // LaLiga
   ["Real Madrid", [], "#ffffff", "#c9a227", "RM", "crown"],
-  ["FC Barcelona", [], "#a50044", "#edbb00", "BAR", "star"],
-  ["Atlético de Madrid", ["Atlético Madrid"], "#cb3524", "#ffffff", "ATM", "tree"],
+  ["FC Barcelona", ["Barcelona"], "#a50044", "#edbb00", "BAR", "star"],
+  ["Atlético de Madrid", ["Atletico Madrid", "Atlético Madrid"], "#cb3524", "#ffffff", "ATM", "tree"],
   ["Athletic Club", [], "#ee2523", "#ffffff", "ATH", "lion"],
   ["Real Sociedad", [], "#0067b1", "#ffffff", "RSO", "wave"],
   ["Real Betis", [], "#00954c", "#ffffff", "BET", "crown"],
@@ -97,15 +110,15 @@ const ROWS: [string, string[], string, string, string, SymbolName?][] = [
   ["Fiorentina", [], "#5b2b82", "#ffffff", "FIO", "leaf"],
   ["Frosinone", [], "#ffd500", "#004a98", "FRO", "lion"],
   ["Genoa", [], "#0c1c3e", "#c8102e", "GEN", "anchor"],
-  ["Lombardia FC", ["Inter"], "#0a2d8f", "#ffffff", "LOM", "star"],
+  ["Lombardia FC", ["Inter Milan", "Inter"], "#0a2d8f", "#ffffff", "LOM", "star"],
   ["Juventus", [], "#111111", "#ffffff", "JUV", "horns"],
   ["Latium", ["Lazio"], "#87d8f7", "#0b2a5b", "LAZ", "eagle"],
   ["Lecce", [], "#ffd200", "#d2001c", "LEC", "sun"],
-  ["Milano FC", ["AC Milan"], "#d0021b", "#111111", "MIL", "bat"],
+  ["Milano FC", ["Milan", "AC Milan"], "#d0021b", "#111111", "MIL", "bat"],
   ["Monza", [], "#d50032", "#ffffff", "MON", "crown"],
   ["SSC Napoli", ["Napoli"], "#12a0d7", "#ffffff", "NAP", "mountain"],
   ["Parma", [], "#ffd100", "#1b4094", "PAR", "horns"],
-  ["AS Roma", [], "#8e1f2f", "#f0bc42", "ROM", "crown"],
+  ["AS Roma", ["Roma"], "#8e1f2f", "#f0bc42", "ROM", "crown"],
   ["Sassuolo", [], "#00a752", "#111111", "SAS", "leaf"],
   ["Torino", ["Torino FC"], "#8a1e32", "#ffffff", "TOR", "horns"],
   ["Udinese", [], "#ffffff", "#111111", "UDI", "tower"],
@@ -123,14 +136,14 @@ const ROWS: [string, string[], string, string, string, SymbolName?][] = [
   ["AS Monaco", [], "#e30613", "#ffffff", "ASM", "crown"],
   ["OGC Nice", [], "#c8102e", "#111111", "NIC", "eagle"],
   ["Paris FC", [], "#10214b", "#7fc4ee", "PFC", "star"],
-  ["Paris SG", [], "#004170", "#da291c", "PSG", "tower"],
+  ["Paris SG", ["Paris Saint-Germain"], "#004170", "#da291c", "PSG", "tower"],
   ["Stade Rennais FC", ["Stade Rennais"], "#e13327", "#ffffff", "REN"],
   ["RC Strasbourg", ["Strasbourg"], "#009fe3", "#ffffff", "STR", "bird"],
   ["Toulouse FC", [], "#5b2a82", "#ffffff", "TFC"],
   ["ESTAC Troyes", [], "#1d4f9e", "#ffffff", "TRO"],
   ["Le Mans FC", [], "#d2122e", "#f6c500", "LMF"],
   // Bundesliga
-  ["FC Bayern München", [], "#dc052d", "#ffffff", "FCB", "star"],
+  ["FC Bayern München", ["Bayern Munich"], "#dc052d", "#ffffff", "FCB", "star"],
   ["Borussia Dortmund", [], "#fde100", "#111111", "BVB", "bee"],
   ["RB Leipzig", [], "#ffffff", "#dd0741", "RBL", "horns"],
   ["Leverkusen", ["Bayer 04 Leverkusen"], "#111111", "#e32221", "B04", "cannon"],
@@ -150,13 +163,17 @@ const ROWS: [string, string[], string, string, string, SymbolName?][] = [
   ["SC Paderborn 07", [], "#005ca9", "#ffffff", "SCP"],
 ];
 
+function badgeKey(name: string) {
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ı/g,"i").replace(/[^a-z0-9]/g,"");
+}
+
 const BY_NAME = new Map<string, Emblem>();
 for (const [name, aliases, bg, fg, initials, symbol] of ROWS) {
-  for (const n of [name, ...aliases]) BY_NAME.set(n, { bg, fg, initials, symbol });
+  for (const n of [name, ...aliases]) BY_NAME.set(badgeKey(n), { bg, fg, initials, symbol, mark: name === "Stade Brestois 29" ? "SB29" : initials });
 }
 
 /** Icon cards have no club: they share one QUICKBALL shirt and emblem. */
-export const ICON_EMBLEM: Emblem = { bg: "#17171c", fg: "#d4af37", symbol: "star", initials: "ICON" };
+export const ICON_EMBLEM: Emblem = { mark: "ICON", bg: "#17171c", fg: "#d4af37", symbol: "star", initials: "ICON" };
 
 const NOT_A_CLUB: ReadonlySet<string> = new Set(["UNKNOWN", "UNLISTED", "ICON"]);
 
@@ -186,5 +203,5 @@ function generated(name: string): Emblem {
 export function clubEmblem(club: string | null | undefined): Emblem | null {
   const name = club?.trim();
   if (!name || NOT_A_CLUB.has(name.toUpperCase())) return null;
-  return BY_NAME.get(name) ?? generated(name);
+  return BY_NAME.get(badgeKey(name)) ?? generated(name);
 }

@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import "./player-card.css";
 import portraits86 from "./portraits86.json";
 const artById: Record<string, string> = portraits86;
-import { ClubEmblem } from "./ClubEmblem";
+import { ClubEmblem, LeagueEmblem } from "./ClubEmblem";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { clubEmblem, ICON_EMBLEM } from "./club-emblems";
 import { flagUrl } from "./country-flags";
@@ -44,10 +44,9 @@ export function PlayerCard({
   const showImage = Boolean(avatar) && failedUrl !== avatar;
 
   const flag = flagUrl(card.country);
-  const plain = card.card_category === "BRONZE" || card.card_category === "SILVER";
   const isIcon = card.card_category === "ICON";
   const kitClub = isIcon ? ICON_EMBLEM : clubEmblem(card.club);
-  const emblem = plain && !squad ? null : kitClub;
+  const emblem = kitClub;
 
   // Tilt and holo light are written straight to CSS variables: no re-render per mouse move.
   function setTilt(rx: number, ry: number, hx: number, hy: number) {
@@ -84,7 +83,7 @@ export function PlayerCard({
               {card.country}
             </div>
           ) : null}
-          {squad && card.league && <span className="mini-league" title={card.league} aria-label={card.league}>{leagueCode(card.league)}</span>}
+          {squad && card.league && <LeagueEmblem title={card.league} />}
           {emblem ? (
             <ClubEmblem emblem={emblem} title={isIcon ? "Icon" : (card.club as string)} />
           ) : card.club ? (
@@ -155,7 +154,7 @@ export function PlayerCard({
         <div className="pc-meta">
           {card.league ? (
             <span className="pc-league" title={card.league}>
-              {card.league}
+              <LeagueEmblem title={card.league} /><span>{card.league}</span>
             </span>
           ) : null}
           <span className="pc-category">{card.card_category}</span>
@@ -163,14 +162,4 @@ export function PlayerCard({
       </div>}
     </div>
   );
-}
-
-function leagueCode(league: string) {
-  const names: Record<string, string> = {
-    "premier league": "PL", "laliga ea sports": "LL", "la liga": "LL",
-    "bundesliga": "BL", "serie a": "SA", "ligue 1": "L1", "süper lig": "SL",
-    "major league soccer": "MLS", "eredivisie": "ED"
-  };
-  const words = league.trim().split(/\s+/);
-  return names[league.toLowerCase()] ?? (words.length === 1 ? league.slice(0, 3) : words.slice(0, 3).map(w => w[0]).join("")).toUpperCase();
 }

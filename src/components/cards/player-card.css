@@ -113,3 +113,14 @@
   .pc { transform: none !important; }
   .pc-avatar { transform: none !important; }
 }
+
+.pc .pc-emblem,.pc .qb-league-art {filter:drop-shadow(0 1px 1px #0005);flex:none}
+.pc .pc-league {display:flex;align-items:center;gap:5px;min-width:0}
+.pc-league > span {overflow:hidden;text-overflow:ellipsis}
+.pc-league .qb-league-art {width:22px;height:22px}
+.shell .qb-mini .mini-badges {gap:5cqw}
+.shell .qb-mini .mini-badges :is(.pc-emblem,.qb-league-art) {width:19cqw;height:19cqw}
+@media(max-width:600px){
+  .card-grid .pc-league .qb-league-art {width:17px;height:17px}
+  .card-grid .pc-league {gap:2px}
+}
