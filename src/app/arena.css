@@ -253,3 +253,21 @@ body .crest-option[aria-pressed=true] {background:#c1ff4414;border:2px solid var
 .draft-track li:last-child:before{height:50%}
 .draft-track li:after{left:11px;top:50%;transform:translate(-50%,-50%) rotate(45deg)}
 }
+
+/* Club identity and miniature shortcut illustrations */
+.dash .dash-club .club-badge{width:116px;height:116px;flex:none;object-fit:contain;filter:drop-shadow(0 5px 9px #0007)}
+.dash .dash-club :is(h1,p){overflow-wrap:anywhere}
+.shell .dash-tiles a{min-height:122px;padding-right:42%;gap:5px}
+.shortcut-art{position:absolute;right:2%;top:50%;width:39%;max-width:148px;aspect-ratio:150/110;transform:translateY(-50%);filter:drop-shadow(0 6px 5px #030a1380);pointer-events:none}
+.shortcut-art svg{width:100%;height:100%;display:block}
+.art-packs svg{position:absolute;width:46%;height:95%;left:27%;top:1%}
+.art-packs svg:first-child{transform:translate(-42%,7%) rotate(-16deg) scale(.87)}
+.art-packs svg:nth-child(2){transform:translate(42%,7%) rotate(16deg) scale(.87)}
+.art-packs svg:last-child{filter:drop-shadow(0 2px 5px #140c0380)}
+@media(max-width:899px){
+.dash .dash-club .club-badge{width:clamp(76px,20vw,106px);height:clamp(76px,20vw,106px)}
+.dash-hero .dash-club{gap:12px}
+.dash-hero .dash-club h1{font-size:clamp(1.8rem,7vw,3rem)}
+.shell .dash-tiles a{padding:9px 2px 12px;min-height:0;justify-content:flex-end}
+.shortcut-art{position:relative;inset:auto;transform:none;width:min(96%,132px)}
+}
