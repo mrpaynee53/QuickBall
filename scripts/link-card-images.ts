@@ -6,12 +6,12 @@
 // the slug of norm_name (see image-files.ts). Only cards with OVR >= --min-ovr (default 85) get
 // an image; every other card keeps the silhouette. Safe to run again.
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { parseCardsCsv } from "../src/server/modules/cards/cards-csv.ts";
 import { playerSlug as slugOf, playersNeedingImages, slugFromFileName } from "../src/server/modules/cards/image-files.ts";
 
-const DATA_FILE = "data/quickball_cards_100pct.csv";
+import { readRoster } from "./read-roster.ts";
 const IMAGE_DIR = "public/cards/players";
 const args = process.argv.slice(2);
 const write = args.includes("--write");
@@ -27,7 +27,7 @@ async function main(): Promise<void> {
     console.error("--min-ovr 1-99 arasında bir tam sayı olmalı.");
     process.exit(1);
   }
-  const { ok, cards, report } = parseCardsCsv(readFileSync(DATA_FILE, "utf8"));
+  const { ok, cards, report } = parseCardsCsv(readRoster());
   if (!ok) {
     console.error(`Kart dosyasında ${report.errors.length} hata var, çıkılıyor.`);
     process.exit(1);

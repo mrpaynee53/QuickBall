@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readRoster } from "../scripts/read-roster.ts";
 import { STARTING_BALANCE, cardReferenceValue, cardSellValue } from "../src/server/modules/economy/economy-logic.ts";
 import { PACKS, PACK_TYPES, parseIdempotencyKey, parsePackType } from "../src/server/modules/packs/pack-logic.ts";
 import { parseCardsCsv } from "../src/server/modules/cards/cards-csv.ts";
@@ -72,10 +72,10 @@ test("parsePackType and parseIdempotencyKey reject bad input", () => {
 // Re-checks the "Pack price target" table of GAME_DESIGN.md with the real card file:
 // the average loss of every pack must stay close to 20%.
 test("real card file: average pack loss is about 20% (GAME_DESIGN.md section 9)", () => {
-  const csv = readFileSync(new URL("../data/quickball_cards_100pct.csv", import.meta.url), "utf8");
+  const csv = readRoster();
   const { cards } = parseCardsCsv(csv);
-  assert.equal(cards.length, 19_763);
-  const expected: Record<string, number> = { GOLD: 1974, SPECIAL: 600, ICONS: 189 };
+  assert.equal(cards.length, 19_764);
+  const expected: Record<string, number> = { GOLD: 1974, SPECIAL: 600, ICONS: 190 };
   for (const pack of Object.values(PACKS)) {
     const pool = cards.filter((c) => (pack.categories as readonly string[]).includes(c.category));
     assert.equal(pool.length, expected[pack.id], `${pack.id} pool size`);

@@ -8,6 +8,7 @@ import { ClubBadge } from "@/components/club/ClubBadge";
 import { playSound, startCrowd, unlockSound, type SoundName } from "@/lib/sound";
 import { resultFor } from "@/server/modules/social/social-logic";
 import { rewardLabel } from "@/server/modules/matches/reward-logic";
+import { ShareResult } from "./ShareResult";
 import { REPLAY_TOTAL_MS, eventTimes, minuteAt, minuteLabel, scoreAfter, scorers } from "./replay-logic";
 import { MatchPitch } from "./MatchPitch";
 import { Rematch, SkipVote } from "./MatchActions";
@@ -253,6 +254,7 @@ export function MatchBroadcast({ data, chat, nextHref, afterMatch }: { afterMatc
                 <small className="match-reward">{data.viewerBet.win > 0 ? "Bahis kazandın" : "Bahis tutmadı"}</small>
               </div>
             ) : null}
+            <ShareResult result={`⚽ QuickBall · ${lineups.home.name} ${score.home} - ${score.away} ${lineups.away.name}`} />
             {data.opponent && !vsBot ? <Rematch opponent={data.opponent} /> : null}
             {afterMatch}
             {nextHref ? (

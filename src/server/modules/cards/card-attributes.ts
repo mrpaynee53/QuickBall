@@ -14,6 +14,7 @@ const custom = new Map<string, number[]>([
   ["icon_arjen_robben_91_false", [95,91,87,95,37,75]],
   ["icon_david_villa_90_false", [89,93,83,90,42,78]],
   ["icon_mesut_ozil_90_false", [82,84,96,94,45,69]],
+  ["icon_edinson_cavani_88_false", [83,92,76,84,45,88]],
   ["icon_adriano_88_false", [89,94,77,84,32,94]],
   ["icon_alex_de_souza_88_false", [76,89,93,91,43,73]],
   ["icon_juninho_pernambucano_88_false", [72,88,94,86,55,70]],

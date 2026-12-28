@@ -7,11 +7,10 @@
 // card_key is the id, nothing is duplicated, imageUrl is never touched, and cards that are
 // missing from the file are reported but never deleted (players may already own them).
 
-import { readFileSync } from "node:fs";
+import { DEFAULT_FILE, readRoster } from "./read-roster.ts";
 import { createRequire } from "node:module";
 import { parseCardsCsv, type CardsImportReport, type ImportCard } from "../src/server/modules/cards/cards-csv.ts";
 
-const DEFAULT_FILE = "data/quickball_cards_100pct.csv";
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const file = args.find((a) => !a.startsWith("--")) ?? DEFAULT_FILE;
@@ -54,7 +53,7 @@ function printReport(r: CardsImportReport): void {
 }
 
 async function main(): Promise<void> {
-  const { ok, cards, report } = parseCardsCsv(readFileSync(file, "utf8"));
+  const { ok, cards, report } = parseCardsCsv(readRoster(file));
   printReport(report);
 
   if (!ok) {
