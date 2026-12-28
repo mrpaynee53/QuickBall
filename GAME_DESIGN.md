@@ -44,7 +44,7 @@ The project should be developed in phases. Do not attempt to build every feature
 - Card categories include Bronze, Silver, Gold, TOTW, TOTY, TOTS, Icons, Heroes and other special editions.
 - Different versions of the same footballer count as separate cards. Holo versions of a card are separate cards too.
 - Standard card type is derived from OVR: Gold 75 and above, Silver 65-74, Bronze 64 and below.
-- The current card file contains 19,748 cards: 1,974 Gold, 9,339 Silver, 7,661 Bronze, 174 Icons, 478 TOTW, 30 UCL, 92 Thunderstruck.
+- The current roster contains 19,764 cards: 1,974 Gold, 9,339 Silver, 7,661 Bronze, 190 Icons, 478 TOTW, 30 UCL, 92 Thunderstruck.
 - Card type never changes a card's value or team strength. Only OVR does.
 - New cards should be addable as FC 27 content is released.
 - Custom cards may be introduced in the future.
