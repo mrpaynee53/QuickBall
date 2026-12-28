@@ -584,6 +584,7 @@ Do not silently decide these details. Propose options and request approval befor
 - A single owned copy can gain at most +3 OVR, never above 95. Other copies do not change.
 - Price: base value + all upgrade payments = 110% of the value of the reached rating (90 to 93 = 1,600,000).
 - The upgraded rating counts for matches and for the sell value. Upgrades cannot be undone.
+- Each level adds 1.2% of the original six-stat total. Round once across all purchased levels, distribute proportionally to original stats and reassign overflow at 99.
 
 ## 17. FUT DRAFT (owner decision, 2026-12-26)
 

@@ -13,16 +13,12 @@ test("20% per sub, only five, chemistry multiplies both, no intermediate roundin
   const lineup = squadPower(s,b,67);
   assert.ok(Math.abs(lineup.power - lineup.matchValue(450)) < 1e-9);
 });
-test("95 target is the two natural editions' mean, not a fixed +101", () => {
-  const power = (id: string) => cardPower({id,ovr:95,positions:["CAM"]}).power;
-  const mean = (power("icon_pele_95_false") + power("icon_diego_armando_maradona_95_false")) / 2;
-  assert.equal(mean,499);
-  for (const start of [464,474,483,485,489,517]) {
-    const base = [90,90,80,90,start-430,80];
-    const end = totalOf(grow(base,"ST",92,3));
-    assert.ok(end >= start+3);
-    if (start < mean) assert.ok(Math.abs(end-mean) <= 9);
-  }
+test("bonus uses the original total, rounded once and capped at three levels", () => {
+  const base = [95,90,93,97,40,70];
+  assert.deepEqual([0,1,2,3,4].map(n => totalOf(grow(base,n))), [485,491,497,502,502]);
+  assert.deepEqual(grow([90,90,90,30,30,30],3), [94,93,93,31,31,31]);
+  assert.deepEqual(grow([99,99,99,99,99,50],1), [99,99,99,99,99,57]);
+  assert.equal(totalOf(grow([99,99,99,99,99,98],3)),594);
 });
 test("owned copy upgrades stay isolated, each field capped and monotone", () => {
   const card = {id:"icon_pele_95_false",ovr:92,positions:["CAM"]};
@@ -33,7 +29,7 @@ test("owned copy upgrades stay isolated, each field capped and monotone", () => 
   const start = [99,99,75,92,36,68];
   let prev = start;
   for (const n of [1,2,3]) {
-    const next = grow(start,"ST",92,n);
+    const next = grow(start,n);
     assert.ok(next.every((v,i)=>v<=99 && v>=prev[i]));
     assert.ok(totalOf(next)>totalOf(prev));
     prev = next;
@@ -46,6 +42,6 @@ test("keep the original six on normal goalkeepers and separate GK fields on spec
   assert.deepEqual(raw.values,[51,25,32,55,18,59]);
   assert.equal(raw.power,240);
   assert.equal(raw.estimated,false);
-  assert.equal(cardPower(upgraded(buffon,3)).power,256);
+  assert.equal(cardPower(upgraded(buffon,3)).power,249);
   assert.equal(cardPower({...buffon,id:"totw_gianluigi_donnarumma_90_false",ovr:90}).attributes[0],"K");
 });
