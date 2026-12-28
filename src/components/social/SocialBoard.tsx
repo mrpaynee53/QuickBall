@@ -13,6 +13,7 @@ import { usePulse } from "./pulse-store";
 import "./social.css";
 
 type Props = {
+  username: string;
   friends: FriendRow[];
   incoming: FriendRow[];
   outgoing: FriendRow[];
@@ -36,7 +37,7 @@ function Who({ displayName, username, clubName }: { displayName: string; usernam
 }
 
 /** Search, friend requests, friends and match invites. It only shows and sends: the server decides everything. */
-export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchOutgoing, matchReady, canPlayBot = false }: Props) {
+export function SocialBoard({ username, friends, incoming, outgoing, matchIncoming, matchOutgoing, matchReady, canPlayBot = false }: Props) {
   const router = useRouter();
   const { unread, bySender } = usePulse();
   // A new message or invite arrived: reload the lists.
@@ -205,6 +206,7 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
         <div className="panel-head">
           <h2>Arkadaş ekle</h2>
         </div>
+        <InviteFriend username={username} />
         <form className="social-search" onSubmit={onSearch} noValidate>
           <Field id="q" label="Kullanıcı adı" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={20} hint="En az 3 karakter." />
           <Button variant="primary" type="submit" disabled={searching}>
@@ -339,5 +341,42 @@ export function SocialBoard({ friends, incoming, outgoing, matchIncoming, matchO
         </section>
       ) : null}
     </>
+  );
+}
+
+function InviteFriend({ username }: { username: string }) {
+  const [status, setStatus] = useState("");
+  const [manual, setManual] = useState("");
+  async function invite(linkOnly: boolean) {
+    setStatus("");
+    setManual("");
+    const url = new URL("/register", window.location.origin).href;
+    const text = `⚽ QuickBall’da kadronu kur, ilk maçını benimle oyna! Sosyal’de @${username} olarak beni ekle.`;
+    if (!linkOnly && navigator.share) {
+      try {
+        await navigator.share({ title: "QuickBall", text, url });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+    const value = linkOnly ? url : `${text}\n${url}`;
+    try {
+      await navigator.clipboard.writeText(value);
+      setStatus(linkOnly ? "Link kopyalandı." : "Davet mesajı ve link kopyalandı.");
+    } catch {
+      setManual(value);
+    }
+  }
+  return (
+    <div style={{ marginBottom: "var(--space-4)" }}>
+      <div className="social-actions">
+        <Button onClick={() => void invite(false)}>Oyuna davet et</Button>
+        <Button variant="secondary" onClick={() => void invite(true)}>Linki kopyala</Button>
+      </div>
+      <div className="social-tag" role="status">{status}</div>
+      {manual && <textarea aria-label="Kopyalanacak davet" readOnly rows={4} style={{ width: "100%" }}
+        value={manual} onFocus={event => event.currentTarget.select()} />}
+    </div>
   );
 }
