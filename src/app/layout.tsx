@@ -4,9 +4,19 @@ import "./polish.css";
 import "./theme.css";
 import "./arena.css";
 
+const title = "QuickBall | Kadronu kur. Sahaya çık.";
+const description = "Paketleri aç, futbolcu kartlarını topla ve ilk 11’ini kur. Arkadaşlarına meydan oku!";
+const image = "/images/quickball-share.jpg";
+
 export const metadata: Metadata = {
   title: { default: "QUICKBALL", template: "%s · QUICKBALL" },
-  description: "Futbolcu kartı toplama ve takım yönetme oyunu.",
+  metadataBase: new URL("https://quick-ball.vercel.app"),
+  description,
+  openGraph: {
+    type: "website", siteName: "QuickBall", locale: "tr_TR", title, description,
+    images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt: "QuickBall futbolcu kartları" }],
+  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
 };
 
 export const viewport: Viewport = {

@@ -6,6 +6,7 @@ import { applyCoinChange, lockUser } from "@/server/modules/economy/service";
 import { PAGE_SIZE } from "@/server/modules/inventory/collection-query";
 import { KNOWN_CLUBS, clubsOfLeague, groupClubsByLeague, type LeagueId } from "@/server/modules/cards/club-leagues";
 import { marketPrice, ovrsInPriceRange } from "./market-logic";
+import { ratingWindow, rankedIds } from "./market-order";
 import type { MarketFilters } from "./market-query";
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string; status: number };
@@ -49,16 +50,22 @@ export async function getMarketClubGroups(): Promise<Record<LeagueId, string[]>>
 /** One page of market cards (best first) with how many copies the player already owns. Read only. */
 export async function listMarket(userId: string, f: MarketFilters) {
   const where = marketWhere(f);
-  const total = await prisma.card.count({ where });
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = Math.min(f.page, pageCount);
+  const groups = await prisma.card.groupBy({
+    by: ["ovr"], where, orderBy: { ovr: "desc" }, _count: { _all: true },
+  });
+  const { total, pageCount, page, ratings, localStart } = ratingWindow(groups, f.page, PAGE_SIZE);
+  if (!total) return { items: [], total, page, pageCount };
+  const candidates = await prisma.card.findMany({
+    where: { AND: [where, { ovr: { in: ratings } }] },
+    orderBy: [{ playerName: "asc" }, { id: "asc" }],
+    select: { id: true, ovr: true },
+  });
+  const ids = rankedIds(candidates, localStart, PAGE_SIZE);
   const rows = await prisma.card.findMany({
-    where,
-    orderBy: [{ ovr: "desc" }, { playerName: "asc" }, { id: "asc" }],
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
+    where: { id: { in: ids } },
     select: { ...CARD_SELECT, _count: { select: { owners: { where: { ownerId: userId } } } } },
   });
+  rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   const items = rows.map(({ _count, ...card }) => ({ card, price: marketPrice(card.ovr) as number, owned: _count.owners }));
   return { items, total, page, pageCount };
 }

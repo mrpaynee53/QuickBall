@@ -23,6 +23,7 @@ export default async function SocialPage() {
         <p>Arkadaşlarını ekle, maç daveti gönder.</p>
       </div>
       <SocialBoard
+        username={user.username}
         friends={social.friends}
         incoming={social.incoming}
         outgoing={social.outgoing}
