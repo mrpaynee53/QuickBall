@@ -2,7 +2,7 @@
 import { prisma } from "@/server/db/client";
 import { lockUser } from "@/server/modules/economy/service";
 import { BOT_PASSWORD_MARKER } from "@/server/modules/social/social-logic";
-import { computeWeeklyTasks, turkeyWeekDayKeys, turkeyWeekStart } from "./weekly-logic";
+import { computeWeeklyTasks, turkeyWeekDayKeys, turkeyWeekStart, weeklyWindow } from "./weekly-logic";
 import { computeDailyTasks, nextTurkeyReset, turkeyDayKey, turkeyDayStart } from "./tasks-logic";
 
 type Fail = { ok: false; error: string; status: number };
@@ -62,22 +62,23 @@ export async function claimDailyReward(userId: string, now = new Date()): Promis
 const weeklySource = (now: Date) => `weekly:${turkeyDayKey(turkeyWeekStart(now))}`;
 
 export async function getWeeklyTasks(userId: string, now = new Date()) {
-  const since = turkeyWeekStart(now);
+  const period = weeklyWindow(now);
   const mine = { OR: [{ homeUserId: userId }, { awayUserId: userId }] };
   const won = { OR: [{ homeUserId: userId, winner: "home" }, { awayUserId: userId, winner: "away" }] };
-  const played = { status: "PLAYED" as const, winner: { not: null }, playedAt: { gte: since } };
+  const played = { status: "PLAYED" as const, winner: { not: null }, playedAt: period };
   const human = { passwordHash: { not: BOT_PASSWORD_MARKER } };
   const [matches, matchWins, friendMatches, campaign, campaignWins, dailyRewards, claimedRow] = await Promise.all([
     prisma.match.count({ where: { ...played, ...mine } }),
     prisma.match.count({ where: { ...played, ...won } }),
     prisma.match.count({ where: { ...played, ...mine, homeUser: human, awayUser: human } }),
-    prisma.campaignMatch.count({ where: { userId, createdAt: { gte: since } } }),
-    prisma.campaignMatch.count({ where: { userId, result: "WIN", createdAt: { gte: since } } }),
+    prisma.campaignMatch.count({ where: { userId, createdAt: period } }),
+    prisma.campaignMatch.count({ where: { userId, result: "WIN", createdAt: period } }),
     // A day counts when its daily reward was taken.
-    prisma.unopenedPack.count({ where: { userId, source: { in: turkeyWeekDayKeys(now).map((d) => `daily:${d}`) } } }),
+    prisma.unopenedPack.count({ where: { userId, createdAt: period, source: { in: turkeyWeekDayKeys(now).map((d) => `daily:${d}`) } } }),
     prisma.unopenedPack.findFirst({ where: { userId, source: weeklySource(now) }, select: { id: true } }),
   ]);
   return {
+    resetAt: period.lt.getTime(),
     ...computeWeeklyTasks({ played: matches + campaign, wins: matchWins + campaignWins, friendMatches, dailyRewards }),
     rewardClaimed: claimedRow !== null,
   };

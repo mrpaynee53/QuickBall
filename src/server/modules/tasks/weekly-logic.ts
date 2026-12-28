@@ -27,3 +27,9 @@ export function computeWeeklyTasks(c: WeeklyCounts) {
   ).map(([id, title, count, target]) => ({ id, title, target, progress: Math.min(count, target), done: count >= target }));
   return { tasks, allDone: tasks.every((t) => t.done) };
 }
+
+/** A record at exactly midnight belongs only to the new week. */
+export function weeklyWindow(now: Date) {
+  const gte = turkeyWeekStart(now);
+  return { gte, lt: new Date(gte.getTime() + 7 * DAY_MS) };
+}
