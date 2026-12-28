@@ -44,7 +44,7 @@ The project should be developed in phases. Do not attempt to build every feature
 - Card categories include Bronze, Silver, Gold, TOTW, TOTY, TOTS, Icons, Heroes and other special editions.
 - Different versions of the same footballer count as separate cards. Holo versions of a card are separate cards too.
 - Standard card type is derived from OVR: Gold 75 and above, Silver 65-74, Bronze 64 and below.
-- The current roster contains 19,786 cards: 1,974 Gold, 9,339 Silver, 7,661 Bronze, 212 Icons, 478 TOTW, 30 UCL, 92 Thunderstruck.
+- The current roster contains 19,814 cards: 1,974 Gold, 9,339 Silver, 7,661 Bronze, 240 Icons, 478 TOTW, 30 UCL, 92 Thunderstruck.
 - Card type never changes a card's value or team strength. Only OVR does.
 - New cards should be addable as FC 27 content is released.
 - Custom cards may be introduced in the future.
@@ -372,7 +372,7 @@ A card's reference value depends only on its OVR. Card type (Icon, TOTW, UCL and
 | 94 | 3,000,000 |
 | 95 | 4,500,000 |
 
-A 99 card (Michael Owen and Hernán Crespo Icons, owner decision) is worth 10,000,000 (sells for 8,500,000). Because of these two cards the Icons Pack loses only about 4.35% on average instead of 20%.
+A 99 card (Michael Owen and Hernán Crespo Icons, owner decision) is worth 10,000,000 (sells for 8,500,000). Because of these two cards the Icons Pack loses only about 7.99% on average instead of 20%.
 
 OVR 76-79 values are accepted suggestions. No card above 95 OVR exists in the current pool.
 
@@ -408,7 +408,7 @@ Current check (combined roster, 85% sell rule, equal probability inside each poo
 |---|---:|---:|---:|---:|---:|
 | Gold | 1,974 | 21,225 | 27,000 | 21.4% | 26,531 |
 | Special | 600 | 124,077 | 155,000 | 20.0% | 155,097 |
-| Icons | 212 | 526,094 | 550,000 | 4.35% | 657,617 |
+| Icons | 240 | 506,048 | 550,000 | 7.99% | 632,559 |
 
 Gold and Icons prices stay as set. The Special Pack price was lowered from 168,000 to 155,000 in v1.6 because its pool shrank from 623 to 600 cards. The check must be repeated whenever the card pool changes.
 

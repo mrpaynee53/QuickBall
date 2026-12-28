@@ -34,12 +34,51 @@ test("new Icons have unique editions, portraits and consistent owned-copy power"
   }
 });
 
-test("fullbacks, keepers and selected wingers have consistent match and display stats", () => {
+test("custom Icon editions have consistent match and display stats", () => {
   const { ok, cards } = parseCardsCsv(readRoster());
   assert.ok(ok);
   const byId = new Map(cards.map(c => [c.id, c]));
   assert.deepEqual(byId.get("icon_arda_turan_86_false")?.positions, ["LM", "LW", "CAM"]);
+  for (const [id, positions] of [
+    ["icon_angel_di_maria_91_false", "RW RM CAM"],
+    ["icon_nani_89_false", "RW RM LW"],
+    ["icon_ryan_giggs_92_false", "LW LM"],
+    ["icon_hasan_sas_86_false", "LW LM RW"],
+    ["icon_tuncay_sanli_87_false", "LW LM ST"],
+    ["icon_ricardo_quaresma_87_false", "RW RM LW"],
+    ["icon_alexis_sanchez_90_false", "LW ST"],
+  ] as const) {
+    assert.deepEqual(byId.get(id)?.positions, positions.split(" "), id);
+  }
   for (const [id, position, power] of [
+    ["icon_sergio_ramos_91_false", "CB", 496],
+    ["icon_john_terry_90_false", "CB", 450],
+    ["icon_pepe_89_false", "CB", 454],
+    ["icon_diego_godin_88_false", "CB", 446],
+    ["icon_diego_lugano_87_false", "CB", 438],
+    ["icon_bulent_korkmaz_87_false", "CB", 437],
+    ["icon_sergio_busquets_90_false", "CDM", 483],
+    ["icon_edgar_davids_90_false", "CDM", 503],
+    ["icon_gennaro_gattuso_88_false", "CDM", 462],
+    ["icon_felipe_melo_86_false", "CDM", 467],
+    ["icon_clarence_seedorf_90_false", "CM", 507],
+    ["icon_michael_ballack_89_false", "CM", 503],
+    ["icon_deco_89_false", "CM", 476],
+    ["icon_tugay_kerimoglu_87_false", "CM", 478],
+    ["icon_emre_belozoglu_87_false", "CM", 479],
+    ["icon_hamit_altintop_86_false", "CM", 481],
+    ["icon_yildiray_basturk_87_false", "CAM", 460],
+    ["icon_matias_delgado_85_false", "CAM", 445],
+    ["icon_romario_92_false", "ST", 474],
+    ["icon_gabriel_batistuta_90_false", "ST", 474],
+    ["icon_george_weah_90_false", "ST", 480],
+    ["icon_nicolas_anelka_88_false", "ST", 461],
+    ["icon_mario_jardel_88_false", "ST", 456],
+    ["icon_metin_oktay_90_false", "ST", 471],
+    ["icon_lefter_kucukandonyadis_89_false", "ST", 469],
+    ["icon_tanju_colak_89_false", "ST", 462],
+    ["icon_nihat_kahveci_88_false", "ST", 464],
+    ["icon_burak_yilmaz_88_false", "ST", 466],
     ["icon_dani_alves_93_false", "RB", 522],
     ["icon_giuseppe_bergomi_91_false", "RB", 487],
     ["icon_gary_neville_89_false", "RB", 470],
