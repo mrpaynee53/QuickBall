@@ -209,7 +209,7 @@ body .crest-option[aria-pressed=true] {background:#c1ff4414;border:2px solid var
 }
 @media(max-width:440px){
  .shell .pack-result-actions {flex-wrap:wrap}
- .shell .content:not(:has(.squad,.match-page)) {padding-inline:12px 23px}
+ .shell .content:not(:has(.squad,.match-page)) {padding-inline:12px}
  .shell .card-grid {gap:14px 10px}
  .shell .card-grid .pc-top {padding:10px 8px 0}
  .shell .card-grid .pc-name {font-size:1rem}
@@ -321,3 +321,50 @@ body .crest-option[aria-pressed=true] {background:#c1ff4414;border:2px solid var
 @keyframes qb-deposit {0%,28%,100%{box-shadow:0 0 0 transparent}49%,72%{box-shadow:0 0 20px #ffcb525e;border-color:#ffde82;background:#47351b;color:#fff3bb}}
 @media(prefers-reduced-motion:no-preference){.draft-paid b{animation:qb-receipt .35s ease-out both}}
 @keyframes qb-receipt {from{opacity:0;transform:translateY(6px) scale(.92)}to{opacity:1;transform:none}}
+
+/* Phone and tablet navigation */
+@media (max-width:1099.98px) {
+  .shell .dock-tabs { display:none }
+  .shell .bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .shell .bottom-nav :is(a,.qb-more) {
+    position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:4px; white-space:nowrap;
+    font-size:clamp(11px,3vw,13px); font-weight:600; line-height:1.15;
+  }
+  .qb-more { padding:0; border:0; background:none; font-family:inherit; color:var(--text-2); cursor:pointer }
+  .shell .bottom-nav :is([aria-current], [data-active=true]) {
+    color:var(--accent); background:linear-gradient(#12edb915,transparent);
+  }
+  .qb-more[data-active=true]::before {
+    content:""; position:absolute; inset:0 25% auto; height:3px; border-radius:0 0 3px 3px; background:currentColor;
+  }
+  .shell .bottom-nav .nav-dot { right:auto; left:calc(50% + 6px) }
+  body:has(.qb-menu[open]) { overflow:hidden }
+  .shell .qb-menu {
+    position:fixed; inset:auto 0 0; margin:0 auto; padding:0; width:min(100%,480px); max-width:100%;
+    max-height:92dvh; overscroll-behavior:contain; border:1px solid #335063; border-radius:22px 22px 0 0;
+    background:linear-gradient(145deg,#112c3e,#07131e 75%); color:var(--text);
+  }
+  .qb-menu::backdrop { background:#010913aa }
+  .qb-menu>div { padding:8px 16px calc(14px + env(safe-area-inset-bottom,0px)) }
+  .qb-menu :is(header,button) { display:flex; align-items:center; justify-content:space-between }
+  .qb-menu header { font:italic 800 26px var(--font-head); margin-bottom:6px }
+  .qb-menu button { background:none; color:inherit; border:0; cursor:pointer; min-height:44px; min-width:44px; font:600 16px sans-serif }
+  .qb-menu header button { justify-content:center }
+  .qb-shortcuts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px }
+  .qb-shortcuts a {
+    position:relative; display:grid; justify-items:center; gap:6px; padding:14px 0;
+    background:#ffffff08; border:1px solid #ffffff20; border-radius:12px; font-size:14px; font-weight:600;
+  }
+  .qb-shortcuts svg,.qb-menu button span { color:var(--accent) }
+  .qb-shortcuts [aria-current] { border-color:var(--accent) }
+  .qb-shortcuts .nav-dot { position:absolute; right:4px; top:4px }
+  .qb-menu>div>button { width:100%; border-top:1px solid #ffffff16; min-height:50px }
+  .qb-menu button span { font-size:24px }
+  .qb-menu :is(button,a):active { background:#ffffff15 }
+}
+@media (max-width:799px) {
+  .shell .dock-panel { border-radius:18px 18px 0 0; overscroll-behavior:contain; max-height:min(70dvh,calc(100dvh - var(--bottom-nav-h) - env(safe-area-inset-bottom,0px))) }
+  .shell .dock-head { position:sticky; top:calc(-1 * var(--space-3)); background:var(--bg-2); z-index:1 }
+  .shell .dock-head button { min-width:44px; min-height:44px }
+}

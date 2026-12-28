@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BottomNav } from "../shell/BottomNav";
+import { usePathname } from "next/navigation";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 import { ChatBox } from "@/components/social/ChatBox";
 import { usePulse } from "@/components/social/pulse-store";
@@ -52,6 +54,8 @@ function DockChat() {
 export function SideDock() {
   const { unread } = usePulse();
   const [tab, setTab] = useState<Tab | null>(null);
+  const pathname = usePathname();
+  useEffect(() => setTab(null), [pathname]);
   // The feedback form stays mounted once opened, so a half-written text is not lost by closing the panel.
   const [wrote, setWrote] = useState(false);
 
@@ -68,6 +72,7 @@ export function SideDock() {
 
   return (
     <>
+      <BottomNav onPanel={(next) => { if (next === "feedback") setWrote(true); setTab(next); }} panel={tab} />
       <div className={`dock-tabs${tab ? " is-open" : ""}`}>
         <button type="button" aria-expanded={tab === "chat"} onClick={() => toggle("chat")}>
           Sohbet
