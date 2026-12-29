@@ -83,3 +83,9 @@
   .level-arrow.is-prev { left: max(16px, calc(50% - 520px)); }
   .level-arrow.is-next { right: max(16px, calc(50% - 520px)); }
 }
+
+.chapter-nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.chapter-nav > * { padding:10px 16px; background:#101e2d; border:1px solid #34495e; color:#bbcad8; border-radius:12px; font-weight:700; text-decoration:none; }
+.chapter-nav [aria-current] { background:#14382e; color:var(--accent); border-color:currentColor; }
+.chapter-nav [aria-current]:last-child { background:#332918; color:#ffda80; }
+.chapter-note { margin:12px 0 18px; color:#bbcad8; line-height:1.5; }

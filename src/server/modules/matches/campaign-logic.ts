@@ -6,7 +6,16 @@ import { cardPower } from "../cards/card-attributes.ts";
 import type { BotPlayer } from "./bot-teams.ts";
 import type { MatchTeam } from "../../../engine/match/types.ts";
 
-export const CAMPAIGN_LEVELS = 50;
+import { CHAPTER_SIZE, stageNumber } from "./prestige.ts";
+
+export const CAMPAIGN_LEVELS = CHAPTER_SIZE * 2;
+
+export function campaignProgress(clears: readonly { level: number }[]) {
+  const won = new Set(clears.map(c => c.level));
+  let level = 0;
+  while (level < CAMPAIGN_LEVELS && won.has(level + 1)) level++;
+  return level;
+}
 /** After any attempt the same level is closed for this long. */
 export const CAMPAIGN_RETRY_COOLDOWN_MS = 60 * 60 * 1000;
 /** Bots count as full chemistry (owner decision). */
@@ -22,14 +31,14 @@ const COIN_REWARDS = [
 ] as const;
 
 /** One-time card reward: a random card with exactly this OVR. */
-const CARD_REWARD_OVR: Readonly<Record<number, number>> = { 10: 78, 20: 82, 30: 85, 40: 88, 50: 90 };
+const CARD_REWARD_OVR: Readonly<Record<number, number>> = { 10: 78, 20: 82, 30: 85, 40: 88, 50: 90, 60: 84, 70: 86, 80: 88, 90: 90, 100: 92 };
 
 export function parseLevel(input: unknown): number | null {
   return typeof input === "number" && Number.isInteger(input) && input >= 1 && input <= CAMPAIGN_LEVELS ? input : null;
 }
 
 export function levelCoinReward(level: number): number {
-  return COIN_REWARDS[level - 1];
+  return COIN_REWARDS[stageNumber(level) - 1] * (level > CHAPTER_SIZE ? 1.5 : 1);
 }
 
 export function levelCardRewardOvr(level: number): number | null {
@@ -38,7 +47,7 @@ export function levelCardRewardOvr(level: number): number | null {
 
 /** A level is open when every level before it has been won. */
 export function isLevelUnlocked(level: number, highestCleared: number): boolean {
-  return level <= highestCleared + 1;
+  return parseLevel(level) !== null && level <= highestCleared + 1;
 }
 
 export type RetryStatus = { ready: true } | { ready: false; remainingMs: number };
@@ -49,10 +58,14 @@ export function retryStatus(lastAttemptAt: Date | null, now: Date): RetryStatus 
   return remainingMs <= 0 ? { ready: true } : { ready: false, remainingMs };
 }
 
+function boost([position, name, ovr, id]: BotPlayer): BotPlayer {
+  return [position, name, Math.min(99, ovr + 3), id];
+}
+
 export function getBotTeam(level: number): BotTeam {
-  const team = BOT_TEAMS[level - 1];
+  const team = parseLevel(level) && BOT_TEAMS[stageNumber(level) - 1];
   if (!team) throw new RangeError(`No bot team for level ${level}`);
-  return team;
+  return level <= CHAPTER_SIZE ? team : { ...team, level, players: team.players.map(boost) };
 }
 
 export function teamAverage(team: BotTeam): number {
@@ -60,11 +73,17 @@ export function teamAverage(team: BotTeam): number {
 }
 
 export function getBotBench(level: number) {
-  return BOT_BENCHES[getBotTeam(level).level - 1];
+  const bench = BOT_BENCHES[stageNumber(level) - 1];
+  return level > CHAPTER_SIZE ? bench.map(boost) : bench;
 }
 
+// Attribute growth needs the original OVR as well as the displayed one.
+const original = new Map<string, number>();
+for (const team of BOT_TEAMS) {
+  for (const p of [...team.players, ...getBotBench(team.level)]) original.set(p[3], p[2]);
+}
 function botTotal([position, , ovr, id]: BotPlayer) {
-  return cardPower({ id, ovr, positions: [position] }).power;
+  return cardPower({ id, ovr, baseOvr: original.get(id), positions: [position] }).power;
 }
 function strength(team: BotTeam) {
   return squadPower(team.players.map(botTotal), getBotBench(team.level).map(botTotal), BOT_CHEMISTRY);

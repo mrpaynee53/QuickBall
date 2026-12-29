@@ -86,9 +86,9 @@ function Route({ levels }: Pick<CampaignOverview, "levels">) {
             <li key={l.level} className={`road-stop road-${state}${final ? " road-final" : ""}`}
               style={{ left: stops[i].x / WIDTH * 100 + "%", top: stops[i].y }}>
               <Link href={`/matches/level/${l.level}`} prefetch={false} aria-current={current ? "step" : undefined}
-                aria-label={`${final ? "Final, " : ""}Level ${l.level}, ${l.name}, güç ${power(l.power)}, ${l.cleared ? "tamamlandı" : current ? "sıradaki maç" : "kilitli"}${l.cardOvr ? ", " + l.cardOvr + " kart ödülü" : ""}`}>
+                aria-label={`${final ? "Final, " : ""}Level ${i + 1}, ${l.name}, güç ${power(l.power)}, ${l.cleared ? "tamamlandı" : current ? "sıradaki maç" : "kilitli"}${l.cardOvr ? ", " + l.cardOvr + " kart ödülü" : ""}`}>
                 <span className="road-token">
-                  {final ? <><b>Final</b><FinalShield level={l.level}/></> : <><b>{l.level}</b><BotEmblem club={l.emblem} big /></>}
+                  {final ? <><b>Final</b><FinalShield level={i + 1}/></> : <><b>{i + 1}</b><BotEmblem club={l.emblem} big /></>}
                   {!current && <i aria-hidden="true">{l.cleared ? "✓" : (
                     <svg width="14" height="14" viewBox="0 0 16 16">
                       <rect x="2" y="7" width="12" height="9" rx="2" fill="currentColor"/>
@@ -117,8 +117,9 @@ export function LevelPath({ overview }: { overview: CampaignOverview }) {
       <Link className="next-match" href={`/matches/level/${next.level}`}>
         <span className="next-emblem"><BotEmblem club={next.emblem} big /></span>
         <span className="next-info">
-          <small>{done ? "Yol tamamlandı" : `Sıradaki maç · Level ${next.level}`}</small>
+          <small>{done ? (next.condition ? "★ Prestij 1 şampiyonu" : "Bölüm 1 tamamlandı") : `Sıradaki maç · Level ${highestCleared + 1}`}</small>
           <strong>{next.name}</strong>
+          {next.condition && !done && <span>İlk 11 · {next.condition}</span>}
           <span className="next-facts">
             <b>Güç {power(next.power)}</b>
             {!done && <b>{formatCoins(next.coins)} coin</b>}

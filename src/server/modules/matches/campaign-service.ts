@@ -16,7 +16,8 @@ import {
   CAMPAIGN_LEVELS, botBenchBonus, botMatchTeam, getBotBench, getBotTeam, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
   retryStatus, teamAverage, teamPower,
 } from "./campaign-logic";
-import { BOT_TEAMS } from "./bot-teams";
+import { campaignProgress } from "./campaign-logic";
+import { CHAPTER_SIZE, levelLabel, requirement } from "./prestige";
 import { REPLAY_TOTAL_MS } from "@/components/matches/replay-logic";
 import { buildUserTeam, type SquadCopy } from "./user-team";
 
@@ -30,14 +31,16 @@ export async function getCampaignOverview(userId: string, now = new Date()) {
     prisma.campaignClear.findMany({ where: { userId }, select: { level: true } }),
     prisma.campaignMatch.groupBy({ by: ["level"], where: { userId }, _max: { createdAt: true } }),
   ]);
-  const highestCleared = Math.max(0, ...clears.map((c) => c.level));
+  const highestCleared = campaignProgress(clears);
   const lastAttempt = new Map<number, Date | null>(attempts.map((a) => [a.level, a._max.createdAt]));
   return {
     highestCleared,
-    levels: BOT_TEAMS.map((team) => {
+    levels: Array.from({ length: highestCleared >= CHAPTER_SIZE ? CAMPAIGN_LEVELS : CHAPTER_SIZE }, (_, i) => {
+      const team = getBotTeam(i + 1);
       const retry = retryStatus(lastAttempt.get(team.level) ?? null, now);
       return {
         level: team.level,
+        condition: requirement(team.level, [])?.label,
         name: team.name,
         emblem: team.emblem,
         average: teamAverage(team),
@@ -57,6 +60,12 @@ export async function getCampaignOverview(userId: string, now = new Date()) {
 export async function getCampaignLevel(userId: string, level: number) {
   const { levels } = await getCampaignOverview(userId);
   const info = levels[level - 1];
+  if (!info) return null;
+  const starters = level > CHAPTER_SIZE ? await prisma.squadSlot.findMany({
+    where: { squad: { userId }, slotIndex: { gte: 0, lt: 11 } },
+    select: { userCard: { select: { upgrade: true, card: { select: CARD_SELECT } } } },
+  }) : [];
+  const entry = requirement(level, starters.map(({ userCard }) => upgraded(userCard.card, userCard.upgrade)));
   const players = getBotTeam(level).players;
   const bench = getBotBench(level);
   const cards = await prisma.card.findMany({ where: { id: { in: [...players, ...bench].map((p) => p[3]) } }, select: CARD_SELECT });
@@ -65,10 +74,10 @@ export async function getCampaignLevel(userId: string, level: number) {
     const card = byId.get(cardId);
     return {
       position,
-      card: toCardViewData(card ?? { id: cardId, playerName: name, category: "GOLD", isHolo: false, ovr, positions: [position] }),
+      card: toCardViewData(card ? { ...card, ovr } : { id: cardId, playerName: name, category: "GOLD", isHolo: false, ovr, positions: [position] }),
     };
   };
-  return { ...info, players: players.map(view), bench: bench.map(view) };
+  return { ...info, entry, players: players.map(view), bench: bench.map(view) };
 }
 
 export async function playLevel(userId: string, level: number) {
@@ -78,7 +87,7 @@ export async function playLevel(userId: string, level: number) {
       const now = new Date();
 
       const clears = await tx.campaignClear.findMany({ where: { userId }, select: { level: true } });
-      const highestCleared = Math.max(0, ...clears.map((c) => c.level));
+      const highestCleared = campaignProgress(clears);
       if (!isLevelUnlocked(level, highestCleared)) return { ok: false as const, error: "Bu level henüz kilitli.", status: 403 };
 
       const last = await tx.campaignMatch.findFirst({ where: { userId, level }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
@@ -103,6 +112,11 @@ export async function playLevel(userId: string, level: number) {
       }
       const mine = buildUserTeam(user.clubName ?? "Takımım", squad?.formation ?? DEFAULT_FORMATION, slots);
       if (!mine.ok) return { ok: false as const, error: mine.error, status: 409 };
+
+      const entry = requirement(level, slots.slice(0, 11).flatMap(slot => slot ? [slot.card] : []));
+      if (entry && !entry.met) {
+        return { ok: false as const, error: `İlk 11 şartı karşılanmadı. ${entry.label} (${entry.count}/${entry.needed})`, status: 409 };
+      }
 
       const bot = botMatchTeam(level);
       const seed = randomUUID();
@@ -196,7 +210,7 @@ export async function getCampaignMatch(userId: string, matchId: string) {
     viewerSide: "home" as Side,
     viewerReward: null,
     vsBot: true,
-    outcomeNote: `Level ${m.level} · ${note}`,
+    outcomeNote: `${levelLabel(m.level)} · ${note}`,
     awayEmblem: getBotTeam(m.level).emblem,
     logos: { home: m.user.clubLogo, away: null },
     lineups: m.lineups as unknown as Record<Side, MatchTeam>,

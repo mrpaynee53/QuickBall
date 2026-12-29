@@ -1,10 +1,11 @@
+import { levelLabel, requirement } from "../src/server/modules/matches/prestige.ts";
 import { test } from "node:test";
 import { bestFormation } from "../src/server/modules/matches/bot-lineup.ts";
 import assert from "node:assert/strict";
 import { BOT_TEAMS } from "../src/server/modules/matches/bot-teams.ts";
 import {
   CAMPAIGN_RETRY_COOLDOWN_MS, botBenchBonus, botMatchTeam, getBotBench, isLevelUnlocked, levelCardRewardOvr, levelCoinReward,
-  parseLevel, retryStatus, teamAverage, teamPower,
+  campaignProgress, getBotTeam, parseLevel, retryStatus, teamAverage, teamPower,
 } from "../src/server/modules/matches/campaign-logic.ts";
 import { buildUserTeam, type SquadCopy } from "../src/server/modules/matches/user-team.ts";
 import { lineOf, simulateMatch } from "../src/engine/match/index.ts";
@@ -38,7 +39,7 @@ test("rewards match the approved table", () => {
 });
 
 test("level input, unlocking and the one hour wait", () => {
-  for (const bad of [0, 51, 1.5, "1", null]) assert.equal(parseLevel(bad), null);
+  for (const bad of [0, 101, 1.5, "1", null]) assert.equal(parseLevel(bad), null);
   assert.equal(parseLevel(50), 50);
   assert.ok(isLevelUnlocked(1, 0));
   assert.ok(isLevelUnlocked(3, 2));
@@ -130,4 +131,46 @@ test("every bot team gets a formation that keeps all eleven, goalkeeper first", 
   }
   assert.ok(used.size > 1);
   console.log("formations used:", [...used].join(", "));
+});
+
+test("prestige requires all 50 wins and progresses one level at a time", () => {
+  const first = BOT_TEAMS.map(({level}) => ({level}));
+  assert.equal(campaignProgress(first.slice(1)), 0);
+  assert.equal(campaignProgress(first.filter(c => c.level !== 32)), 31);
+  assert.equal(isLevelUnlocked(51, 49), false);
+  assert.equal(isLevelUnlocked(51, campaignProgress(first)), true);
+  assert.equal(isLevelUnlocked(52, 50), false);
+  assert.equal(isLevelUnlocked(101, 100), false);
+  assert.equal(levelLabel(51), "Prestij 1 · Level 1");
+  assert.equal(levelLabel(100), "Prestij 1 · Level 50");
+  assert.deepEqual([60,70,80,90,100].map(levelCardRewardOvr), [84,86,88,90,92]);
+});
+
+test("prestige preserves opponents, boosts all 16 cards and uses boosted match power", () => {
+  for (const team of BOT_TEAMS) {
+    const level = team.level + 50;
+    const next = getBotTeam(level);
+    assert.equal(next.name, team.name);
+    assert.equal(next.emblem, team.emblem);
+    const base = [...team.players, ...getBotBench(team.level)];
+    assert.deepEqual([...next.players, ...getBotBench(level)],
+      base.map(([p,n,o,id]) => [p,n,Math.min(99,o+3),id]));
+    assert.ok(teamPower(next) > teamPower(team));
+    const actual = botMatchTeam(level).starters.reduce((n,p) => n+p.rating,0)/11;
+    assert.equal(teamPower(next), Math.round(actual*10)/10);
+    assert.equal(levelCoinReward(level), levelCoinReward(team.level)*1.5);
+  }
+});
+
+test("50 different conditions, only the starting eleven count", () => {
+  assert.equal(requirement(50, []), null);
+  const rules = BOT_TEAMS.map(t => requirement(t.level+50, [])!);
+  assert.equal(new Set(rules.map(r => r.label)).size, 50);
+  assert.ok(rules.every(r => !r.met));
+  const tr = copy(0, "GK")!.card;
+  const ar = { ...tr, country: "Argentina" };
+  assert.equal(requirement(51, [...Array(11).fill(tr),ar])?.met, false);
+  assert.equal(requirement(51, [ar])?.met, true);
+  assert.equal(requirement(60, [tr, tr])?.met, true);
+  assert.equal(requirement(100, [tr,tr,ar,{...tr,country:null}])?.count, 2);
 });

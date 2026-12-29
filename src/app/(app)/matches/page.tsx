@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function MatchesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const { highestCleared, levels } = await getCampaignOverview(user.id);
+  const { highestCleared } = await getCampaignOverview(user.id);
 
   return (
     <>
@@ -33,10 +33,10 @@ export default async function MatchesPage() {
           <span className="mode-body">
             <small>Kariyer</small>
             <h2>Level Yolu</h2>
-            <span className="mode-text">Kendi kadronla {levels.length} rakibi sırayla yen. Her level bir öncekinden güçlü; ilk galibiyetler coin, bazı leveller özel kart kazandırır.</span>
-            <span className="mode-facts"><b>{highestCleared}/{levels.length} tamamlandı</b><b>Giriş ücretsiz</b></span>
-            <progress max={levels.length} value={highestCleared} aria-label="Level ilerlemesi" />
-            <span className="mode-go">{highestCleared === 0 ? "Yola çık" : "Devam et"} ›</span>
+            <span className="mode-text">50 rakibi yen, Prestij 1’i aç. İkinci bölümde aynı takımlar +3 OVR ile geri dönüyor. Her maçta farklı bir ilk 11 şartı var.</span>
+            <span className="mode-facts"><b>{highestCleared >= 50 ? "Prestij 1" : "Bölüm 1"} · {highestCleared >= 50 ? highestCleared - 50 : highestCleared}/50</b><b>Giriş ücretsiz</b></span>
+            <progress max={100} value={highestCleared} aria-label="Level ilerlemesi" />
+            <span className="mode-go">{highestCleared === 100 ? "Tamamlandı" : highestCleared === 0 ? "Yola çık" : "Devam et"} ›</span>
           </span>
         </Link>
         <Link className="mode mode-draft" href="/draft">
