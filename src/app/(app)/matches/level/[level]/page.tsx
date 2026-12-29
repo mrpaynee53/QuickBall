@@ -1,4 +1,4 @@
-import { levelLabel } from "@/server/modules/matches/prestige";
+import { CHAPTER_SIZE, levelLabel } from "@/server/modules/matches/prestige";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -46,9 +46,9 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
       <div className="campaign-head">
         <BotEmblem club={team.emblem} big />
         <div>
-          <span className="badge">{levelLabel(team.level)}{team.entry && " · +3 OVR"}{team.cleared ? " ✓" : ""}</span>
+          <span className="badge">{levelLabel(team.level)}{team.level > CHAPTER_SIZE && " · +3 OVR"}{team.cleared ? " ✓" : ""}</span>
           <h1>{team.name}</h1>
-          <Link href={team.entry ? "/matches/career?bolum=2" : "/matches/career?bolum=1"}>‹ Level yolu</Link>
+          <Link href={team.level > CHAPTER_SIZE ? "/matches/career?bolum=2" : "/matches/career?bolum=1"}>‹ Level yolu</Link>
         </div>
       </div>
 
@@ -63,15 +63,7 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
         {team.cardOvr ? <> + <strong>{team.cardOvr} OVR kart</strong></> : null}
         {team.cleared ? " (alındı)" : ""}
       </p>
-      {team.entry && (
-        <div className="next-facts">
-          <b className={team.entry.met ? "" : "is-gold"}>İlk 11 · {team.entry.label} · {team.entry.count}/{team.entry.needed} {team.entry.met && "✓"}</b>
-          <Link href="/team">Kadroyu düzenle ›</Link>
-        </div>
-      )}
-      {team.entry && !team.entry.met && team.unlocked
-        ? <p>Maça başlamak için ilk 11 şartını tamamla. Yedekler sayılmaz.</p>
-        : <PlayButton level={team.level} unlocked={team.unlocked} remainingMs={team.remainingMs} />}
+      <PlayButton level={team.level} unlocked={team.unlocked} remainingMs={team.remainingMs} />
 
       <StadiumPitch label={`${team.name} ilk 11`} formation={formation.id}>
         {layout.map((slot) => {

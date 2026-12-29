@@ -33,7 +33,7 @@ export default async function MatchesPage() {
           <span className="mode-body">
             <small>Kariyer</small>
             <h2>Level Yolu</h2>
-            <span className="mode-text">50 rakibi yen, Prestij 1’i aç. Prestij’de 95 güçten başlayan 50 yeni kadroyla karşılaş. Her maçta farklı bir ilk 11 şartı var.</span>
+            <span className="mode-text">50 rakibi yen, Prestij 1’i aç. Prestij’de rakip gücü 100’den başlar ve her maç artar.</span>
             <span className="mode-facts"><b>{highestCleared >= 50 ? "Prestij 1" : "Bölüm 1"} · {highestCleared >= 50 ? highestCleared - 50 : highestCleared}/50</b><b>Giriş ücretsiz</b></span>
             <progress max={100} value={highestCleared} aria-label="Level ilerlemesi" />
             <span className="mode-go">{highestCleared === 100 ? "Tamamlandı" : highestCleared === 0 ? "Yola çık" : "Devam et"} ›</span>

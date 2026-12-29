@@ -88,7 +88,15 @@ function botTotal([position, , ovr, id]: BotPlayer) {
   return cardPower({ id, ovr, baseOvr: original.get(id), positions: [position] }).power;
 }
 function strength(team: BotTeam) {
-  return squadPower(team.players.map(botTotal), getBotBench(team.level).map(botTotal), BOT_CHEMISTRY);
+  const base = squadPower(team.players.map(botTotal), getBotBench(team.level).map(botTotal), BOT_CHEMISTRY);
+  if (team.level <= CHAPTER_SIZE) return base;
+  // Taper the team bonus from +5 to +2 as the underlying squads get stronger.
+  const bonus = 5 - 3 * (stageNumber(team.level) - 1) / (CHAPTER_SIZE - 1);
+  return {
+    bench: base.bench,
+    power: base.power + bonus,
+    matchValue: (total: number) => base.matchValue(total) + bonus,
+  };
 }
 export function botBenchBonus(level: number): number {
   return strength(getBotTeam(level)).bench;

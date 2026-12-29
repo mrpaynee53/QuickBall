@@ -1,3 +1,4 @@
+import { CHAPTER_SIZE } from "@/server/modules/matches/prestige";
 import Link from "next/link";
 
 import { formatCoins } from "@/lib/format";
@@ -117,9 +118,8 @@ export function LevelPath({ overview }: { overview: CampaignOverview }) {
       <Link className="next-match" href={`/matches/level/${next.level}`}>
         <span className="next-emblem"><BotEmblem club={next.emblem} big /></span>
         <span className="next-info">
-          <small>{done ? (next.condition ? "★ Prestij 1 şampiyonu" : "Bölüm 1 tamamlandı") : `Sıradaki maç · Level ${highestCleared + 1}`}</small>
+          <small>{done ? (next.level > CHAPTER_SIZE ? "★ Prestij 1 şampiyonu" : "Bölüm 1 tamamlandı") : `Sıradaki maç · Level ${highestCleared + 1}`}</small>
           <strong>{next.name}</strong>
-          {next.condition && !done && <span>İlk 11 · {next.condition}</span>}
           <span className="next-facts">
             <b>Güç {power(next.power)}</b>
             {!done && <b>{formatCoins(next.coins)} coin</b>}

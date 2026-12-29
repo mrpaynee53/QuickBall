@@ -1,5 +1,5 @@
 import { PRESTIGE_ROSTERS } from "../src/server/modules/matches/prestige-rosters.ts";
-import { levelLabel, requirement } from "../src/server/modules/matches/prestige.ts";
+import { levelLabel } from "../src/server/modules/matches/prestige.ts";
 import { test } from "node:test";
 import { bestFormation } from "../src/server/modules/matches/bot-lineup.ts";
 import assert from "node:assert/strict";
@@ -147,7 +147,7 @@ test("prestige requires all 50 wins and progresses one level at a time", () => {
   assert.deepEqual([60,70,80,90,100].map(levelCardRewardOvr), [84,86,88,90,92]);
 });
 
-test("prestige starts at 95, increases every match and boosts all 16 cards", () => {
+test("prestige starts at 100, increases every match and boosts all 16 cards", () => {
   assert.equal(new Set(PRESTIGE_ROSTERS.map(t => t.name)).size, 50);
   assert.equal(getBotTeam(100).players[0][3], "icon_lev_yashin_94_false");
   for (const team of BOT_TEAMS) {
@@ -158,26 +158,16 @@ test("prestige starts at 95, increases every match and boosts all 16 cards", () 
     assert.equal(new Set(base.map(p => p[1])).size, 16);
     assert.deepEqual(next.players.map(p => lineOf(p[0])),
       ["GK","DEF","DEF","DEF","DEF","MID","MID","MID","MID","ATT","ATT"]);
-    if (level === 51) assert.equal(teamPower(next), 95);
+    if (level === 51) assert.equal(teamPower(next), 100);
     else assert.ok(teamPower(next) > teamPower(getBotTeam(level-1)), next.name);
     assert.deepEqual([...next.players, ...getBotBench(level)],
       base.map(([p,n,o,id]) => [p,n,Math.min(99,o+3),id]));
     assert.ok(teamPower(next) > teamPower(team));
-    const actual = botMatchTeam(level).starters.reduce((n,p) => n+p.rating,0)/11;
+    if (level === 100) assert.equal(teamPower(next), 114.3);
+    const opponent = botMatchTeam(level);
+    assert.ok([...opponent.starters, ...opponent.bench].every(p => p.rating >= 1 && p.rating <= 131));
+    const actual = opponent.starters.reduce((n,p) => n+p.rating,0)/11;
     assert.equal(teamPower(next), Math.round(actual*10)/10);
     assert.equal(levelCoinReward(level), levelCoinReward(team.level)*1.5);
   }
-});
-
-test("50 different conditions, only the starting eleven count", () => {
-  assert.equal(requirement(50, []), null);
-  const rules = BOT_TEAMS.map(t => requirement(t.level+50, [])!);
-  assert.equal(new Set(rules.map(r => r.label)).size, 50);
-  assert.ok(rules.every(r => !r.met));
-  const tr = copy(0, "GK")!.card;
-  const ar = { ...tr, country: "Argentina" };
-  assert.equal(requirement(51, [...Array(11).fill(tr),ar])?.met, false);
-  assert.equal(requirement(51, [ar])?.met, true);
-  assert.equal(requirement(60, [tr, tr])?.met, true);
-  assert.equal(requirement(100, [tr,tr,ar,{...tr,country:null}])?.count, 2);
 });

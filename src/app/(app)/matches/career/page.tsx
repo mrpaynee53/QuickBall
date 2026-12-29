@@ -38,7 +38,7 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
         </Link> : <span>Prestij 1 · Kilitli</span>}
       </nav>
       <p className="chapter-note">{prestige
-        ? "Rakip gücü 95’ten 112,3’e çıkar. Kartlar +3 OVR (en fazla 99). İlk galibiyette %50 fazla coin, her 10 seviyede bir kart. Şartlar yalnızca ilk 11 için geçerli."
+        ? "Rakip gücü 100’den 114,3’e çıkar. Kartlar +3 OVR (en fazla 99). İlk galibiyette %50 fazla coin, her 10 seviyede bir kart."
         : open ? "Bölüm 1 tamamlandı. Prestij 1 açık." : "Prestij 1 için 50 seviyeyi tamamla."}</p>
       <LevelPath overview={chapter} />
     </>
