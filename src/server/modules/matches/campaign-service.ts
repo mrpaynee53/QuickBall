@@ -211,7 +211,10 @@ export async function getCampaignMatch(userId: string, matchId: string) {
     viewerReward: null,
     vsBot: true,
     outcomeNote: `${levelLabel(m.level)} · ${note}`,
-    awayEmblem: getBotTeam(m.level).emblem,
+    // Replays retain the opponent that actually played, even after a roster change.
+    awayEmblem: m.level > CHAPTER_SIZE && m.level < CAMPAIGN_LEVELS
+      ? (m.lineups as unknown as Record<Side, MatchTeam>).away.name
+      : getBotTeam(m.level).emblem,
     logos: { home: m.user.clubLogo, away: null },
     lineups: m.lineups as unknown as Record<Side, MatchTeam>,
     events: m.events as unknown as MatchEvent[],

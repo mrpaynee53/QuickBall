@@ -1,3 +1,4 @@
+import { PRESTIGE_ROSTERS } from "../src/server/modules/matches/prestige-rosters.ts";
 import { levelLabel, requirement } from "../src/server/modules/matches/prestige.ts";
 import { test } from "node:test";
 import { bestFormation } from "../src/server/modules/matches/bot-lineup.ts";
@@ -146,13 +147,19 @@ test("prestige requires all 50 wins and progresses one level at a time", () => {
   assert.deepEqual([60,70,80,90,100].map(levelCardRewardOvr), [84,86,88,90,92]);
 });
 
-test("prestige preserves opponents, boosts all 16 cards and uses boosted match power", () => {
+test("prestige starts at 95, increases every match and boosts all 16 cards", () => {
+  assert.equal(new Set(PRESTIGE_ROSTERS.map(t => t.name)).size, 50);
+  assert.equal(getBotTeam(100).players[0][3], "icon_lev_yashin_94_false");
   for (const team of BOT_TEAMS) {
     const level = team.level + 50;
     const next = getBotTeam(level);
-    assert.equal(next.name, team.name);
-    assert.equal(next.emblem, team.emblem);
-    const base = [...team.players, ...getBotBench(team.level)];
+    const base = PRESTIGE_ROSTERS[team.level - 1].squad;
+    assert.equal(new Set(base.map(p => p[3])).size, 16);
+    assert.equal(new Set(base.map(p => p[1])).size, 16);
+    assert.deepEqual(next.players.map(p => lineOf(p[0])),
+      ["GK","DEF","DEF","DEF","DEF","MID","MID","MID","MID","ATT","ATT"]);
+    if (level === 51) assert.equal(teamPower(next), 95);
+    else assert.ok(teamPower(next) > teamPower(getBotTeam(level-1)), next.name);
     assert.deepEqual([...next.players, ...getBotBench(level)],
       base.map(([p,n,o,id]) => [p,n,Math.min(99,o+3),id]));
     assert.ok(teamPower(next) > teamPower(team));

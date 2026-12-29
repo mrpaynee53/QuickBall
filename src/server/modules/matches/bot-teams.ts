@@ -1,5 +1,5 @@
 // Base campaign squads, including club legends from both QuickBall roster files.
-// The prestige chapter reuses these same players and boosts them at match time.
+// Prestige has its own rosters in prestige-rosters.ts.
 import type { Position } from "../../../engine/match/types.ts";
 
 export type BotPlayer = readonly [position: Position, name: string, ovr: number, cardId: string];

@@ -1,3 +1,4 @@
+import { PRESTIGE_ROSTERS } from "./prestige-rosters.ts";
 // Pure campaign rules (GAME_DESIGN.md section 15). No database, no framework imports.
 import { BOT_TEAMS, type BotTeam } from "./bot-teams.ts";
 import { BOT_BENCHES } from "./bot-benches.ts";
@@ -63,9 +64,10 @@ function boost([position, name, ovr, id]: BotPlayer): BotPlayer {
 }
 
 export function getBotTeam(level: number): BotTeam {
-  const team = parseLevel(level) && BOT_TEAMS[stageNumber(level) - 1];
-  if (!team) throw new RangeError(`No bot team for level ${level}`);
-  return level <= CHAPTER_SIZE ? team : { ...team, level, players: team.players.map(boost) };
+  if (!parseLevel(level)) throw new RangeError(`No bot team for level ${level}`);
+  if (level <= CHAPTER_SIZE) return BOT_TEAMS[level - 1];
+  const { name, squad } = PRESTIGE_ROSTERS[stageNumber(level) - 1];
+  return { level, name, emblem: level === CAMPAIGN_LEVELS ? "ICON" : name, players: squad.slice(0, 11).map(boost) };
 }
 
 export function teamAverage(team: BotTeam): number {
@@ -73,14 +75,14 @@ export function teamAverage(team: BotTeam): number {
 }
 
 export function getBotBench(level: number) {
-  const bench = BOT_BENCHES[stageNumber(level) - 1];
-  return level > CHAPTER_SIZE ? bench.map(boost) : bench;
+  if (level <= CHAPTER_SIZE) return BOT_BENCHES[level - 1];
+  return PRESTIGE_ROSTERS[stageNumber(level) - 1].squad.slice(11).map(boost);
 }
 
 // Attribute growth needs the original OVR as well as the displayed one.
 const original = new Map<string, number>();
-for (const team of BOT_TEAMS) {
-  for (const p of [...team.players, ...getBotBench(team.level)]) original.set(p[3], p[2]);
+for (const { squad } of PRESTIGE_ROSTERS) {
+  for (const p of squad) original.set(p[3], p[2]);
 }
 function botTotal([position, , ovr, id]: BotPlayer) {
   return cardPower({ id, ovr, baseOvr: original.get(id), positions: [position] }).power;
