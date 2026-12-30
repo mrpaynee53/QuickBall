@@ -4,7 +4,6 @@ import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { consumeRateLimit } from "@/server/modules/auth/rate-limit";
 import { parseClaimKind } from "@/server/modules/claims/claim-rules";
 import { claimCards } from "@/server/modules/claims/service";
-import { toCardViewData } from "@/components/cards/card-adapter";
 import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
 import { jsonError, readJsonObject, rejectCrossOrigin } from "@/server/http";
 
@@ -28,9 +27,9 @@ export async function POST(request: Request) {
   }
   const cards = result.value.cards.map((c) => ({
     userCardId: c.userCardId,
-    cardId: c.card.id,
-    sellValue: sellValueOrNull(c.card.ovr),
-    card: toCardViewData(c.card),
+    cardId: c.cardId,
+    sellValue: sellValueOrNull(c.ovr),
+    card: c.view,
   }));
   return NextResponse.json({ cards });
 }
