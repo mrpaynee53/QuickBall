@@ -3,6 +3,8 @@
 // transaction with the player's row locked, so a double click or two tabs give exactly one claim.
 // Cards go straight into the collection; "Sat" afterwards uses the normal sell service.
 import { randomInt } from "node:crypto";
+import type { QuickballCardData } from "@/components/cards/card-types";
+import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { prisma } from "@/server/db/client";
 import { lockUser } from "@/server/modules/economy/service";
 import { CLAIM_CONFIG, getClaimStatus, pickClaimCardIds, type ClaimKind, type ClaimStatus } from "./claim-rules";
@@ -37,7 +39,7 @@ export async function getClaimStatuses(userId: string, now = new Date()): Promis
 export async function claimCards(userId: string, kind: ClaimKind) {
   const { cardCount } = CLAIM_CONFIG[kind];
   return prisma.$transaction(
-    async (tx): Promise<Result<{ cards: { userCardId: string; card: Awaited<ReturnType<typeof loadCards>>[number] }[] }>> => {
+    async (tx): Promise<Result<{ cards: { userCardId: string; view: QuickballCardData; cardId: string; ovr: number }[] }>> => {
       await lockUser(tx, userId);
 
       const last = await tx.claimEvent.findFirst({
@@ -63,7 +65,15 @@ export async function claimCards(userId: string, kind: ClaimKind) {
 
       const cards = await loadCards(tx, [...new Set(pickedIds)]);
       const byId = new Map(cards.map((c) => [c.id, c]));
-      return { ok: true, value: { cards: created.map((c) => ({ userCardId: c.userCardId, card: byId.get(c.cardId)! })) } };
+      return {
+        ok: true,
+        value: {
+          cards: created.map(({ userCardId, cardId }) => {
+            const card = byId.get(cardId)!;
+            return { userCardId, cardId, ovr: card.ovr, view: toCardViewData(card) };
+          }),
+        },
+      };
     },
     { timeout: 15_000 },
   );
