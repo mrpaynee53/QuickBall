@@ -460,6 +460,7 @@ export type MatchView = {
   liveMs?: number;
   /** Username of the other player (for the match chat); null against the bot. */
   opponent: string | null;
+  chatStart: number | null;
 };
 
 /** A finished match, only for the two players who played it. Null for anyone else. */
@@ -468,7 +469,7 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     where: { id: matchId, status: "PLAYED", OR: [{ homeUserId: userId }, { awayUserId: userId }] },
     select: {
       homeUserId: true, homeScore: true, awayScore: true, winner: true, lineups: true, events: true, stats: true,
-      homeReward: true, awayReward: true, kickoffAt: true,
+      homeReward: true, awayReward: true, kickoffAt: true, playedAt: true,
       bets: { where: { userId }, select: { pick: true, stake: true, odds: true } },
       homeUser: { select: { clubLogo: true, passwordHash: true, username: true, homeKit: true } },
       awayUser: { select: { clubLogo: true, passwordHash: true, username: true, awayKit: true } },
@@ -499,6 +500,7 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     viewerRewarded: rewarded,
     rewardsUsed,
     vsBot,
+    chatStart: m.playedAt?.getTime() ?? m.kickoffAt?.getTime() ?? null,
     opponent: vsBot ? null : (m.homeUserId === userId ? m.awayUser : m.homeUser).username,
     logos: {
       home: m.homeUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.homeUser.clubLogo,
@@ -512,7 +514,7 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
   };
 }
 
-export type Lobby = { myReady: boolean; theirReady: boolean; /** ms until kickoff; null until both are ready */ startsIn: number | null; opponent: string; opponentName: string; me: LobbyClub; them: LobbyClub };
+export type Lobby = { chatStart: number; myReady: boolean; theirReady: boolean; /** ms until kickoff; null until both are ready */ startsIn: number | null; opponent: string; opponentName: string; me: LobbyClub; them: LobbyClub };
 export type LobbyClub = { name: string; logo: string | null };
 
 /** The "ready" room of an accepted friend match. Null when the match is not (or no longer) waiting or about to start. */
@@ -522,10 +524,11 @@ export async function getLobby(userId: string, matchId: string): Promise<Lobby |
     select: { homeUserId: true, homeReady: true, awayReady: true, kickoffAt: true, playedAt: true, homeUser: { select: LOBBY_PERSON }, awayUser: { select: LOBBY_PERSON } },
   });
   if (!m) return null;
-  if (!m.kickoffAt && (m.playedAt?.getTime() ?? 0) < Date.now() - LOBBY_MS) return null;
+  if (!m.playedAt || (!m.kickoffAt && m.playedAt.getTime() < Date.now() - LOBBY_MS)) return null;
   const home = m.homeUserId === userId;
   const other = home ? m.awayUser : m.homeUser;
   return {
+    chatStart: m.playedAt.getTime(),
     myReady: home ? m.homeReady : m.awayReady,
     theirReady: home ? m.awayReady : m.homeReady,
     startsIn: m.kickoffAt ? m.kickoffAt.getTime() - Date.now() : null,
