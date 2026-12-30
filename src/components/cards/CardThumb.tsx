@@ -8,7 +8,7 @@ import type { QuickballCardData } from "./card-types";
 const BASE_WIDTH = 220;
 
 /** The collection card, shrunk to fit its container. */
-export function CardThumb({ card }: { card: QuickballCardData }) {
+export function CardThumb({ card, attributes }: { card: QuickballCardData; attributes?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export function CardThumb({ card }: { card: QuickballCardData }) {
   return (
     <span className="card-thumb" ref={ref} aria-hidden="true">
       <span className="card-thumb-inner">
-        <PlayerCard card={card} />
+        <PlayerCard card={card} attributes={attributes} />
       </span>
     </span>
   );

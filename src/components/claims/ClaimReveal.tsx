@@ -38,7 +38,7 @@ export function ClaimReveal({ items, busy, error, onKeep, onSell, onKeepAll, onS
           {items.map((item, i) => (
             <li key={item.userCardId} className={`cr-item is-${item.decision}`} style={{ animationDelay: `${i * 0.18}s` }}>
               <div role="img" aria-label={`${item.card.player_name}, ${item.card.ovr}`}>
-                <CardThumb card={item.card} />
+                <CardThumb card={item.card} attributes={item.card.attributes} />
               </div>
               {item.decision === "open" ? (
                 <div className="cr-actions">
