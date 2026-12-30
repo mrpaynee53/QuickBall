@@ -9,13 +9,22 @@ import { visibleMessages } from "./visible-messages";
 import "./social.css";
 
 /** Chat with one friend. With `invites`, match invites are shown and answered here too. */
-export function ChatBox({ username, invites = false, since }: { username: string; invites?: boolean; since?: number }) {
+export function ChatBox({ username, invites = false, since, until }: { username: string; invites?: boolean; since?: number; until?: number }) {
   const router = useRouter();
   const [thread, setThread] = useState<Thread | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    if (until === undefined) return;
+    const remaining = until - Date.now();
+    if (remaining <= 0) { setEnded(true); return; }
+    const timer = setTimeout(() => setEnded(true), remaining);
+    return () => clearTimeout(timer);
+  }, [until]);
 
   const load = useCallback(async () => {
     try {
@@ -26,11 +35,12 @@ export function ChatBox({ username, invites = false, since }: { username: string
 
   useEffect(() => {
     void load();
+    if (ended) return;
     const timer = setInterval(() => document.visibilityState === "visible" && void load(), 1500);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, ended]);
 
-  const messages = visibleMessages(thread?.messages ?? [], since);
+  const messages = visibleMessages(thread?.messages ?? [], since, until);
   const lastId = messages.at(-1)?.id;
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
@@ -95,10 +105,10 @@ export function ChatBox({ username, invites = false, since }: { username: string
         {thread && messages.length === 0 ? <li>Henüz mesaj yok.</li> : null}
       </ul>
 
-      <form className="chat-form" onSubmit={send}>
+      {ended ? <small>Maç sona erdi.</small> : <form className="chat-form" onSubmit={send}>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Mesaj yaz" aria-label="Mesaj" autoComplete="off" />
         <Button variant="primary" type="submit" className="btn-small" disabled={busy}>Gönder</Button>
-      </form>
+      </form>}
     </section>
   );
 }

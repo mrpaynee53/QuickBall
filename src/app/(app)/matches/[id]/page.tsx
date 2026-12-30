@@ -33,5 +33,8 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   }
   const match = await getMatchForUser(user.id, id);
   if (!match) notFound();
-  return <MatchBroadcast data={match} chat={match.opponent && match.chatStart !== null && match.liveMs !== undefined ? <ChatBox key={id} since={match.chatStart} username={match.opponent} /> : null} />;
+  const chat = match.opponent && match.chatStart !== null && match.chatEnd !== null
+    ? <ChatBox key={id} username={match.opponent} since={match.chatStart} until={match.chatEnd} />
+    : null;
+  return <MatchBroadcast data={match} chat={chat} />;
 }

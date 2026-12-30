@@ -461,6 +461,7 @@ export type MatchView = {
   /** Username of the other player (for the match chat); null against the bot. */
   opponent: string | null;
   chatStart: number | null;
+  chatEnd: number | null;
 };
 
 /** A finished match, only for the two players who played it. Null for anyone else. */
@@ -501,6 +502,8 @@ export async function getMatchForUser(userId: string, matchId: string): Promise<
     rewardsUsed,
     vsBot,
     chatStart: m.playedAt?.getTime() ?? m.kickoffAt?.getTime() ?? null,
+    chatEnd: m.kickoffAt ? m.kickoffAt.getTime() + REPLAY_TOTAL_MS
+      : m.playedAt ? m.playedAt.getTime() + LOBBY_MS : null,
     opponent: vsBot ? null : (m.homeUserId === userId ? m.awayUser : m.homeUser).username,
     logos: {
       home: m.homeUser.passwordHash === BOT_PASSWORD_MARKER ? "preset:kale" : m.homeUser.clubLogo,
