@@ -168,6 +168,18 @@ test("prestige starts at 100, increases every match and boosts all 16 cards", ()
     assert.ok([...opponent.starters, ...opponent.bench].every(p => p.rating >= 1 && p.rating <= 131));
     const actual = opponent.starters.reduce((n,p) => n+p.rating,0)/11;
     assert.equal(teamPower(next), Math.round(actual*10)/10);
-    assert.equal(levelCoinReward(level), levelCoinReward(team.level)*1.5);
+  }
+});
+
+test("prestige first-win coins rise evenly between milestones", () => {
+  const milestones = [[1, 85_000], [10, 105_000], [20, 130_000], [30, 155_000], [40, 180_000], [50, 210_000]];
+  assert.equal(levelCoinReward(51), 85_000);
+  for (let i = 1; i < milestones.length; i++) {
+    const [start, from] = milestones[i - 1];
+    const [end, to] = milestones[i];
+    for (let stage = start + 1; stage <= end; stage++) {
+      const amount = from + (to - from) * (stage - start) / (end - start);
+      assert.equal(levelCoinReward(50 + stage), Math.round(amount / 100) * 100);
+    }
   }
 });
