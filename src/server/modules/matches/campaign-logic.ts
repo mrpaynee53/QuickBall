@@ -31,6 +31,15 @@ const COIN_REWARDS = [
   68000, 69400, 70900, 72300, 73800, 75200, 76700, 78100, 79600, 81000,
 ] as const;
 
+/** First-win coins for Prestige 1, indexed by chapter stage. */
+const PRESTIGE_COIN_REWARDS = [
+  85000, 87200, 89400, 91700, 93900, 96100, 98300, 100600, 102800, 105000,
+  107500, 110000, 112500, 115000, 117500, 120000, 122500, 125000, 127500, 130000,
+  132500, 135000, 137500, 140000, 142500, 145000, 147500, 150000, 152500, 155000,
+  157500, 160000, 162500, 165000, 167500, 170000, 172500, 175000, 177500, 180000,
+  183000, 186000, 189000, 192000, 195000, 198000, 201000, 204000, 207000, 210000,
+] as const;
+
 /** One-time card reward: a random card with exactly this OVR. */
 const CARD_REWARD_OVR: Readonly<Record<number, number>> = { 10: 78, 20: 82, 30: 85, 40: 88, 50: 90, 60: 84, 70: 86, 80: 88, 90: 90, 100: 92 };
 
@@ -39,7 +48,8 @@ export function parseLevel(input: unknown): number | null {
 }
 
 export function levelCoinReward(level: number): number {
-  return COIN_REWARDS[stageNumber(level) - 1] * (level > CHAPTER_SIZE ? 1.5 : 1);
+  const rewards = level > CHAPTER_SIZE ? PRESTIGE_COIN_REWARDS : COIN_REWARDS;
+  return rewards[stageNumber(level) - 1];
 }
 
 export function levelCardRewardOvr(level: number): number | null {
