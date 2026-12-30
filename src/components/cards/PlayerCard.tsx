@@ -28,7 +28,7 @@ export function PlayerCard({
   card,
   className = "",
   squad = false,
-  attributes,
+  attributes = !squad && card.card_category === "GOLD" ? card.attributes : undefined,
   onClick,
 }: {
   card: QuickballCardData;
