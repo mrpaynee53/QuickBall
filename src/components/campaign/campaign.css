@@ -74,14 +74,21 @@
 .level-stats { grid-template-columns: repeat(3, 1fr); }
 .level-slot { width: clamp(52px, 15.5%, 100px); cursor: default; }
 
-/* Previous / next bot: at the screen edges, half way down. */
-.level-arrow { position: fixed; top: 50%; transform: translateY(-50%); z-index: 25; width: 44px; height: 72px; padding: 0; font-size: 2.2rem; background: var(--panel); }
-.level-arrow.is-prev { left: 6px; }
-.level-arrow.is-next { right: 6px; }
-@media (min-width: 1100px) {
-  .level-arrow { width: 72px; height: 120px; font-size: 3.5rem; }
-  .level-arrow.is-prev { left: max(16px, calc(50% - 520px)); }
-  .level-arrow.is-next { right: max(16px, calc(50% - 520px)); }
+.level-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.level-header .campaign-head { min-width:0; overflow-wrap:anywhere; }
+.level-controls { margin-left:auto; display:flex; gap:10px; }
+.level-controls:empty { display:none; }
+.level-controls .level-arrow {
+  display:grid; place-items:center; width:46px; height:46px; border-radius:14px;
+  color:var(--on-accent); background:var(--accent);
+  box-shadow:inset 0 -3px 0 #0002;
+}
+.level-arrow.is-prev svg { transform:rotate(180deg); }
+.level-arrow:focus-visible { outline:2px solid white; outline-offset:4px; }
+@media (prefers-reduced-motion:no-preference) {
+  .level-controls .level-arrow { transition:transform .14s ease, filter .14s ease; }
+  .level-controls .level-arrow:hover { filter:brightness(1.09); transform:translateY(-2px); }
+  .level-controls .level-arrow:active { transform:scale(.96); }
 }
 
 .chapter-nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }

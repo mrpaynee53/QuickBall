@@ -231,13 +231,17 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
   // The right-hand panel shows the last card touched; before that, the best starter.
   const [focus, setFocus] = useState<string | null>(null);
   const filledStarters = starters.filter((s) => s.entry);
+  const reserve = focus ? rest.find(it => it.userCardId === focus) : undefined;
   const focused =
     all.find((s) => s.entry && s.entry.userCardId === focus) ??
+    (reserve ? { index: -1, position: null, label: "Rezerv", entry: { ...reserve, fit: null } } : null) ??
     [...filledStarters].sort((a, b) => b.entry!.card.ovr - a.entry!.card.ovr)[0];
   const look = (id: string | undefined) => { if (id && !drag) setFocus(id); };
 
+  const preview = (source: Source) => look("slot" in source ? entryAt(source.slot)?.userCardId : source.userCardId);
   const cardProps = (source: Source) => ({
-    onMouseEnter: () => look(all.find((s) => "slot" in source && s.index === source.slot)?.entry?.userCardId),
+    onMouseEnter: () => preview(source),
+    onFocus: () => preview(source),
     role: "button",
     tabIndex: 0,
     onClick: (_ev: MouseEvent<HTMLElement>) => {
@@ -336,7 +340,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
         <h2>Seçili oyuncu</h2>
         {focused?.entry ? (
           <>
-            <div className="board-focus-card"><CardThumb card={focused.entry.card} /></div>
+            <div className="board-focus-card"><CardThumb card={focused.entry.card} attributes={focused.entry.card.attributes} /></div>
             <strong>{focused.entry.card.player_name}</strong>
             <p>{focused.entry.card.positions_raw.split(" ")[0]} · {focused.entry.card.ovr} OVR · {focused.entry.card.card_category}</p>
             <dl>

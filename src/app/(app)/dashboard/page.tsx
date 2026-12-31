@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@/server/db/client";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
+import { readBetPanel } from "@/server/modules/bets/service";
 import { getClaimStatuses } from "@/server/modules/claims/service";
 import { CLAIM_CONFIG } from "@/server/modules/claims/claim-rules";
 import { getDailyTasks, getWeeklyTasks } from "@/server/modules/tasks/service";
@@ -25,12 +26,13 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [cards, status, tasks, squad, weekly] = await Promise.all([
+  const [cards, status, tasks, squad, weekly, bets] = await Promise.all([
     prisma.userCard.count({ where: { ownerId: user.id } }),
     getClaimStatuses(user.id),
     getDailyTasks(user.id),
     getSquad(user.id),
     getWeeklyTasks(user.id),
+    readBetPanel(user.id).catch(() => null),
   ]);
 
   const starterOvrs = squad.slots.slice(0, STARTER_COUNT).flatMap((s) => (s ? [s.card.ovr] : []));
@@ -69,6 +71,7 @@ export default async function DashboardPage() {
       claims={claims}
       tasks={tasks}
       weekly={weekly}
+      bets={bets}
     />
   );
 }

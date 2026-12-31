@@ -23,6 +23,11 @@ async function friendIds(userId: string): Promise<string[]> {
 /** Matches still open for betting (own and friends'), and the player's latest bets. */
 export async function listBets(userId: string) {
   await settleBets(userId);
+  return readBetPanel(userId);
+}
+
+/** Read-only first render. Settlement stays in the existing API. */
+export async function readBetPanel(userId: string) {
   const people = [userId, ...(await friendIds(userId))];
   const [matches, mine] = await Promise.all([
     prisma.match.findMany({

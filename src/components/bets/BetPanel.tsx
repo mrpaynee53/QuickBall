@@ -14,9 +14,9 @@ const SIGN = { home: "1", draw: "X", away: "2" } as const;
 const odds = (n: number) => (n / 100).toFixed(2);
 
 /** 1-X-2 bets. With `matchId`, only that match (the lobby); otherwise all open matches and the latest bets. */
-export function BetPanel({ matchId }: { matchId?: string }) {
+export function BetPanel({ matchId, initialData = null }: { matchId?: string; initialData?: BetList | null }) {
   const router = useRouter();
-  const [data, setData] = useState<BetList | null>(null);
+  const [data, setData] = useState<BetList | null>(initialData);
   const [stake, setStake] = useState(1000);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

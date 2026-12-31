@@ -15,6 +15,7 @@ export function DashboardView(p: {
   userId: string; displayName: string; clubName: string | null; clubLogo: string | null; coins: number; cards: number;
   rating: number | null; chemistry: number; starters: number; formation: string; claims: ClaimInfo[];
   tasks: DailyTasksData & { rewardClaimed?: boolean };
+  bets: Parameters<typeof BetPanel>[0]["initialData"];
   weekly: Parameters<typeof WeeklyTasks>[0]["data"];
 }) {
   // One clear next step for the player.
@@ -59,7 +60,7 @@ export function DashboardView(p: {
 
       <div className="dash-main">
         <ClaimPanel claims={p.claims} />
-        <BetPanel />
+        <BetPanel initialData={p.bets} />
       </div>
       <div className="dash-side">
         <DailyTasks data={p.tasks} />
