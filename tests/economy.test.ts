@@ -10,7 +10,7 @@ const DESIGN_TABLE: [number, number][] = [
   [64, 1000], [65, 1000], [70, 1000], [71, 1500], [72, 2000], [73, 2500], [74, 3000], [75, 4000],
   [76, 5700], [77, 8200], [78, 11700], [79, 16700], [80, 25000], [81, 32000], [82, 42000],
   [83, 55000], [84, 72000], [85, 100000], [86, 140000], [87, 200000], [88, 290000], [89, 420000],
-  [90, 600000], [91, 900000], [92, 1350000], [93, 2000000], [94, 3000000], [95, 4500000],
+  [90, 600000], [91, 900000], [92, 1350000], [93, 2000000], [94, 3000000], [95, 4500000], [96, 6000000],
 ];
 
 test("starting balance is 100,000", () => {
@@ -41,8 +41,8 @@ test("values never go down as OVR goes up", () => {
   for (let ovr = 2; ovr <= 95; ovr++) assert.ok(cardReferenceValue(ovr) >= cardReferenceValue(ovr - 1));
 });
 
-test("OVR outside 1-95 is rejected instead of guessed", () => {
-  for (const bad of [0, -1, 96, 100, 70.5, Number.NaN]) assert.throws(() => cardReferenceValue(bad), RangeError);
+test("OVR outside the defined tiers is rejected instead of guessed", () => {
+  for (const bad of [0, -1, 97, 100, 70.5, Number.NaN]) assert.throws(() => cardReferenceValue(bad), RangeError);
 });
 
 test("pack prices are the approved ones", () => {
@@ -55,7 +55,7 @@ test("pack prices are the approved ones", () => {
 test("pack pools: Special has no Icons and no standard cards", () => {
   assert.deepEqual([...PACKS.GOLD.categories], ["GOLD"]);
   assert.deepEqual([...PACKS.ICONS.categories], ["ICON"]);
-  assert.deepEqual([...PACKS.SPECIAL.categories].sort(), ["HERO", "THUNDERSTRUCK", "TOTW", "UCL"]);
+  assert.deepEqual([...PACKS.SPECIAL.categories].sort(), ["HALL", "HERO", "SCREAM", "THUNDERSTRUCK", "TOTW", "UCL", "UNLEASHED", "WINTER"]);
 });
 
 test("parsePackType and parseIdempotencyKey reject bad input", () => {
@@ -88,6 +88,6 @@ test("real card file: average pack loss is about 20% (GAME_DESIGN.md section 9)"
 import { sellValueOrNull } from "../src/server/modules/economy/economy-logic.ts";
 test("sellValueOrNull: value in range, null outside", () => {
   assert.equal(sellValueOrNull(85), 85_000);
-  assert.equal(sellValueOrNull(96), null);
+  assert.equal(sellValueOrNull(97), null);
   assert.equal(sellValueOrNull(0), null);
 });

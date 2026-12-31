@@ -8,16 +8,16 @@ test("market price is the reference value (same as the pack value table)", () =>
   assert.equal(marketPrice(60), 1_000);
   assert.equal(marketPrice(95), 4_500_000);
   assert.equal(marketPrice(99), 10_000_000);
-  for (let ovr = 1; ovr <= 95; ovr++) assert.equal(marketPrice(ovr), cardReferenceValue(ovr));
+  for (let ovr = 1; ovr <= 96; ovr++) assert.equal(marketPrice(ovr), cardReferenceValue(ovr));
 });
 
 test("no price (not for sale) outside the value table", () => {
-  for (const bad of [0, -1, 96, 98, 100, 70.5, Number.NaN]) assert.equal(marketPrice(bad), null);
+  for (const bad of [0, -1, 97, 98, 100, 70.5, Number.NaN]) assert.equal(marketPrice(bad), null);
 });
 
 test("no commission, and buying then selling back always loses exactly the 15% sell difference", () => {
   assert.equal(MARKET_FEE_PERCENT, 0);
-  for (const ovr of [60, 71, 85, 90, 95, 99]) {
+  for (const ovr of [60, 71, 85, 90, 95, 96, 99]) {
     const price = marketPrice(ovr) as number;
     assert.equal(price - cardSellValue(ovr), price - Math.floor((price * 85) / 100));
     assert.ok(cardSellValue(ovr) < price);
@@ -34,8 +34,8 @@ import { hasActiveMarketFilters, marketQueryString, parseMarketQuery } from "../
 
 test("price range turns into the OVRs that fit it", () => {
   assert.deepEqual(ovrsInPriceRange(100_000, 100_000), [85]);
-  assert.deepEqual(ovrsInPriceRange(3_000_000, null), [94, 95, 99]);
-  assert.equal(ovrsInPriceRange(null, null).length, 96);
+  assert.deepEqual(ovrsInPriceRange(3_000_000, null), [94, 95, 96, 99]);
+  assert.equal(ovrsInPriceRange(null, null).length, 97);
   assert.deepEqual(ovrsInPriceRange(50_000_000, null), []);
   assert.equal(ovrsInPriceRange(null, 1_000).length, 70);
 });

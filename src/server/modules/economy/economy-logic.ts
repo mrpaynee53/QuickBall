@@ -35,16 +35,16 @@ const VALUE_FROM_71: Readonly<Record<number, number>> = {
   93: 2_000_000,
   94: 3_000_000,
   95: 4_500_000,
+  96: 6_000_000,
   99: 10_000_000, // owner decision
 };
 
-export const MAX_VALUED_OVR = 95;
+export const MAX_VALUED_OVR = 96;
 const FLOOR_VALUE = 1_000;
 
 /**
  * Reference value of a card. Depends only on OVR; card type adds nothing.
- * Throws for an OVR outside 1-95 instead of guessing a value: the design table stops at 95
- * ("No card above 95 OVR exists in the current pool"), so a higher card needs a design decision.
+ * Only 1–96 and the existing 99 editions have defined prices.
  */
 export function cardReferenceValue(ovr: number): number {
   if (!Number.isInteger(ovr) || ovr < 1 || (ovr > MAX_VALUED_OVR && ovr !== 99)) {

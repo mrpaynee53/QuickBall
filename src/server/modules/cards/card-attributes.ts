@@ -1,7 +1,9 @@
+import promos from "./promo-attributes.json" with { type: "json" };
 import data from "./card-attributes.json" with { type: "json" };
 import { grow, totalOf } from "./growth.ts";
 import { toCardViewData as present, type CardLike } from "../../../components/cards/card-adapter.ts";
 
+const promoIndex: Readonly<Record<string, string>> = promos;
 const index: Readonly<Record<string, string>> = data;
 type Edition = { id: string; positions: readonly string[]; ovr: number; baseOvr?: number };
 
@@ -87,7 +89,7 @@ const estimates = new Map<string, number[]>([
 
 export function cardPower(card: Edition) {
   const original = card.baseOvr ?? card.ovr;
-  const source = index[card.id];
+  const source = index[card.id] ?? promoIndex[card.id];
   const raw = typeof source === "string" ? source.match(/\d\d/g)?.map(Number) ?? [] : [];
   // Only K-prefixed editions expose keeper fields. Every other GK keeps
   // the imported PAC/SHO/PAS/DRI/DEF/PHY values exactly like the card.

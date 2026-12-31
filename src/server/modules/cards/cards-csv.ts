@@ -7,7 +7,7 @@
 
 import { GOLD_MIN_OVR, SILVER_MIN_OVR, parseCsv } from "./csv-import.ts";
 
-export const CARD_CATEGORIES = ["BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "HERO", "ICON"] as const;
+export const CARD_CATEGORIES = ["BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "HERO", "ICON", "WINTER", "SCREAM", "HALL", "UNLEASHED"] as const;
 export type CardCategoryValue = (typeof CARD_CATEGORIES)[number];
 export type CardPool = "STANDARD" | "SPECIAL" | "ICON";
 
@@ -19,6 +19,10 @@ export const POOL_BY_CATEGORY: Record<CardCategoryValue, CardPool> = {
   THUNDERSTRUCK: "SPECIAL",
   UCL: "SPECIAL",
   HERO: "SPECIAL",
+  WINTER: "SPECIAL",
+  SCREAM: "SPECIAL",
+  HALL: "SPECIAL",
+  UNLEASHED: "SPECIAL",
   ICON: "ICON",
 };
 

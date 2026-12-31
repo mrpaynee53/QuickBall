@@ -125,3 +125,50 @@
   background:#091624; border-radius:2cqw; padding-inline:3cqw; color:var(--warning,#ffd664);
 }
 .shell .is-board .fit-wrong .qb-mini .classic-name {color:var(--negative,#ff8787)}
+
+/* Seasonal editions share the regular card geometry and stat grid. */
+.pc.classic:is(.pc--winter,.pc--scream,.pc--hall,.pc--unleashed) {
+  --ink:#fff9ec;
+  --paper:linear-gradient(145deg,var(--pc-bg-kit),#090e1e 85%);
+}
+.pc.classic.pc--winter {
+  --pc-bg-kit:#08507e; --rim:#a2f8ff; --ink:#ecffff;
+  --paper:linear-gradient(152deg,#05224d,#166f95 41%,#05244f 75%,#074b72);
+}
+.pc--winter .classic-top {
+  background:repeating-conic-gradient(from 15deg at 70% 60%,#baffff47 0deg 3deg,transparent 3deg 30deg),
+    radial-gradient(circle at 70% 55%,#e8ffff,#38cbeb 28%,transparent 59%);
+}
+.pc--winter .classic-top::before {
+  border-radius:0; transform:rotate(45deg); border:1cqw solid #caffffb0;
+  outline:3cqw double #adffff7a; outline-offset:4cqw;
+}
+.pc.classic.pc--scream { --pc-bg-kit:#341329; --rim:#ff963c; --ink:#ffedc6; }
+.pc--scream .classic-top {
+  background:radial-gradient(circle at 68% 55%,#ffda7a 0 24%,#ff781a 25% 37%,#cc370c 38%,transparent 58%),
+    linear-gradient(155deg,#180929,#651632);
+}
+.pc--scream .classic-top::before {
+  inset:0; width:100%; border:0; outline:0; border-radius:0;
+  background:repeating-linear-gradient(109deg,transparent 0 10%,#210d21 11% 14%);
+  clip-path:polygon(0 60%,46% 93%,100% 43%,100% 100%,0 100%);
+}
+.pc.classic.pc--hall { --pc-bg-kit:#791b32; --rim:#ffd77f; }
+.pc--hall .classic-top {
+  background:repeating-radial-gradient(ellipse at 67% 90%,transparent 0 5cqw,#f9c36a55 5.2cqw 5.7cqw),
+    linear-gradient(120deg,#360a1b,#a12a44 56%,#480e29);
+}
+.pc--hall .classic-top::before {
+  border-radius:50% 50% 0 0; border:1.5cqw double var(--rim); outline:0; left:32%; width:68%;
+}
+.pc.classic.pc--unleashed { --pc-bg-kit:#8f1423; --rim:#ffb244; }
+.pc--unleashed .classic-top {
+  background:repeating-conic-gradient(from 30deg at 64% 110%,#ffcc6722 0deg 6deg,transparent 7deg 14deg),
+    radial-gradient(ellipse at 68% 90%,#ffce46,#f33714 47%,#40091a 78%);
+}
+.pc--unleashed .classic-top::before {
+  border:0; outline:0; inset:0; width:100%; border-radius:0;
+  background:linear-gradient(#ff542400,#ffc53a);
+  clip-path:polygon(0 92%,23% 67%,18% 85%,47% 39%,41% 63%,80% 5%,75% 49%,100% 17%,87% 78%,100% 61%,100% 100%,0 100%);
+}
+.pc--unleashed .classic-id small { font-size:5cqw; }

@@ -42,6 +42,10 @@ const CATEGORY_LABELS: Record<string, string> = {
   THUNDERSTRUCK: "Thunderstruck",
   UCL: "UCL",
   HERO: "Hero",
+  WINTER: "Winter Wildcards",
+  SCREAM: "Ultimate Scream",
+  HALL: "Hall of FUT",
+  UNLEASHED: "Hall of FUT Unleashed",
   ICON: "Icon",
 };
 

@@ -55,7 +55,7 @@ test("same league now gives a yellow link: Robertson (Scotland, Spurs) and a Wes
 });
 
 test("every category is passed through", () => {
-  for (const c of ["BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "HERO", "ICON"] as const) {
+  for (const c of ["BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "HERO", "ICON", "WINTER", "SCREAM", "HALL", "UNLEASHED"] as const) {
     assert.equal(toCardViewData({ ...base, category: c }).card_category, c);
   }
 });
