@@ -55,7 +55,7 @@ test("pack prices are the approved ones", () => {
 test("pack pools: Special has no Icons and no standard cards", () => {
   assert.deepEqual([...PACKS.GOLD.categories], ["GOLD"]);
   assert.deepEqual([...PACKS.ICONS.categories], ["ICON"]);
-  assert.deepEqual([...PACKS.SPECIAL.categories].sort(), ["THUNDERSTRUCK", "TOTW", "UCL"]);
+  assert.deepEqual([...PACKS.SPECIAL.categories].sort(), ["HERO", "THUNDERSTRUCK", "TOTW", "UCL"]);
 });
 
 test("parsePackType and parseIdempotencyKey reject bad input", () => {
@@ -74,8 +74,8 @@ test("parsePackType and parseIdempotencyKey reject bad input", () => {
 test("real card file: average pack loss is about 20% (GAME_DESIGN.md section 9)", () => {
   const csv = readRoster();
   const { cards } = parseCardsCsv(csv);
-  assert.equal(cards.length, 19_815);
-  const expected: Record<string, number> = { GOLD: 1975, SPECIAL: 600, ICONS: 240 };
+  assert.equal(cards.length, 19_818);
+  const expected: Record<string, number> = { GOLD: 1975, SPECIAL: 600, ICONS: 243 };
   for (const pack of Object.values(PACKS)) {
     const pool = cards.filter((c) => (pack.categories as readonly string[]).includes(c.category));
     assert.equal(pool.length, expected[pack.id], `${pack.id} pool size`);

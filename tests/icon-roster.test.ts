@@ -12,7 +12,8 @@ test("new Icons have unique editions, portraits and consistent owned-copy power"
   assert.ok(ok);
   const art: Record<string,string> = portraits;
   for (const [name, pos, ovr, total] of [
-    ["neymar","LW",91,485], ["ricardo quaresma","RW",88,460], ["luis suarez","ST",92,490],
+    ["neymar","LW",91,485], ["ricardo quaresma","RW",88,460], ["luis suarez","ST",93,496],
+    ["robert lewandowski","ST",92,490],
     ["arjen robben","RW",91,480], ["david villa","ST",90,475], ["mesut ozil","CAM",90,470],
     ["edinson cavani","ST",88,468],
     ["adriano","ST",88,470], ["alex de souza","CAM",88,465], ["juninho pernambucano","CM",88,465],
@@ -140,5 +141,20 @@ test("Icon ratings retain their edition keys and Dani Alves stays below Cafu", (
   const cafu = byId.get("icon_cafu_91_false")!;
   for (const level of [0, 1, 2, 3]) {
     assert.ok(cardPower(upgraded(alves, level)).power < cardPower(upgraded(cafu, level)).power);
+  }
+});
+
+test("99 Icons match the existing 550 power tier with dedicated art", () => {
+  const { cards } = parseCardsCsv(readRoster());
+  const art: Record<string, string> = portraits;
+  for (const [name, pos] of [["lionel messi", "RW CAM ST RM"], ["cristiano ronaldo", "ST LW RW"]]) {
+    const icons = cards.filter(c => c.normName === name && c.category === "ICON");
+    assert.equal(icons.length, 1);
+    const [card] = icons;
+    assert.equal(card.ovr, 99);
+    assert.deepEqual(card.positions, pos.split(" "));
+    assert.equal(cardPower(card).power, 550);
+    assert.equal(cardPower(card).estimated, false);
+    assert.equal(readFileSync(new URL("../public" + art[card.id], import.meta.url)).toString("ascii", 8, 12), "WEBP");
   }
 });

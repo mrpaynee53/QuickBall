@@ -409,7 +409,7 @@ export const PRESTIGE_ROSTERS: readonly { name: string; squad: readonly BotPlaye
     ["RM", "Santiago Rodríguez", 73, "silver_santiago_rodriguez_73_false"],
     ["CAM", "Rodrigo Zalazar", 82, "gold_rodrigo_zalazar_82_false"],
     ["CAM", "Enzo Francescoli", 88, "icon_enzo_francescoli_88_false"],
-    ["ST", "Luis Suárez", 92, "icon_luis_suarez_92_false"],
+    ["ST", "Luis Suárez", 93, "icon_luis_suarez_92_false"],
     ["ST", "Diego Forlán", 88, "icon_diego_forlan_88_false"],
     ["GK", "Thiago Cardozo", 76, "gold_thiago_cardozo_76_false"],
     ["RB", "Leandro Lozano", 76, "gold_leandro_lozano_76_false"],
@@ -649,7 +649,7 @@ export const PRESTIGE_ROSTERS: readonly { name: string; squad: readonly BotPlaye
     ["RB", "Carlos Alberto", 91, "icon_carlos_alberto_91_false"],
     ["CM", "Federico Valverde", 87, "gold_federico_valverde_87_false"],
     ["CAM", "Orbelín Pineda", 86, "thunderstruck_orbelin_pineda_86_false"],
-    ["ST", "Luis Suárez", 92, "icon_luis_suarez_92_false"],
+    ["ST", "Luis Suárez", 93, "icon_luis_suarez_92_false"],
   ] },
   { name: "Serie A Yıldızları", squad: [ // 37
     ["GK", "Łukasz Skorupski", 83, "totw_lukasz_skorupski_83_false"],
