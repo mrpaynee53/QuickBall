@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LiveMatchBanner } from "@/components/matches/LiveMatchBanner";
 import { formatCoins } from "@/lib/format";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { DRAFT_COINS, DRAFT_ENTRY, DRAFT_ROUNDS } from "@/server/modules/draft/draft-logic";
@@ -25,7 +24,6 @@ export default async function MatchesPage() {
         <p>Modunu seç, sahaya çık.</p>
         <Link className="btn btn-secondary btn-small" href="/matches/history">Maç geçmişi</Link>
       </div>
-      <LiveMatchBanner />
       <div className="modes">
         <Link className="mode mode-career" href="/matches/career">
           {/* eslint-disable-next-line @next/next/no-img-element */}

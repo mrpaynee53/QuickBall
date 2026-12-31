@@ -6,13 +6,13 @@ import { getLiveCampaignMatchId } from "@/server/modules/matches/campaign-servic
 import { getUnread } from "@/server/modules/social/messages";
 import { jsonError } from "@/server/http";
 
-/** Polled by every open page: a match to jump to, the match in progress and the unread badge. */
+/** Polled by every open page: the match in progress and the unread badge. */
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return jsonError("Giriş yapmalısın.", 401);
   await settleBets(user.id);
   const [matchId, campaignId, unread] = await Promise.all([getLiveMatchId(user.id), getLiveCampaignMatchId(user.id), getUnread(user.id)]);
-  // matchId: friend match, the watcher opens it once. live: link for the "match in progress" sign (never auto-opened for campaign).
+  // matchId: friend match, used for online matches. live: link for the "match in progress" sign (never auto-opened for campaign).
   const live = matchId ? `/matches/${matchId}` : campaignId ? `/matches/campaign/${campaignId}` : null;
   return NextResponse.json({ matchId, live, coins: user.coins, ...unread });
 }
