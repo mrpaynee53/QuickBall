@@ -1,3 +1,4 @@
+import { GIFT_SOURCE } from "./new-year";
 // Unopened packs (match rewards): list them and open one. Server only.
 // Opening draws a card from the pack's pool exactly like a bought pack (equal probability per card) and leaves it as a
 // PENDING opening: Keep or Sell, same as always. The pack is marked opened in the same transaction, so it opens once.
@@ -18,7 +19,7 @@ export async function listUnopenedPacks(userId: string): Promise<OwnedPackRow[]>
     orderBy: { createdAt: "asc" },
     select: { id: true, pack: true, source: true },
   });
-  return rows.map((r) => ({ id: r.id, name: PACKS[r.pack].name, from: r.source.startsWith("daily:") ? "Günlük görev ödülü" : r.source.startsWith("draft:") ? "Draft ödülü" : "Maç ödülü" }));
+  return rows.map((r) => ({ id: r.id, name: PACKS[r.pack].name, from: r.source.startsWith(GIFT_SOURCE) ? "2027 Yılbaşı Hediyesi" : r.source.startsWith("daily:") ? "Günlük görev ödülü" : r.source.startsWith("draft:") ? "Draft ödülü" : "Maç ödülü" }));
 }
 
 export async function openOwnedPack(userId: string, packId: string): Promise<Result<{ openingId: string }>> {

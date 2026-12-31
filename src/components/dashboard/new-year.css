@@ -1,0 +1,30 @@
+.ny-gift {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 22px;
+  margin-bottom: 16px;
+  color: #fff;
+  background: radial-gradient(ellipse at 10% 115%, #087b78, transparent 52%),
+    linear-gradient(110deg, #132448, #171639 75%, #362350);
+  border: 1px solid #ffd881aa;
+  border-radius: 16px;
+}
+.ny-gift strong { font: italic 800 clamp(22px, 3vw, 32px)/1.1 var(--font-head); color: #ffe097; }
+.ny-gift p { font-size: 14px; margin: 5px 0 0; }
+.ny-gift .btn { margin-left: auto; white-space: nowrap; }
+.ny-packs { flex: 0 0 126px; height: 94px; position: relative; }
+.ny-packs svg { width: 60px; position: absolute; left: 33px; transform-origin: bottom; }
+.ny-packs svg:first-child { transform: translate(-22px, 3px) rotate(-15deg) scale(.86); }
+.ny-packs svg:last-child { transform: translate(22px, 3px) rotate(15deg) scale(.86); }
+.ny-packs svg:nth-child(2) { z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .ny-received .ny-packs { animation: ny-pop .55s ease-out; }
+  @keyframes ny-pop { 45% { transform: translateY(-7px) scale(1.1); filter: drop-shadow(0 0 10px #ffd777); } }
+}
+@media (max-width: 680px) {
+  .ny-gift { flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .ny-gift > div:nth-child(2) { flex: 1 1 130px; }
+  .ny-packs { flex-basis: 100px; transform: scale(.8); margin-left: -10px; }
+  .ny-gift .btn { width: 100%; }
+}
