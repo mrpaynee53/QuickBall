@@ -51,6 +51,16 @@
   --pc-border: #4fc3f7; --pc-accent: #81d4fa; --pc-text: #ffffff; --pc-sub: #90caf9;
   --pc-badge: rgba(4, 11, 36, 0.88); --pc-glow: rgba(79, 195, 247, 0.35);
 }
+.pc--hero {
+  --pc-bg: linear-gradient(145deg, #231339, #502564 50%, #221636 78%, #083e4b);
+  --pc-border: #ffb669;
+  --pc-text: #fff6de;
+  --pc-glow: #18cdc33d;
+}
+.pc--hero .classic-top {
+  background: repeating-conic-gradient(from 6deg at 65% 73%, #ffbc601f 0deg 7deg, transparent 7deg 18deg),
+    radial-gradient(circle at 65% 73%, #ff9a44 0 26%, #ffd494 26% 28%, #138986 28% 45%, transparent 45%);
+}
 .pc--icon {
   --pc-bg: linear-gradient(155deg, #faf6ee 0%, #e5d8be 52%, #c9b58e 100%);
   --pc-border: #c59b27; --pc-accent: #9e7716; --pc-text: #241b09; --pc-sub: #5c4619;

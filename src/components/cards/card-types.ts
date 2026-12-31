@@ -7,6 +7,7 @@ export type CardCategory =
   | "TOTW"
   | "THUNDERSTRUCK"
   | "UCL"
+  | "HERO"
   | "ICON";
 
 export interface QuickballCardData {

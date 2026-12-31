@@ -76,6 +76,7 @@ enum CardCategory {
   TOTW
   THUNDERSTRUCK
   UCL
+  HERO
   ICON
 }
 
