@@ -307,7 +307,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
                   onClick={e => {
                     if (!busy && (e.detail === 0 || !held.current)) void send("pick", card.card_key);
                   }}>
-                  <CardThumb card={card} />
+                  <CardThumb card={card} attributes={card.attributes} />
                   <strong style={{color:"var(--accent, #bcfc42)"}}>Güç {card.power}{card.estimated ? " (tahmini)" : ""}</strong>
                 </button>
               </div>
@@ -383,7 +383,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
             <h2>Seçili oyuncu</h2>
             {focused?.card ? (
               <>
-                <div className="board-focus-card"><CardThumb card={focused.card} /></div>
+                <div className="board-focus-card"><CardThumb card={focused.card} attributes={focused.card.attributes} /></div>
                 <strong>{focused.card.player_name}</strong>
                 <p>{focused.card.positions_raw.split(" ")[0]} · {focused.card.ovr} OVR · {focused.card.card_category} · Güç {focused.card.power}{focused.card.estimated ? " (tahmini)" : ""}</p>
                 <dl>

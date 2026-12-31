@@ -33,23 +33,27 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
 
   return (
     <div className="level-page">
-      {level > 1 ? (
-        <Link className="btn btn-secondary level-arrow is-prev" href={`/matches/level/${level - 1}`} aria-label="Önceki bot" title="Önceki bot">
-          ‹
-        </Link>
-      ) : null}
-      {level < CAMPAIGN_LEVELS && (level !== 50 || team.cleared) ? (
-        <Link className="btn btn-secondary level-arrow is-next" href={`/matches/level/${level + 1}`} aria-label="Sonraki bot" title="Sonraki bot">
-          ›
-        </Link>
-      ) : null}
-      <div className="campaign-head">
-        <BotEmblem club={team.emblem} big />
-        <div>
-          <span className="badge">{levelLabel(team.level)}{team.level > CHAPTER_SIZE && " · +3 OVR"}{team.cleared ? " ✓" : ""}</span>
-          <h1>{team.name}</h1>
-          <Link href={team.level > CHAPTER_SIZE ? "/matches/career?bolum=2" : "/matches/career?bolum=1"}>‹ Level yolu</Link>
+      <div className="level-header">
+        <div className="campaign-head">
+          <BotEmblem club={team.emblem} big />
+          <div>
+            <span className="badge">{levelLabel(team.level)}{team.level > CHAPTER_SIZE && " · +3 OVR"}{team.cleared ? " ✓" : ""}</span>
+            <h1>{team.name}</h1>
+            <Link href={team.level > CHAPTER_SIZE ? "/matches/career?bolum=2" : "/matches/career?bolum=1"}>‹ Level yolu</Link>
+          </div>
         </div>
+        <nav className="level-controls" aria-label="Rakip seçimi">
+          {level > 1 ? (
+            <Link className="level-arrow is-prev" href={`/matches/level/${level - 1}`} aria-label="Önceki bot" title="Önceki bot">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </Link>
+          ) : null}
+          {level < CAMPAIGN_LEVELS && (level !== 50 || team.cleared) ? (
+            <Link className="level-arrow is-next" href={`/matches/level/${level + 1}`} aria-label="Sonraki bot" title="Sonraki bot">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </Link>
+          ) : null}
+        </nav>
       </div>
 
       <dl className="side-stats level-stats">
