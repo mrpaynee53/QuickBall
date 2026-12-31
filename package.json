@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && prisma migrate deploy && node scripts/import-cards.ts --write && next build",
+    "build": "prisma generate && npm test && (if [ \"$VERCEL_ENV\" = production ]; then prisma migrate deploy && node scripts/import-cards.ts --write; else node scripts/import-cards.ts; fi) && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/**/*.test.ts\"",

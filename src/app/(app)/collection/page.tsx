@@ -41,6 +41,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   TOTW: "TOTW",
   THUNDERSTRUCK: "Thunderstruck",
   UCL: "UCL",
+  HERO: "Hero",
   ICON: "Icon",
 };
 

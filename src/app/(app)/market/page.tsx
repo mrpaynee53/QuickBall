@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Market" };
 export const dynamic = "force-dynamic";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  BRONZE: "Bronze", SILVER: "Silver", GOLD: "Gold", TOTW: "TOTW", THUNDERSTRUCK: "Thunderstruck", UCL: "UCL", ICON: "Icon",
+  BRONZE: "Bronze", SILVER: "Silver", GOLD: "Gold", TOTW: "TOTW", THUNDERSTRUCK: "Thunderstruck", UCL: "UCL", HERO: "Hero", ICON: "Icon",
 };
 
 export default async function MarketPage({ searchParams }: { searchParams: Promise<RawParams> }) {

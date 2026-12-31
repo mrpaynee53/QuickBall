@@ -23,7 +23,7 @@ export type CardLike = {
 };
 
 const KNOWN: ReadonlySet<string> = new Set<CardCategory>([
-  "BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "ICON",
+  "BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "HERO", "ICON",
 ]);
 
 /** Only same-site paths ("/cards/x.png") and https URLs are accepted as an image source. */

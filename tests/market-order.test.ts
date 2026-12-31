@@ -20,3 +20,12 @@ test("market ranks whole OVR groups by six stats before pagination", () => {
   assert.equal(ratingWindow(groups, 999, 2).page, 3);
   assert.deepEqual(ratingWindow([], 1, 2).ratings, []);
 });
+
+test("market handles newer editions already stored in the database", () => {
+  const cards = [
+    { id: "icon_robert_lewandowski_92_false", ovr: 92 },
+    { id: "icon_cristiano_ronaldo_99_false", ovr: 99 },
+    { id: "icon_lionel_messi_99_false", ovr: 99 },
+  ];
+  assert.deepEqual(rankedIds(cards, 0, 3), [cards[1].id, cards[2].id, cards[0].id]);
+});

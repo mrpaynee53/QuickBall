@@ -55,7 +55,7 @@ test("pack prices are the approved ones", () => {
 test("pack pools: Special has no Icons and no standard cards", () => {
   assert.deepEqual([...PACKS.GOLD.categories], ["GOLD"]);
   assert.deepEqual([...PACKS.ICONS.categories], ["ICON"]);
-  assert.deepEqual([...PACKS.SPECIAL.categories].sort(), ["THUNDERSTRUCK", "TOTW", "UCL"]);
+  assert.deepEqual([...PACKS.SPECIAL.categories].sort(), ["HERO", "THUNDERSTRUCK", "TOTW", "UCL"]);
 });
 
 test("parsePackType and parseIdempotencyKey reject bad input", () => {
