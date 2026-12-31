@@ -9,7 +9,7 @@ test("approved editions use the same six values for details and matches", () => 
     ["icon_paul_pogba_89_false",89,"CM","768491877088",496],
     ["icon_sergen_yalcin_86_false",86,"CAM","788993924367",462],
   ] as const) {
-    const card = { id, ovr, positions:[pos], playerName:id, isHolo:false, category:"ICON" as const };
+    const card = { id, ovr, positions:[pos], playerName:id, isHolo:false, category: id === "icon_sergen_yalcin_86_false" ? "HERO" as const : "ICON" as const };
     const view = toCardViewData(card);
     assert.equal(view.attributes, fields);
     assert.equal(view.estimated, false);
