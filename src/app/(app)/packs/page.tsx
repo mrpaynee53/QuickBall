@@ -5,8 +5,7 @@ import { sellValueOrNull } from "@/server/modules/economy/economy-logic";
 import { listUnopenedPacks } from "@/server/modules/packs/inventory-service";
 import { PACKS, PACK_TYPES } from "@/server/modules/packs/pack-logic";
 import { getPendingOpening } from "@/server/modules/packs/service";
-import { toCardViewData } from "@/components/cards/card-adapter";
-import { toCardViewData as withStats } from "@/server/modules/cards/card-attributes";
+import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { PackArea, type PackInfo } from "@/components/packs/PackArea";
 
 export const metadata: Metadata = { title: "Paketler" };
@@ -32,7 +31,7 @@ export default async function PacksPage({ searchParams }: { searchParams: Promis
         pack: opening.pack,
         packName: PACKS[opening.pack].name,
         sellValue: sellValueOrNull(opening.card.ovr),
-        card: opening.card.category === "GOLD" ? withStats(opening.card) : toCardViewData(opening.card),
+        card: toCardViewData(opening.card),
       }
     : null;
 
