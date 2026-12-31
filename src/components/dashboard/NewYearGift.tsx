@@ -1,50 +1,81 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { postJson } from "@/lib/post-json";
 import { PackArt } from "@/components/packs/PackArt";
 import "./new-year.css";
 
-export function NewYearGift({ now, start, end, claimed }: {
-  now: number; start: number; end: number; claimed: boolean;
-}) {
+function collect() {
+  return postJson<{ added: number }>("/api/new-year", {});
+}
+
+export function NewYearGift({ userId, claimed }: { userId: string; claimed: boolean }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const pending = useRef<ReturnType<typeof collect> | null>(null);
+  const [state, setState] = useState<"waiting" | "added" | "previous" | "error" | "closed">("waiting");
   const [error, setError] = useState("");
+  const seenKey = "quickball:2027:greeting:" + userId;
+
   useEffect(() => {
-    const timer = setTimeout(() => router.refresh(), (now < start ? start : end) - now + 500);
-    return () => clearTimeout(timer);
-  }, [now, start, end, router]);
+    if (state !== "waiting") return;
+    if (claimed) {
+      // The browser remembers only the greeting. Entitlement always comes from the server.
+      try { if (localStorage.getItem(seenKey)) return; } catch { return; }
+      setState("previous");
+      return;
+    }
+    let active = true;
+    pending.current ??= collect();
+    pending.current.then(result => {
+      if (!active) return;
+      pending.current = null;
+      if (!result.ok) {
+        setError(result.error);
+        setState("error");
+        return;
+      }
+      setState(result.body.added > 0 ? "added" : "previous");
+      router.refresh();
+    });
+    return () => { active = false; };
+  }, [claimed, router, seenKey, state]);
 
-  if (now < start) return null;
-  const received = done || claimed;
-  async function collect() {
-    setBusy(true);
-    setError("");
-    const res = await postJson<{ added: number }>("/api/new-year", {});
-    setBusy(false);
-    if (!res.ok) return setError(res.error);
-    setDone(true);
-    router.refresh();
-  }
+  useEffect(() => {
+    if (state === "waiting" || state === "closed") return;
+    dialog.current?.showModal();
+    if (state !== "error") {
+      try { localStorage.setItem(seenKey, "1"); } catch { /* Storage is optional. */ }
+    }
+  }, [state, seenKey]);
 
+  if (state === "waiting" || state === "closed") return null;
   return (
-    <section className={received ? "ny-gift ny-received" : "ny-gift"} aria-label="2027 yılbaşı hediyesi">
+    <dialog ref={dialog} className="ny-gift" aria-labelledby="ny-title" onClose={() => setState("closed")}>
+      <button type="button" className="ny-close" aria-label="Kapat" onClick={() => dialog.current?.close()}>×</button>
+      <div className="ny-year">QUICKBALL · 2027</div>
+      <h2 id="ny-title">Mutlu yıllar!</h2>
+      <p>Yeni yılda kadron hayalindeki gibi, son dakika golleri de hep senin olsun!</p>
       <div className="ny-packs" aria-hidden="true">
         <PackArt pack="GOLD" /><PackArt pack="ICONS" /><PackArt pack="SPECIAL" />
       </div>
-      <div aria-live="polite">
-        <strong>{received ? "Yılbaşı hediyeni aldın!" : "Mutlu yıllar, 2027!"}</strong>
-        <p>1 Gold Pack · 1 Special Pack · 1 Icon Pack</p>
-        {error && <p role="alert">{error}</p>}
-      </div>
-      {received ? <Link className="btn btn-primary" href="/packs">Paketlere git →</Link> :
-        <button className="btn btn-primary" type="button" disabled={busy} onClick={collect}>
-          {busy ? "Ekleniyor…" : "Hediyeni al"}
-        </button>}
-    </section>
+      {state === "error" ? (
+        <>
+          <p role="alert">{error}</p>
+          <button className="btn btn-primary" type="button" onClick={() => {
+            setState("waiting");
+          }}>Tekrar dene</button>
+        </>
+      ) : (
+        <>
+          <strong>{state === "added" ? "Yılbaşı hediyen hesabına eklendi!" : "Yılbaşı hediyen daha önce hesabına eklendi."}</strong>
+          <p>1 Gold Pack · 1 Special Pack · 1 Icon Pack</p>
+          <Link className="btn btn-primary" href="/packs" onClick={() => dialog.current?.close()}>Paketlere git →</Link>
+        </>
+      )}
+      <button className="ny-dismiss" type="button" onClick={() => dialog.current?.close()}>Oyuna devam et</button>
+    </dialog>
   );
 }

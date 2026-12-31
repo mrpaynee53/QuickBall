@@ -1,30 +1,36 @@
-.ny-gift {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 22px;
-  margin-bottom: 16px;
+dialog.ny-gift {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(440px, 92vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 32px 24px 18px;
   color: #fff;
-  background: radial-gradient(ellipse at 10% 115%, #087b78, transparent 52%),
-    linear-gradient(110deg, #132448, #171639 75%, #362350);
-  border: 1px solid #ffd881aa;
-  border-radius: 16px;
+  text-align: center;
+  border: 1px solid #f8cf7d;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 45%, #165460, transparent 63%),
+    linear-gradient(145deg, #162845, #071325 60%, #241836);
+  box-shadow: 0 24px 90px #0009;
 }
-.ny-gift strong { font: italic 800 clamp(22px, 3vw, 32px)/1.1 var(--font-head); color: #ffe097; }
-.ny-gift p { font-size: 14px; margin: 5px 0 0; }
-.ny-gift .btn { margin-left: auto; white-space: nowrap; }
-.ny-packs { flex: 0 0 126px; height: 94px; position: relative; }
-.ny-packs svg { width: 60px; position: absolute; left: 33px; transform-origin: bottom; }
-.ny-packs svg:first-child { transform: translate(-22px, 3px) rotate(-15deg) scale(.86); }
-.ny-packs svg:last-child { transform: translate(22px, 3px) rotate(15deg) scale(.86); }
+.ny-gift::backdrop { background: #020812cb; backdrop-filter: blur(5px); }
+.ny-close, .ny-dismiss { color: #d6e5f9; cursor: pointer; background: transparent; border: 0; }
+.ny-close { position: absolute; top: 6px; right: 6px; font-size: 26px; width: 44px; height: 44px; }
+.ny-year { font: 800 14px var(--font-head); letter-spacing: .22em; color: #ffdb86; }
+.ny-gift h2 { margin: 7px 0; font: italic 900 clamp(38px, 9vw, 54px)/1 var(--font-head); text-transform: uppercase; }
+.ny-gift p { margin: 8px auto 0; max-width: 320px; color: #dbeaff; font-size: 14px; line-height: 1.45; }
+.ny-gift strong { color: #ffe19b; font-size: 17px; }
+.ny-gift .btn { margin-top: 22px; width: 100%; }
+.ny-dismiss { display: block; margin: 6px auto 0; padding: 12px; font-weight: 600; }
+.ny-packs { position: relative; width: 100%; height: clamp(100px, 23dvh, 168px); margin: 14px auto 22px; }
+.ny-packs svg { position: absolute; height: 100%; width: auto; left: 50%; top: 0; translate: -50% 0; transform-origin: bottom; filter: drop-shadow(0 6px 6px #0006); }
+.ny-packs svg:first-child { transform: translateX(-48%) rotate(-15deg) scale(.85); }
+.ny-packs svg:last-child { transform: translateX(48%) rotate(15deg) scale(.85); }
 .ny-packs svg:nth-child(2) { z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .ny-received .ny-packs { animation: ny-pop .55s ease-out; }
-  @keyframes ny-pop { 45% { transform: translateY(-7px) scale(1.1); filter: drop-shadow(0 0 10px #ffd777); } }
-}
-@media (max-width: 680px) {
-  .ny-gift { flex-wrap: wrap; gap: 10px; padding: 12px; }
-  .ny-gift > div:nth-child(2) { flex: 1 1 130px; }
-  .ny-packs { flex-basis: 100px; transform: scale(.8); margin-left: -10px; }
-  .ny-gift .btn { width: 100%; }
+  .ny-gift[open] .ny-packs { animation: ny-pop .55s ease-out; }
+  @keyframes ny-pop {
+    from { opacity: 0; transform: translateY(20px) scale(.68); }
+    65% { transform: translateY(-4px) scale(1.04); filter: drop-shadow(0 0 10px #ffd777); }
+  }
 }
