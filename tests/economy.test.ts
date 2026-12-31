@@ -47,7 +47,7 @@ test("OVR outside the defined tiers is rejected instead of guessed", () => {
 
 test("pack prices are the approved ones", () => {
   assert.equal(PACKS.GOLD.price, 27_000);
-  assert.equal(PACKS.SPECIAL.price, 240_000);
+  assert.equal(PACKS.SPECIAL.price, 280_000);
   assert.equal(PACKS.ICONS.price, 550_000);
   assert.deepEqual([...PACK_TYPES], ["GOLD", "SPECIAL", "ICONS"]);
 });
@@ -74,8 +74,8 @@ test("parsePackType and parseIdempotencyKey reject bad input", () => {
 test("real card file: average pack loss is about 20% (GAME_DESIGN.md section 9)", () => {
   const csv = readRoster();
   const { cards } = parseCardsCsv(csv);
-  assert.equal(cards.length, 19_815);
-  const expected: Record<string, number> = { GOLD: 1975, SPECIAL: 618, ICONS: 222 };
+  assert.equal(cards.length, 19_957);
+  const expected: Record<string, number> = { GOLD: 1975, SPECIAL: 760, ICONS: 222 };
   for (const pack of Object.values(PACKS)) {
     const pool = cards.filter((c) => (pack.categories as readonly string[]).includes(c.category));
     assert.equal(pool.length, expected[pack.id], `${pack.id} pool size`);

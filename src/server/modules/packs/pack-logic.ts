@@ -29,8 +29,8 @@ export const PACKS: Readonly<Record<PackTypeValue, PackDefinition>> = {
   SPECIAL: {
     id: "SPECIAL",
     name: "Special Pack",
-    price: 240_000,
-    description: "Hero, TOTW, UCL ve Thunderstruck türündeki özel kartlardan 1 kart. Icon çıkmaz.",
+    price: 280_000,
+    description: "Winter Wildcards, Ultimate Scream, Hall of FUT, Hero, TOTW, UCL ve Thunderstruck serilerinden 1 özel kart.",
     categories: SPECIAL_CATEGORIES,
   },
   ICONS: {
