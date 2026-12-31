@@ -102,7 +102,7 @@ export function PlayerCard({
   const parts = fullName.split(/\s+/);
   const last = parts.at(-1) ?? fullName;
   const name = squad ? last : fullName.length <= 16 ? fullName : parts.slice(-2).join(" ").length <= 15 ? parts.slice(-2).join(" ") : last;
-  const size = Math.max(6, Math.min(squad ? 13.5 : 14.5, 154 / Math.max(1,name.length)));
+  const size = Math.max(6, Math.min(squad ? 13.5 : 14.5, (isIcon || card.card_category === "HERO" ? 119 : 154) / Math.max(1,name.length)));
   const classes = [
     "pc classic",
     showStats ? "classic-stats" : "",
