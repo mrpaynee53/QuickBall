@@ -12,7 +12,7 @@ test("new Icons have unique editions, portraits and consistent owned-copy power"
   assert.ok(ok);
   const art: Record<string,string> = portraits;
   for (const [name, pos, ovr, total] of [
-    ["neymar","LW",91,485], ["ricardo quaresma","RW",88,460], ["luis suarez","ST",93,496],
+    ["neymar","LW",91,485], ["luis suarez","ST",93,496],
     ["robert lewandowski","ST",92,490],
     ["arjen robben","RW",91,480], ["david villa","ST",90,475], ["mesut ozil","CAM",90,470],
     ["edinson cavani","ST",88,468],
@@ -46,7 +46,6 @@ test("custom Icon editions have consistent match and display stats", () => {
     ["icon_ryan_giggs_92_false", "LW LM"],
     ["icon_hasan_sas_86_false", "LW LM RW"],
     ["icon_tuncay_sanli_87_false", "LW LM ST"],
-    ["icon_ricardo_quaresma_87_false", "RW RM LW"],
     ["icon_alexis_sanchez_90_false", "LW ST"],
   ] as const) {
     assert.deepEqual(byId.get(id)?.positions, positions.split(" "), id);
@@ -126,7 +125,6 @@ test("Icon ratings retain their edition keys and Dani Alves stays below Cafu", (
   const byId = new Map(cards.map(card => [card.id, card]));
   for (const [id, rating] of [
     ["icon_dani_alves_93_false", 90],
-    ["icon_ricardo_quaresma_87_false", 88],
     ["icon_fernando_muslera_89_false", 87],
     ["icon_victor_valdes_89_false", 88],
     ["icon_arda_turan_86_false", 89],
@@ -156,5 +154,27 @@ test("99 Icons match the existing 550 power tier with dedicated art", () => {
     assert.equal(cardPower(card).power, 550);
     assert.equal(cardPower(card).estimated, false);
     assert.equal(readFileSync(new URL("../public" + art[card.id], import.meta.url)).toString("ascii", 8, 12), "WEBP");
+  }
+});
+
+test("Hero conversions keep edition IDs, positions, artwork and power", () => {
+  const { cards } = parseCardsCsv(readRoster());
+  const art: Record<string, string> = portraits;
+  for (const [id, ovr, positions, power] of [
+    ["icon_ricardo_quaresma_87_false", 88, "RW RM LW", 460],
+    ["icon_sergen_yalcin_86_false", 86, "CAM CM ST", 462],
+  ] as const) {
+    const card = cards.find(c => c.id === id);
+    assert.ok(card);
+    assert.equal(card.category, "HERO");
+    assert.equal(card.ovr, ovr);
+    assert.deepEqual(card.positions, positions.split(" "));
+    assert.equal(readFileSync(new URL("../public" + art[id], import.meta.url)).toString("ascii", 8, 12), "WEBP");
+    for (const n of [0, 1, 2, 3]) {
+      const view = toCardViewData(upgraded(card, n));
+      assert.equal(view.card_category, "HERO");
+      assert.equal(view.power, power + Math.round(power * 12 * n / 1000));
+      assert.equal(view.estimated, false);
+    }
   }
 });
