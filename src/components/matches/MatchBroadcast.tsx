@@ -254,7 +254,14 @@ export function MatchBroadcast({ data, chat, nextHref, afterMatch }: { afterMatc
                 <small className="match-reward">{data.viewerBet.win > 0 ? "Bahis kazandın" : "Bahis tutmadı"}</small>
               </div>
             ) : null}
-            <ShareResult result={`⚽ QuickBall · ${lineups.home.name} ${score.home} - ${score.away} ${lineups.away.name}`} />
+            <ShareResult
+              key={data.matchId}
+              victory={data.opponent && !vsBot && winner === viewerSide ? {
+                names: { home: lineups.home.name, away: lineups.away.name },
+                logos, score, stats,
+              } : undefined}
+              result={`⚽ QuickBall · ${lineups.home.name} ${score.home} - ${score.away} ${lineups.away.name}`}
+            />
             {data.opponent && !vsBot ? <Rematch opponent={data.opponent} /> : null}
             {afterMatch}
             {nextHref ? (
