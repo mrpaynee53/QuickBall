@@ -16,7 +16,7 @@ export function parseBuyInput(body: Record<string, unknown> | null): string | nu
   return typeof id === "string" && id.length > 0 && id.length <= 200 ? id : null;
 }
 
-const PRICED_OVRS: readonly number[] = [...Array.from({ length: 95 }, (_, i) => i + 1), 99];
+const PRICED_OVRS: readonly number[] = [...Array.from({ length: 96 }, (_, i) => i + 1), 99];
 
 /** Every OVR that has a market price inside [min, max] (null = no limit). The price only depends on OVR. */
 export function ovrsInPriceRange(min: number | null, max: number | null): number[] {

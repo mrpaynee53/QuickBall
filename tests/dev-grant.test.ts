@@ -21,7 +21,7 @@ test("parseGrantInput: rejects unknown pool, bad or out-of-range count, non-stri
 });
 
 test("pools follow GAME_DESIGN v1.7: claim has every category, Special has no Icons", () => {
-  assert.deepEqual([...GRANT_POOLS.claim].sort(), ["BRONZE", "GOLD", "HERO", "ICON", "SILVER", "THUNDERSTRUCK", "TOTW", "UCL"]);
+  assert.deepEqual([...GRANT_POOLS.claim].sort(), ["BRONZE", "GOLD", "HALL", "HERO", "ICON", "SCREAM", "SILVER", "THUNDERSTRUCK", "TOTW", "UCL", "UNLEASHED", "WINTER"]);
   assert.ok(!GRANT_POOLS.special.includes("ICON" as never));
   assert.deepEqual([...GRANT_POOLS.icon], ["ICON"]);
 });

@@ -8,7 +8,11 @@ export type CardCategory =
   | "THUNDERSTRUCK"
   | "UCL"
   | "HERO"
-  | "ICON";
+  | "ICON"
+  | "WINTER"
+  | "SCREAM"
+  | "HALL"
+  | "UNLEASHED";
 
 export interface QuickballCardData {
   card_key: string;

@@ -78,6 +78,10 @@ enum CardCategory {
   UCL
   HERO
   ICON
+  WINTER
+  SCREAM
+  HALL
+  UNLEASHED
 }
 
 /// One row per card version (GAME_DESIGN.md section 2). Different versions and Holo versions

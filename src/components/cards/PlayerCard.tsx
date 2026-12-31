@@ -3,7 +3,8 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import "./player-card.css";
 import portraits86 from "./portraits86.json";
-const artById: Record<string, string> = portraits86;
+import promoPortraits from "./promo-portraits.json";
+const artById: Record<string, string> = { ...portraits86, ...promoPortraits };
 import { ClubEmblem, LeagueEmblem } from "./ClubEmblem";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { clubEmblem, ICON_EMBLEM } from "./club-emblems";
@@ -11,6 +12,10 @@ import { flagUrl } from "./country-flags";
 import type { QuickballCardData } from "./card-types";
 
 export type { CardCategory, QuickballCardData } from "./card-types";
+
+const promoLabels: Partial<Record<QuickballCardData["card_category"], string>> = {
+  WINTER: "Winter", SCREAM: "Scream", HALL: "Hall", UNLEASHED: "Unleashed",
+};
 
 function getPrimaryAndAltPos(positionsRaw: string): { primary: string; secondary?: string } {
   const parts = positionsRaw
@@ -47,8 +52,9 @@ export function PlayerCard({
 
   const flag = flagUrl(card.country);
   const isIcon = card.card_category === "ICON";
-  const kitClub = isIcon ? ICON_EMBLEM : clubEmblem(card.club);
-  const emblem = kitClub;
+  const series = promoLabels[card.card_category];
+  const emblem = isIcon ? ICON_EMBLEM : clubEmblem(card.club);
+  const kitClub = emblem ?? (series ? { ...ICON_EMBLEM, bg: "var(--pc-bg-kit)", fg: "var(--rim)", kit: "sash" as const } : null);
 
   // Tilt and holo light are written straight to CSS variables: no re-render per mouse move.
   function setTilt(rx: number, ry: number, hx: number, hy: number) {
@@ -102,7 +108,7 @@ export function PlayerCard({
   const parts = fullName.split(/\s+/);
   const last = parts.at(-1) ?? fullName;
   const name = squad ? last : fullName.length <= 16 ? fullName : parts.slice(-2).join(" ").length <= 15 ? parts.slice(-2).join(" ") : last;
-  const size = Math.max(6, Math.min(squad ? 13.5 : 14.5, (isIcon || card.card_category === "HERO" ? 119 : 154) / Math.max(1,name.length)));
+  const size = Math.max(6, Math.min(squad ? 13.5 : 14.5, (series || isIcon || card.card_category === "HERO" ? 119 : 154) / Math.max(1,name.length)));
   const classes = [
     "pc classic",
     showStats ? "classic-stats" : "",
@@ -135,7 +141,7 @@ export function PlayerCard({
         <div className="classic-id">
           <span>{card.ovr}</span>
           <b>{primary}</b>
-          {!squad && <small>{card.card_category === "THUNDERSTRUCK" ? "THUNDER" : card.card_category}</small>}
+          {!squad && <small>{series ?? (card.card_category === "THUNDERSTRUCK" ? "THUNDER" : card.card_category)}</small>}
           {secondary && !squad && <em title={secondary}>{secondary}</em>}
         </div>
         <div className="classic-face">
@@ -149,7 +155,7 @@ export function PlayerCard({
               onError={() => setFailedUrl(avatar ?? null)}
             />
           ) : kitClub ? (
-            <PlayerAvatar name={card.player_name} club={isIcon ? "ICON" : (card.club as string)} emblem={kitClub} />
+            <PlayerAvatar name={card.player_name} club={isIcon ? "ICON" : (card.club ?? card.card_category)} emblem={kitClub} />
           ) : (
             <svg className="pc-silhouette" viewBox="0 0 120 150" fill="currentColor" aria-hidden="true">
               <circle cx="60" cy="36" r="22" opacity="0.55" />
