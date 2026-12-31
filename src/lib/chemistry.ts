@@ -6,6 +6,17 @@ export type ChemSlot = { index: number; x: number; y: number; entry: { card: Qui
 /** 0 red, 1 yellow, 2 green; null while one end is empty. */
 export type ChemLink = { a: ChemSlot; b: ChemSlot; value: 0 | 1 | 2 | null };
 
+// Only these promo editions are Heroes. Other cards in the series use normal links.
+const heroEditions = new Set([
+  "scream_120559", "scream_120457", "scream_120460", "scream_120470", "scream_120471", "scream_120566",
+  "winter_121467", "winter_121508", "winter_121477", "winter_121509", "winter_121526", "winter_121485",
+  "winter_121620", "winter_121651", "winter_121645", "winter_121646", "winter_121636",
+]);
+
+function isHero(card: QuickballCardData): boolean {
+  return card.card_category === "HERO" || heroEditions.has(card.card_key);
+}
+
 export function linkValue(a: QuickballCardData, b: QuickballCardData): 0 | 1 | 2 {
   const same = (x?: string | null, y?: string | null) => Boolean(x) && x === y;
   const nation = same(a.country, b.country);
@@ -14,7 +25,7 @@ export function linkValue(a: QuickballCardData, b: QuickballCardData): 0 | 1 | 2
   if (icons === 2) return 2;
   if (icons === 1) return nation ? 2 : 1;
   const league = same(a.league, b.league);
-  if (same(a.club, b.club) || (nation && league)) return 2;
+  if (same(a.club, b.club) || (league && (nation || isHero(a) || isHero(b)))) return 2;
   return nation || league ? 1 : 0;
 }
 
