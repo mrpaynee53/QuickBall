@@ -12,11 +12,11 @@ test("new Icons have unique editions, portraits and consistent owned-copy power"
   assert.ok(ok);
   const art: Record<string,string> = portraits;
   for (const [name, pos, ovr, total] of [
-    ["neymar","LW",91,485], ["ricardo quaresma","RW",87,455], ["luis suarez","ST",92,490],
+    ["neymar","LW",91,485], ["ricardo quaresma","RW",88,460], ["luis suarez","ST",92,490],
     ["arjen robben","RW",91,480], ["david villa","ST",90,475], ["mesut ozil","CAM",90,470],
     ["edinson cavani","ST",88,468],
     ["adriano","ST",88,470], ["alex de souza","CAM",88,465], ["juninho pernambucano","CM",88,465],
-    ["rustu recber","GK",87,255], ["arda turan","LM",86,455],
+    ["rustu recber","GK",87,255], ["arda turan","LM",89,471],
   ] as const) {
     const icons = cards.filter(c => c.normName === name && c.category === "ICON");
     assert.equal(icons.length,1,name);
@@ -51,9 +51,10 @@ test("custom Icon editions have consistent match and display stats", () => {
     assert.deepEqual(byId.get(id)?.positions, positions.split(" "), id);
   }
   for (const [id, position, power] of [
-    ["icon_sergio_ramos_91_false", "CB", 496],
+    ["icon_sergio_ramos_91_false", "CB", 502],
     ["icon_john_terry_90_false", "CB", 450],
-    ["icon_pepe_89_false", "CB", 454],
+    ["icon_fabio_cannavaro_89_false", "CB", 440],
+    ["icon_pepe_89_false", "CB", 459],
     ["icon_diego_godin_88_false", "CB", 446],
     ["icon_diego_lugano_87_false", "CB", 438],
     ["icon_bulent_korkmaz_87_false", "CB", 437],
@@ -77,9 +78,9 @@ test("custom Icon editions have consistent match and display stats", () => {
     ["icon_metin_oktay_90_false", "ST", 471],
     ["icon_lefter_kucukandonyadis_89_false", "ST", 469],
     ["icon_tanju_colak_89_false", "ST", 462],
-    ["icon_nihat_kahveci_88_false", "ST", 464],
+    ["icon_nihat_kahveci_88_false", "ST", 470],
     ["icon_burak_yilmaz_88_false", "ST", 466],
-    ["icon_dani_alves_93_false", "RB", 522],
+    ["icon_dani_alves_93_false", "RB", 484],
     ["icon_giuseppe_bergomi_91_false", "RB", 487],
     ["icon_gary_neville_89_false", "RB", 470],
     ["icon_willy_sagnol_88_false", "RB", 474],
@@ -92,9 +93,9 @@ test("custom Icon editions have consistent match and display stats", () => {
     ["icon_lev_yashin_94_false", "GK", 282],
     ["icon_dida_91_false", "GK", 264],
     ["icon_claudio_taffarel_90_false", "GK", 261],
-    ["icon_victor_valdes_89_false", "GK", 260],
+    ["icon_victor_valdes_89_false", "GK", 257],
     ["icon_volkan_demirel_86_false", "GK", 250],
-    ["icon_fernando_muslera_89_false", "GK", 260],
+    ["icon_fernando_muslera_89_false", "GK", 254],
     ["icon_angel_di_maria_91_false", "RW", 485],
     ["icon_nani_89_false", "RW", 468],
     ["icon_ryan_giggs_92_false", "LW", 486],
@@ -116,5 +117,28 @@ test("custom Icon editions have consistent match and display stats", () => {
       assert.equal(view.attributes, cardPower(copy).attributes);
       assert.equal(view.power, power + Math.round(power * 12 * level / 1000));
     }
+  }
+});
+
+test("Icon ratings retain their edition keys and Dani Alves stays below Cafu", () => {
+  const { cards } = parseCardsCsv(readRoster());
+  const byId = new Map(cards.map(card => [card.id, card]));
+  for (const [id, rating] of [
+    ["icon_dani_alves_93_false", 90],
+    ["icon_ricardo_quaresma_87_false", 88],
+    ["icon_fernando_muslera_89_false", 87],
+    ["icon_victor_valdes_89_false", 88],
+    ["icon_arda_turan_86_false", 89],
+    ["icon_nihat_kahveci_88_false", 89],
+    ["icon_sergio_ramos_91_false", 92],
+    ["icon_pepe_89_false", 90],
+    ["icon_fabio_cannavaro_89_false", 90],
+  ] as const) {
+    assert.equal(byId.get(id)?.ovr, rating, id);
+  }
+  const alves = byId.get("icon_dani_alves_93_false")!;
+  const cafu = byId.get("icon_cafu_91_false")!;
+  for (const level of [0, 1, 2, 3]) {
+    assert.ok(cardPower(upgraded(alves, level)).power < cardPower(upgraded(cafu, level)).power);
   }
 });
