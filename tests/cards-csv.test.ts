@@ -126,3 +126,12 @@ test("BOM and CRLF line endings are handled", () => {
 test("an empty file is an error", () => {
   assert.equal(parseCardsCsv("").ok, false);
 });
+
+test("Hero is its own category in the Special pool", () => {
+  const row = "Test Hero,test hero,HERO,False,88,CM,Spain,Club,League,quickball,SPECIAL,hero_test_88_false";
+  const result = parseCardsCsv(csv(row));
+  assert.equal(result.ok, true);
+  assert.equal(result.cards[0].category, "HERO");
+  assert.equal(result.report.countsByPool.SPECIAL, 1);
+  assert.equal(result.report.countsByPool.ICON, 0);
+});

@@ -10,7 +10,7 @@ export type GrantPool = "claim" | "gold" | "special" | "icon";
 export const GRANT_POOLS: Record<GrantPool, readonly CardCategoryValue[]> = {
   claim: CARD_CATEGORIES,
   gold: ["GOLD"],
-  special: ["TOTW", "THUNDERSTRUCK", "UCL"],
+  special: ["TOTW", "THUNDERSTRUCK", "UCL", "HERO"],
   icon: ["ICON"],
 };
 
