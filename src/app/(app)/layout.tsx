@@ -1,3 +1,6 @@
+import { NewYearGift } from "@/components/dashboard/NewYearGift";
+import { giftRows } from "@/server/modules/packs/new-year";
+import { prisma } from "@/server/db/client";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { Sidebar } from "@/components/shell/Sidebar";
@@ -11,6 +14,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect("/login");
   if (!user.clubName) redirect("/club");
 
+  const sources = giftRows(user.id, Date.now()).map(row => row.source);
+  const received = sources.length
+    ? await prisma.unopenedPack.count({ where: { userId: user.id, source: { in: sources } } })
+    : 0;
+
   return (
     <div className="shell">
       <Sidebar />
@@ -23,6 +31,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <LiveMatchWatcher />
       <SideDock />
+      {sources.length > 0 && (
+        <NewYearGift key={user.id} userId={user.id} claimed={received === sources.length} />
+      )}
     </div>
   );
 }

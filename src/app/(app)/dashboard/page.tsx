@@ -1,5 +1,3 @@
-import { NewYearGift } from "@/components/dashboard/NewYearGift";
-import { END, START, giftRows } from "@/server/modules/packs/new-year";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@/server/db/client";
@@ -28,16 +26,13 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const now = Date.now();
-  const sources = giftRows(user.id, now).map(row => row.source);
-  const [cards, status, tasks, squad, weekly, bets, received] = await Promise.all([
+  const [cards, status, tasks, squad, weekly, bets] = await Promise.all([
     prisma.userCard.count({ where: { ownerId: user.id } }),
     getClaimStatuses(user.id),
     getDailyTasks(user.id),
     getSquad(user.id),
     getWeeklyTasks(user.id),
     readBetPanel(user.id).catch(() => null),
-    sources.length ? prisma.unopenedPack.count({ where: { userId: user.id, source: { in: sources } } }) : 0,
   ]);
 
   const starterOvrs = squad.slots.slice(0, STARTER_COUNT).flatMap((s) => (s ? [s.card.ovr] : []));
@@ -62,26 +57,21 @@ export default async function DashboardPage() {
   );
 
   return (
-    <>
-      {now >= START - 86400000 && now < END && (
-        <NewYearGift now={now} start={START} end={END} claimed={received === sources.length} />
-      )}
-      <DashboardView
-        userId={user.id}
-        displayName={user.displayName}
-        clubName={user.clubName}
-        clubLogo={user.clubLogo}
-        coins={user.coins}
-        cards={cards}
-        rating={rating}
-        chemistry={chemistry.total}
-        starters={starterOvrs.length}
-        formation={squad.formation}
-        claims={claims}
-        tasks={tasks}
-        weekly={weekly}
-        bets={bets}
-      />
-    </>
+    <DashboardView
+      userId={user.id}
+      displayName={user.displayName}
+      clubName={user.clubName}
+      clubLogo={user.clubLogo}
+      coins={user.coins}
+      cards={cards}
+      rating={rating}
+      chemistry={chemistry.total}
+      starters={starterOvrs.length}
+      formation={squad.formation}
+      claims={claims}
+      tasks={tasks}
+      weekly={weekly}
+      bets={bets}
+    />
   );
 }
