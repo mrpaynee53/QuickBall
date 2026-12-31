@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <defs>
+    <linearGradient id="cloth" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#8b519b"/><stop offset=".52" stop-color="#4c236b"/><stop offset="1" stop-color="#231332"/>
+    </linearGradient>
+    <linearGradient id="trim">
+      <stop stop-color="#eb7635"/><stop offset=".5" stop-color="#ffda88"/><stop offset="1" stop-color="#f98536"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#cloth)" d="M2 160Q2 150 10 146L44 128L50 122Q52 134 80 144Q108 134 110 122L116 128L150 146Q158 150 158 160Z"/>
+  <path fill="#13bdb6" d="M3 155Q4 149 10 146L44 128L48 134L17 150L10 160H2ZM157 155Q156 149 150 146L116 128L112 134L143 150L150 160H158Z"/>
+  <path stroke="url(#trim)" stroke-width="2" d="M18 153L46 139M142 153L114 139"/>
+  <path fill="#28143c" stroke="#210f32" d="M44 128L50 122Q53 133 80 143Q107 133 110 122L116 128Q112 140 80 154Q48 140 44 128Z"/>
+  <path stroke="url(#trim)" stroke-width="4" d="M48 125Q51 136 80 148Q109 136 112 125"/>
+  <path stroke="#35eee0" stroke-width="2.5" d="M43 130Q48 142 80 156Q112 142 117 130"/>
+  <path fill="#ffbf62" d="M109 144L112 149L118 150L113 154L114 160L109 157L104 160L105 154L100 150L106 149Z"/>
+</svg>

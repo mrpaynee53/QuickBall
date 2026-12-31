@@ -172,3 +172,28 @@
   clip-path:polygon(0 92%,23% 67%,18% 85%,47% 39%,41% 63%,80% 5%,75% 49%,100% 17%,87% 78%,100% 61%,100% 100%,0 100%);
 }
 .pc--unleashed .classic-id small { font-size:5cqw; }
+
+/* Keep the shirt and portrait in a shared square across squad and full cards. */
+.pc--hero .classic-face { container-type: size; }
+.pc.classic.pc--hero .classic-face > img.pc-avatar,
+.pc--hero .classic-face:has(> img.pc-avatar)::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  transform-origin: bottom;
+  transition: transform .18s;
+}
+.pc--hero .classic-face > img.pc-avatar {
+  clip-path: polygon(0 0,100% 0,100% 63%,83% 75%,72% 75%,72% 81%,70% 83%,50% 93%,30% 83%,28% 81%,28% 75%,17% 75%,0 63%);
+}
+.pc--hero .classic-face:has(> img.pc-avatar)::after {
+  content: "";
+  background: url("/cards/hero-shirt.svg") center bottom / contain no-repeat;
+  pointer-events: none;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .classic.pc--hero:not(.qb-mini):hover .classic-face::after { transform: scale(1.04); }
+}
