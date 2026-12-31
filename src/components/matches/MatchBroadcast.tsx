@@ -190,6 +190,7 @@ export function MatchBroadcast({ data, chat, nextHref, afterMatch }: { afterMatc
   }
 
   const score = scoreAfter(events, shown);
+  const onlineOpponent = vsBot ? null : data.opponent;
   const feed = events.slice(0, shown).map((e, i) => ({ e, i })).reverse();
   const outcome = resultFor(viewerSide, winner);
 
@@ -254,15 +255,17 @@ export function MatchBroadcast({ data, chat, nextHref, afterMatch }: { afterMatc
                 <small className="match-reward">{data.viewerBet.win > 0 ? "Bahis kazandın" : "Bahis tutmadı"}</small>
               </div>
             ) : null}
-            <ShareResult
-              key={data.matchId}
-              victory={data.opponent && !vsBot && winner === viewerSide ? {
-                names: { home: lineups.home.name, away: lineups.away.name },
-                logos, score, stats,
-              } : undefined}
-              result={`⚽ QuickBall · ${lineups.home.name} ${score.home} - ${score.away} ${lineups.away.name}`}
-            />
-            {data.opponent && !vsBot ? <Rematch opponent={data.opponent} /> : null}
+            {(!onlineOpponent || winner !== "draw") && (
+              <ShareResult
+                key={data.matchId}
+                victory={onlineOpponent ? {
+                  names: { home: lineups.home.name, away: lineups.away.name },
+                  logos, score, stats,
+                } : undefined}
+                result={`⚽ QuickBall · ${lineups.home.name} ${score.home} - ${score.away} ${lineups.away.name}`}
+              />
+            )}
+            {onlineOpponent ? <Rematch opponent={onlineOpponent} /> : null}
             {afterMatch}
             {nextHref ? (
               <Link className="btn btn-primary" href={nextHref}>
