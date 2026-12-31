@@ -75,7 +75,7 @@ test("real card file: average pack loss is about 20% (GAME_DESIGN.md section 9)"
   const csv = readRoster();
   const { cards } = parseCardsCsv(csv);
   assert.equal(cards.length, 19_818);
-  const expected: Record<string, number> = { GOLD: 1975, SPECIAL: 602, ICONS: 241 };
+  const expected: Record<string, number> = { GOLD: 1975, SPECIAL: 618, ICONS: 225 };
   for (const pack of Object.values(PACKS)) {
     const pool = cards.filter((c) => (pack.categories as readonly string[]).includes(c.category));
     assert.equal(pool.length, expected[pack.id], `${pack.id} pool size`);

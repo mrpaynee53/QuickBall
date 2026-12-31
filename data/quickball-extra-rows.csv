@@ -3,50 +3,50 @@ Dani Alves,dani alves,ICON,False,90,RB,Brazil,ICON,ICON,quickball,ICON,icon_dani
 Giuseppe Bergomi,giuseppe bergomi,ICON,False,91,RB,Italy,ICON,ICON,quickball,ICON,icon_giuseppe_bergomi_91_false
 Gary Neville,gary neville,ICON,False,89,RB,England,ICON,ICON,quickball,ICON,icon_gary_neville_89_false
 Willy Sagnol,willy sagnol,ICON,False,88,RB,France,ICON,ICON,quickball,ICON,icon_willy_sagnol_88_false
-Gökhan Gönül,gokhan gonul,ICON,False,86,RB,Türkiye,ICON,ICON,quickball,ICON,icon_gokhan_gonul_86_false
+Gökhan Gönül,gokhan gonul,HERO,False,86,RB,Türkiye,HERO,HERO,quickball,SPECIAL,icon_gokhan_gonul_86_false
 Andreas Brehme,andreas brehme,ICON,False,91,LB,Germany,ICON,ICON,quickball,ICON,icon_andreas_brehme_91_false
 Jordi Alba,jordi alba,ICON,False,90,LB,Spain,ICON,ICON,quickball,ICON,icon_jordi_alba_90_false
 Patrice Evra,patrice evra,ICON,False,90,LB,France,ICON,ICON,quickball,ICON,icon_patrice_evra_90_false
 Éric Abidal,eric abidal,ICON,False,88,LB,France,ICON,ICON,quickball,ICON,icon_eric_abidal_88_false
-Hakan Ünsal,hakan unsal,ICON,False,85,LB,Türkiye,ICON,ICON,quickball,ICON,icon_hakan_unsal_85_false
+Hakan Ünsal,hakan unsal,HERO,False,85,LB,Türkiye,HERO,HERO,quickball,SPECIAL,icon_hakan_unsal_85_false
 Lev Yashin,lev yashin,ICON,False,94,GK,Russia,ICON,ICON,quickball,ICON,icon_lev_yashin_94_false
 Dida,dida,ICON,False,91,GK,Brazil,ICON,ICON,quickball,ICON,icon_dida_91_false
 Cláudio Taffarel,claudio taffarel,ICON,False,90,GK,Brazil,ICON,ICON,quickball,ICON,icon_claudio_taffarel_90_false
 Víctor Valdés,victor valdes,ICON,False,88,GK,Spain,ICON,ICON,quickball,ICON,icon_victor_valdes_89_false
-Volkan Demirel,volkan demirel,ICON,False,86,GK,Türkiye,ICON,ICON,quickball,ICON,icon_volkan_demirel_86_false
-Fernando Muslera,fernando muslera,ICON,False,87,GK,Uruguay,ICON,ICON,quickball,ICON,icon_fernando_muslera_89_false
+Volkan Demirel,volkan demirel,HERO,False,86,GK,Türkiye,HERO,HERO,quickball,SPECIAL,icon_volkan_demirel_86_false
+Fernando Muslera,fernando muslera,HERO,False,87,GK,Uruguay,HERO,HERO,quickball,SPECIAL,icon_fernando_muslera_89_false
 Ángel Di María,angel di maria,ICON,False,91,RW RM CAM,Argentina,ICON,ICON,quickball,ICON,icon_angel_di_maria_91_false
-Nani,nani,ICON,False,89,RW RM LW,Portugal,ICON,ICON,quickball,ICON,icon_nani_89_false
+Nani,nani,HERO,False,89,RW RM LW,Portugal,HERO,HERO,quickball,SPECIAL,icon_nani_89_false
 Ryan Giggs,ryan giggs,ICON,False,92,LW LM,Wales,ICON,ICON,quickball,ICON,icon_ryan_giggs_92_false
 Alexis Sánchez,alexis sanchez,ICON,False,90,LW ST,Chile,ICON,ICON,quickball,ICON,icon_alexis_sanchez_90_false
-Tuncay Şanlı,tuncay sanli,ICON,False,87,LW LM ST,Türkiye,ICON,ICON,quickball,ICON,icon_tuncay_sanli_87_false
-Hasan Şaş,hasan sas,ICON,False,86,LW LM RW,Türkiye,ICON,ICON,quickball,ICON,icon_hasan_sas_86_false
+Tuncay Şanlı,tuncay sanli,HERO,False,87,LW LM ST,Türkiye,HERO,HERO,quickball,SPECIAL,icon_tuncay_sanli_87_false
+Hasan Şaş,hasan sas,HERO,False,86,LW LM RW,Türkiye,HERO,HERO,quickball,SPECIAL,icon_hasan_sas_86_false
 Sergio Ramos,sergio ramos,ICON,False,92,CB RB,Spain,ICON,ICON,quickball,ICON,icon_sergio_ramos_91_false
 John Terry,john terry,ICON,False,90,CB,England,ICON,ICON,quickball,ICON,icon_john_terry_90_false
-Pepe,pepe,ICON,False,90,CB,Portugal,ICON,ICON,quickball,ICON,icon_pepe_89_false
+Pepe,pepe,HERO,False,90,CB,Portugal,HERO,HERO,quickball,SPECIAL,icon_pepe_89_false
 Diego Godín,diego godin,ICON,False,88,CB,Uruguay,ICON,ICON,quickball,ICON,icon_diego_godin_88_false
 Diego Lugano,diego lugano,ICON,False,87,CB,Uruguay,ICON,ICON,quickball,ICON,icon_diego_lugano_87_false
-Bülent Korkmaz,bulent korkmaz,ICON,False,87,CB,Türkiye,ICON,ICON,quickball,ICON,icon_bulent_korkmaz_87_false
+Bülent Korkmaz,bulent korkmaz,HERO,False,87,CB,Türkiye,HERO,HERO,quickball,SPECIAL,icon_bulent_korkmaz_87_false
 Sergio Busquets,sergio busquets,ICON,False,90,CDM CM,Spain,ICON,ICON,quickball,ICON,icon_sergio_busquets_90_false
 Edgar Davids,edgar davids,ICON,False,90,CDM CM,Netherlands,ICON,ICON,quickball,ICON,icon_edgar_davids_90_false
 Gennaro Gattuso,gennaro gattuso,ICON,False,88,CDM CM,Italy,ICON,ICON,quickball,ICON,icon_gennaro_gattuso_88_false
-Felipe Melo,felipe melo,ICON,False,86,CDM CM CB,Brazil,ICON,ICON,quickball,ICON,icon_felipe_melo_86_false
+Felipe Melo,felipe melo,HERO,False,86,CDM CM CB,Brazil,HERO,HERO,quickball,SPECIAL,icon_felipe_melo_86_false
 Clarence Seedorf,clarence seedorf,ICON,False,90,CM CAM,Netherlands,ICON,ICON,quickball,ICON,icon_clarence_seedorf_90_false
 Michael Ballack,michael ballack,ICON,False,89,CM CAM CDM,Germany,ICON,ICON,quickball,ICON,icon_michael_ballack_89_false
 Deco,deco,ICON,False,89,CM CAM,Portugal,ICON,ICON,quickball,ICON,icon_deco_89_false
-Tugay Kerimoğlu,tugay kerimoglu,ICON,False,87,CM CDM,Türkiye,ICON,ICON,quickball,ICON,icon_tugay_kerimoglu_87_false
-Emre Belözoğlu,emre belozoglu,ICON,False,87,CM CDM,Türkiye,ICON,ICON,quickball,ICON,icon_emre_belozoglu_87_false
-Hamit Altıntop,hamit altintop,ICON,False,86,CM RM RB,Türkiye,ICON,ICON,quickball,ICON,icon_hamit_altintop_86_false
+Tugay Kerimoğlu,tugay kerimoglu,HERO,False,87,CM CDM,Türkiye,HERO,HERO,quickball,SPECIAL,icon_tugay_kerimoglu_87_false
+Emre Belözoğlu,emre belozoglu,HERO,False,87,CM CDM,Türkiye,HERO,HERO,quickball,SPECIAL,icon_emre_belozoglu_87_false
+Hamit Altıntop,hamit altintop,HERO,False,86,CM RM RB,Türkiye,HERO,HERO,quickball,SPECIAL,icon_hamit_altintop_86_false
 Yıldıray Baştürk,yildiray basturk,ICON,False,87,CAM CM,Türkiye,ICON,ICON,quickball,ICON,icon_yildiray_basturk_87_false
 Matías Delgado,matias delgado,ICON,False,85,CAM,Argentina,ICON,ICON,quickball,ICON,icon_matias_delgado_85_false
 Romário,romario,ICON,False,92,ST,Brazil,ICON,ICON,quickball,ICON,icon_romario_92_false
 Gabriel Batistuta,gabriel batistuta,ICON,False,90,ST,Argentina,ICON,ICON,quickball,ICON,icon_gabriel_batistuta_90_false
 George Weah,george weah,ICON,False,90,ST,Liberia,ICON,ICON,quickball,ICON,icon_george_weah_90_false
-Nicolas Anelka,nicolas anelka,ICON,False,88,ST RW,France,ICON,ICON,quickball,ICON,icon_nicolas_anelka_88_false
+Nicolas Anelka,nicolas anelka,HERO,False,88,ST RW,France,HERO,HERO,quickball,SPECIAL,icon_nicolas_anelka_88_false
 Mário Jardel,mario jardel,ICON,False,88,ST,Brazil,ICON,ICON,quickball,ICON,icon_mario_jardel_88_false
 Metin Oktay,metin oktay,ICON,False,90,ST,Türkiye,ICON,ICON,quickball,ICON,icon_metin_oktay_90_false
-Lefter Küçükandonyadis,lefter kucukandonyadis,ICON,False,89,ST CAM,Türkiye,ICON,ICON,quickball,ICON,icon_lefter_kucukandonyadis_89_false
-Tanju Çolak,tanju colak,ICON,False,89,ST,Türkiye,ICON,ICON,quickball,ICON,icon_tanju_colak_89_false
+Lefter Küçükandonyadis,lefter kucukandonyadis,HERO,False,89,ST CAM,Türkiye,HERO,HERO,quickball,SPECIAL,icon_lefter_kucukandonyadis_89_false
+Tanju Çolak,tanju colak,HERO,False,89,ST,Türkiye,HERO,HERO,quickball,SPECIAL,icon_tanju_colak_89_false
 Nihat Kahveci,nihat kahveci,ICON,False,89,ST RW,Türkiye,ICON,ICON,quickball,ICON,icon_nihat_kahveci_88_false
 Burak Yılmaz,burak yilmaz,ICON,False,88,ST,Türkiye,ICON,ICON,quickball,ICON,icon_burak_yilmaz_88_false
 Kalcha Sow,kalcha sow,GOLD,False,78,RW RM,Ghana,Beşiktaş,Trendyol Süper Lig,quickball,STANDARD,gold_kalcha_sow_78_false
