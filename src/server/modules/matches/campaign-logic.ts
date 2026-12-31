@@ -3,6 +3,7 @@ import { PRESTIGE_ROSTERS } from "./prestige-rosters.ts";
 import { BOT_TEAMS, type BotTeam } from "./bot-teams.ts";
 import { BOT_BENCHES } from "./bot-benches.ts";
 import { squadPower } from "../../../lib/squad-power.ts";
+import { grow, totalOf } from "../cards/growth.ts";
 import { cardPower } from "../cards/card-attributes.ts";
 import type { BotPlayer } from "./bot-teams.ts";
 import type { MatchTeam } from "../../../engine/match/types.ts";
@@ -97,8 +98,19 @@ for (const { squad } of PRESTIGE_ROSTERS) {
 function botTotal([position, , ovr, id]: BotPlayer) {
   return cardPower({ id, ovr, baseOvr: original.get(id), positions: [position] }).power;
 }
+// The fixed Prestige squads use the original 93 Alves edition. Its catalog
+// key now points to a rebalanced 90 card. Keep the historical attributes
+// only for these bots, with the same upgrade rules as every other starter.
+function prestigeTotal(player: BotPlayer) {
+  const [, , ovr, id] = player;
+  if (id === "icon_dani_alves_93_false" && original.get(id) === 93) {
+    return totalOf(grow([93, 80, 92, 91, 86, 80], ovr - 93));
+  }
+  return botTotal(player);
+}
 function strength(team: BotTeam) {
-  const base = squadPower(team.players.map(botTotal), getBotBench(team.level).map(botTotal), BOT_CHEMISTRY);
+  const total = team.level > CHAPTER_SIZE ? prestigeTotal : botTotal;
+  const base = squadPower(team.players.map(total), getBotBench(team.level).map(total), BOT_CHEMISTRY);
   if (team.level <= CHAPTER_SIZE) return base;
   // Taper the team bonus from +5 to +2 as the underlying squads get stronger.
   const bonus = 5 - 3 * (stageNumber(team.level) - 1) / (CHAPTER_SIZE - 1);
@@ -117,8 +129,9 @@ export function teamPower(team: BotTeam): number {
 export function botMatchTeam(level: number): MatchTeam {
   const team = getBotTeam(level);
   const { matchValue } = strength(team);
+  const total = level > CHAPTER_SIZE ? prestigeTotal : botTotal;
   const player = (p: BotPlayer, id: string) => ({
-    id, name: p[1], position: p[0], rating: matchValue(botTotal(p))
+    id, name: p[1], position: p[0], rating: matchValue(total(p))
   });
   return {
     name: team.name,
