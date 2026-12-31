@@ -1,3 +1,4 @@
+import { isIconCard } from "./icon-card.ts";
 // Chemistry, modelled on FIFA 22 (no manager). Pure functions, used by the team screen and later by matches.
 import type { QuickballCardData } from "../components/cards/card-types";
 
@@ -8,7 +9,7 @@ export type ChemLink = { a: ChemSlot; b: ChemSlot; value: 0 | 1 | 2 | null };
 export function linkValue(a: QuickballCardData, b: QuickballCardData): 0 | 1 | 2 {
   const same = (x?: string | null, y?: string | null) => Boolean(x) && x === y;
   const nation = same(a.country, b.country);
-  const icons = Number(a.card_category === "ICON") + Number(b.card_category === "ICON");
+  const icons = Number(isIconCard(a)) + Number(isIconCard(b));
   // Icons count as one team with each other; with anyone else they link at least yellow.
   if (icons === 2) return 2;
   if (icons === 1) return nation ? 2 : 1;

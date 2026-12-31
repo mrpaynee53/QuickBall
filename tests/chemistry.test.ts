@@ -23,3 +23,17 @@ test("yellow is a little behind green", () => {
   assert.equal(teamChemistry(team({ league: "L" })).total, 95);
   assert.equal(teamChemistry(team({ club: "C" })).total, 100);
 });
+
+test("Winter Icons link as Icons without changing the Winter category", () => {
+  const pele = card({ card_category: "WINTER", card_key: "winter_121590", country: "Brazil" });
+  const maradona = card({ card_category: "WINTER", card_key: "winter_121498", country: "Argentina" });
+  assert.equal(linkValue(pele, maradona), 2);
+  assert.equal(linkValue(card({ card_category: "ICON" }), pele), 2);
+  assert.equal(linkValue(pele, card({ country: "Brazil" })), 2);
+  assert.equal(linkValue(card({ country: "France" }), pele), 1);
+  assert.equal(pele.card_category, "WINTER");
+  for (const key of ["winter_121467", "winter_121477", "winter_121497"]) {
+    assert.equal(linkValue(card({ card_category: "WINTER", card_key: key }), card()), 0);
+  }
+  assert.equal(linkValue({ ...pele, card_category: "GOLD" }, card()), 0);
+});

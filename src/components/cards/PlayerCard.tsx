@@ -7,6 +7,7 @@ import promoPortraits from "./promo-portraits.json";
 const artById: Record<string, string> = { ...portraits86, ...promoPortraits };
 import { ClubEmblem, LeagueEmblem } from "./ClubEmblem";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { isIconCard } from "../../lib/icon-card.ts";
 import { clubEmblem, ICON_EMBLEM } from "./club-emblems";
 import { flagUrl } from "./country-flags";
 import type { QuickballCardData } from "./card-types";
@@ -51,7 +52,7 @@ export function PlayerCard({
   const showImage = Boolean(avatar) && failedUrl !== avatar;
 
   const flag = flagUrl(card.country);
-  const isIcon = card.card_category === "ICON";
+  const isIcon = isIconCard(card);
   const series = promoLabels[card.card_category];
   const emblem = isIcon ? ICON_EMBLEM : clubEmblem(card.club);
   const kitClub = emblem ?? (series ? { ...ICON_EMBLEM, bg: "var(--pc-bg-kit)", fg: "var(--rim)", kit: "sash" as const } : null);
