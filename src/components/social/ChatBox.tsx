@@ -5,16 +5,26 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/Button";
 import { postJson } from "@/lib/post-json";
 import type { Thread } from "@/server/modules/social/messages";
+import { visibleMessages } from "./visible-messages";
 import "./social.css";
 
 /** Chat with one friend. With `invites`, match invites are shown and answered here too. */
-export function ChatBox({ username, invites = false }: { username: string; invites?: boolean }) {
+export function ChatBox({ username, invites = false, since, until }: { username: string; invites?: boolean; since?: number; until?: number }) {
   const router = useRouter();
   const [thread, setThread] = useState<Thread | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    if (until === undefined) return;
+    const remaining = until - Date.now();
+    if (remaining <= 0) { setEnded(true); return; }
+    const timer = setTimeout(() => setEnded(true), remaining);
+    return () => clearTimeout(timer);
+  }, [until]);
 
   const load = useCallback(async () => {
     try {
@@ -25,11 +35,13 @@ export function ChatBox({ username, invites = false }: { username: string; invit
 
   useEffect(() => {
     void load();
+    if (ended) return;
     const timer = setInterval(() => document.visibilityState === "visible" && void load(), 1500);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, ended]);
 
-  const lastId = thread?.messages.at(-1)?.id;
+  const messages = visibleMessages(thread?.messages ?? [], since, until);
+  const lastId = messages.at(-1)?.id;
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [lastId]);
@@ -84,19 +96,19 @@ export function ChatBox({ username, invites = false }: { username: string; invit
       ) : null}
 
       <ul className="chat-list" ref={list} aria-live="polite">
-        {thread?.messages.map((m) => (
+        {messages.map((m) => (
           <li key={m.id} className={m.mine ? "is-mine" : ""}>
             {m.body}
             <time dateTime={m.at}>{new Date(m.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</time>
           </li>
         ))}
-        {thread && thread.messages.length === 0 ? <li>Henüz mesaj yok.</li> : null}
+        {thread && messages.length === 0 ? <li>Henüz mesaj yok.</li> : null}
       </ul>
 
-      <form className="chat-form" onSubmit={send}>
+      {ended ? <small>Maç sona erdi.</small> : <form className="chat-form" onSubmit={send}>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Mesaj yaz" aria-label="Mesaj" autoComplete="off" />
         <Button variant="primary" type="submit" className="btn-small" disabled={busy}>Gönder</Button>
-      </form>
+      </form>}
     </section>
   );
 }

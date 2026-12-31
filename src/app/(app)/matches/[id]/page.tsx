@@ -26,12 +26,15 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           <BetPanel matchId={id} />
         </div>
         <div className="match-chat">
-          <ChatBox key={lobby.opponent} username={lobby.opponent} />
+          <ChatBox key={id} since={lobby.chatStart} username={lobby.opponent} />
         </div>
       </div>
     );
   }
   const match = await getMatchForUser(user.id, id);
   if (!match) notFound();
-  return <MatchBroadcast data={match} chat={match.opponent ? <ChatBox username={match.opponent} /> : null} />;
+  const chat = match.opponent && match.chatStart !== null && match.chatEnd !== null
+    ? <ChatBox key={id} username={match.opponent} since={match.chatStart} until={match.chatEnd} />
+    : null;
+  return <MatchBroadcast data={match} chat={chat} />;
 }
