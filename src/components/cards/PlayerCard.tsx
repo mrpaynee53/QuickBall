@@ -171,7 +171,7 @@ export function PlayerCard({
         {showStats && <div className="classic-six">
           {labels.map((label,i) => <span key={label}>{label}<b>{Number(values[i])}</b></span>)}
         </div>}
-        {showStats && card.power != null && <span style={{font:"700 6.2cqw/1 var(--font-head)"}}>GÜÇ {card.power}{card.estimated ? " · TAHMİNİ" : ""}</span>}
+        {showStats && card.power != null && <span style={{font:"700 6.2cqw/1 var(--font-head)"}}>GÜÇ {card.power}{card.estimated && !keeper ? " · TAHMİNİ" : ""}</span>}
         <div className="classic-marks">{badges}</div>
       </div>
       {card.is_holo && <><div className="pc-holo-layer" aria-hidden="true" /><b className="classic-holo">HOLO</b></>}
