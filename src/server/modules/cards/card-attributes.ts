@@ -81,18 +81,22 @@ const estimates = new Map<string, number[]>([
   ["silver_lucas_monzon_68_false", [61,38,47,57,67,73]],
 ]);
 
+// Confirmed Icon editions in DIV/HAN/KIC/REF/SPD/POS order.
+const iconKeeperStats = new Map<string, string>([
+  ["icon_gianluigi_buffon_92_false", "K958879945190"],
+  ["icon_oliver_kahn_91_false", "K938670955789"],
+  ["icon_casillas_90_false", "K908884935988"],
+  ["icon_peter_schmeichel_89_false", "K898486914787"],
+  ["icon_edwin_van_der_sar_88_false", "K848779863992"],
+  ["icon_petr_cech_88_false", "K868576885490"],
+]);
+
 // QuickBall estimates in DIV/HAN/KIC/REF/SPD/POS order. Edition keys
 // are stable even where the displayed OVR has changed.
 const keeperEditions = new Map<string, number[]>([
   ["icon_lev_yashin_94_false", [96,94,85,97,65,95]],
-  ["icon_gianluigi_buffon_92_false", [93,92,82,94,56,95]],
-  ["icon_oliver_kahn_91_false", [91,93,83,94,55,92]],
   ["icon_dida_91_false", [93,89,85,95,59,90]],
-  ["icon_casillas_90_false", [92,88,83,96,62,89]],
   ["icon_claudio_taffarel_90_false", [91,90,84,93,57,91]],
-  ["icon_peter_schmeichel_89_false", [90,88,87,92,52,91]],
-  ["icon_edwin_van_der_sar_88_false", [87,90,88,89,48,90]],
-  ["icon_petr_cech_88_false", [89,89,79,91,51,91]],
   ["icon_victor_valdes_89_false", [88,86,90,90,59,87]],
   ["icon_rustu_recber_87_false", [89,84,81,91,62,86]],
   ["icon_fernando_muslera_89_false", [88,85,82,90,54,89]],
@@ -117,7 +121,7 @@ function keeperProfile(id: string, rating: number) {
 
 export function cardPower(card: Edition) {
   const original = card.baseOvr ?? card.ovr;
-  const source = index[card.id] ?? promoIndex[card.id];
+  const source = iconKeeperStats.get(card.id) ?? index[card.id] ?? promoIndex[card.id];
   const raw = typeof source === "string" ? source.match(/\d\d/g)?.map(Number) ?? [] : [];
   const nativeKeeper = source?.[0] === "K" && raw.length === 6;
   const keeper = card.positions[0] === "GK";
