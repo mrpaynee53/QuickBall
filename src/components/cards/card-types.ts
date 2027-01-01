@@ -35,3 +35,9 @@ export interface QuickballCardData {
   league?: string | null;
   avatar_url?: string | null;
 }
+
+/** Match the card face when displaying power in auxiliary panels. */
+export function powerText(card: QuickballCardData) {
+  const keeper = card.attributes?.startsWith("K") || card.positions_raw.split(" ")[0] === "GK";
+  return String(card.power ?? "–") + (card.estimated && !keeper ? " (tahmini)" : "");
+}

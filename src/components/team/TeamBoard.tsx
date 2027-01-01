@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import type { QuickballCardData } from "@/components/cards/card-types";
+import { powerText, type QuickballCardData } from "@/components/cards/card-types";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
@@ -359,7 +359,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
               ) : (
                 <div><dt>Yeri</dt><dd>{focused.label}</dd></div>
               )}
-              <div><dt>Güç</dt><dd>{focused.entry.card.power}{focused.entry.card.estimated ? " (tahmini)" : ""}</dd></div>
+              <div><dt>Güç</dt><dd>{powerText(focused.entry.card)}</dd></div>
               <div><dt>Kulüp</dt><dd>{focused.entry.card.club || "–"}</dd></div>
               <div><dt>Lig</dt><dd>{focused.entry.card.league || "–"}</dd></div>
               <div><dt>Ülke</dt><dd>{focused.entry.card.country ?? "–"}</dd></div>

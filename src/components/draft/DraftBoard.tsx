@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { PlayerCard } from "@/components/cards/PlayerCard";
-import type { QuickballCardData } from "@/components/cards/card-types";
+import { powerText, type QuickballCardData } from "@/components/cards/card-types";
 import { MatchTurf, projectX } from "@/components/pitch/MatchTurf";
 import { onPitch } from "@/components/pitch/StadiumPitch";
 import { Button } from "@/components/ui/Button";
@@ -96,11 +96,6 @@ function FormationPicker({ formations, busy, onPick }: { formations: string[]; b
 }
 
 /** Seconds before the first offered card opens, and between two cards. */
-function powerLabel(card: QuickballCardData) {
-  const estimated = card.estimated && !card.attributes?.startsWith("K") && card.positions_raw.split(" ")[0] !== "GK";
-  return `Güç ${card.power}${estimated ? " (tahmini)" : ""}`;
-}
-
 const OPEN_DELAY = 0.14;
 const OPEN_STEP = 0.34;
 
@@ -313,7 +308,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
                     if (!busy && (e.detail === 0 || !held.current)) void send("pick", card.card_key);
                   }}>
                   <CardThumb card={card} attributes={card.attributes} />
-                  <strong style={{color:"var(--accent, #bcfc42)"}}>{powerLabel(card)}</strong>
+                  <strong style={{color:"var(--accent, #bcfc42)"}}>Güç {powerText(card)}</strong>
                 </button>
               </div>
             ))}
@@ -390,7 +385,7 @@ export function DraftBoard({ state }: { state: DraftState }) {
               <>
                 <div className="board-focus-card"><CardThumb card={focused.card} attributes={focused.card.attributes} /></div>
                 <strong>{focused.card.player_name}</strong>
-                <p>{focused.card.positions_raw.split(" ")[0]} · {focused.card.ovr} OVR · {focused.card.card_category} · {powerLabel(focused.card)}</p>
+                <p>{focused.card.positions_raw.split(" ")[0]} · {focused.card.ovr} OVR · {focused.card.card_category} · Güç {powerText(focused.card)}</p>
                 <dl>
                   {focused.position ? (
                     <>
