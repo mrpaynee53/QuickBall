@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cardPower, toCardViewData } from "../src/server/modules/cards/card-attributes.ts";
 import { readFileSync } from "node:fs";
 import { parseCardsCsv, POOL_BY_CATEGORY } from "../src/server/modules/cards/cards-csv.ts";
-import art from "../src/components/cards/promo-portraits.json" with { type: "json" };
+import art from "../src/components/cards/portraits86.json" with { type: "json" };
 
 test("approved editions use the same six values for details and matches", () => {
   for (const [id, ovr, pos, fields, total] of [
