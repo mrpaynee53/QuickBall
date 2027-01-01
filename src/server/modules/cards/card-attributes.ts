@@ -50,12 +50,6 @@ const custom = new Map<string, number[]>([
   ["icon_patrice_evra_90_false", [91,63,82,85,89,84]],
   ["icon_eric_abidal_88_false", [84,48,77,77,91,87]],
   ["icon_hakan_unsal_85_false", [85,67,79,76,81,78]],
-  ["icon_lev_yashin_94_false", [62,32,39,59,24,66]],
-  ["icon_dida_91_false", [56,28,35,55,23,67]],
-  ["icon_claudio_taffarel_90_false", [57,27,38,54,22,63]],
-  ["icon_victor_valdes_89_false", [58,25,42,56,20,56]],
-  ["icon_volkan_demirel_86_false", [51,23,34,51,22,69]],
-  ["icon_fernando_muslera_89_false", [59,25,36,54,20,60]],
   ["icon_angel_di_maria_91_false", [92,87,94,94,50,68]],
   ["icon_nani_89_false", [91,87,86,93,37,74]],
   ["icon_ryan_giggs_92_false", [94,85,93,94,48,72]],
@@ -75,7 +69,6 @@ const custom = new Map<string, number[]>([
   ["icon_adriano_88_false", [89,94,77,84,32,94]],
   ["icon_alex_de_souza_88_false", [76,89,93,91,43,73]],
   ["icon_juninho_pernambucano_88_false", [72,88,94,86,55,70]],
-  ["icon_rustu_recber_87_false", [58,24,36,54,21,62]],
   ["icon_arda_turan_86_false", [83,82,90,94,49,73]],
   ["icon_paul_pogba_89_false", [76,84,91,87,70,88]],
   ["icon_sergen_yalcin_86_false", [78,89,93,92,43,67]],
@@ -88,16 +81,51 @@ const estimates = new Map<string, number[]>([
   ["silver_lucas_monzon_68_false", [61,38,47,57,67,73]],
 ]);
 
+// QuickBall estimates in DIV/HAN/KIC/REF/SPD/POS order. Edition keys
+// are stable even where the displayed OVR has changed.
+const keeperEditions = new Map<string, number[]>([
+  ["icon_lev_yashin_94_false", [96,94,85,97,65,95]],
+  ["icon_gianluigi_buffon_92_false", [93,92,82,94,56,95]],
+  ["icon_oliver_kahn_91_false", [91,93,83,94,55,92]],
+  ["icon_dida_91_false", [93,89,85,95,59,90]],
+  ["icon_casillas_90_false", [92,88,83,96,62,89]],
+  ["icon_claudio_taffarel_90_false", [91,90,84,93,57,91]],
+  ["icon_peter_schmeichel_89_false", [90,88,87,92,52,91]],
+  ["icon_edwin_van_der_sar_88_false", [87,90,88,89,48,90]],
+  ["icon_petr_cech_88_false", [89,89,79,91,51,91]],
+  ["icon_victor_valdes_89_false", [88,86,90,90,59,87]],
+  ["icon_rustu_recber_87_false", [89,84,81,91,62,86]],
+  ["icon_fernando_muslera_89_false", [88,85,82,90,54,89]],
+  ["icon_volkan_demirel_86_false", [87,85,81,89,54,86]],
+  ["icon_jerzy_dudek_86_false", [88,84,81,90,55,85]],
+  ["icon_tim_howard_85_false", [86,83,80,89,56,85]],
+]);
+
+function keeperProfile(id: string, rating: number) {
+  const edition = keeperEditions.get(id);
+  if (edition) return edition;
+  // Balanced, reflex and distributor profiles around the imported GK scale.
+  // Choose deterministically without using any outfield stats.
+  let seed = 0;
+  for (const ch of id) seed = (31 * seed + ch.charCodeAt(0)) >>> 0;
+  const offsets = [[0,-1,-5,2,0,0], [1,-2,-7,4,3,-1], [-1,-1,1,1,-2,0]][seed % 3];
+  return offsets.map((offset, i) => {
+    const baseline = i === 4 ? Math.round(rating * 0.61) : rating;
+    return Math.min(99, Math.max(1, baseline + offset));
+  });
+}
+
 export function cardPower(card: Edition) {
   const original = card.baseOvr ?? card.ovr;
   const source = index[card.id] ?? promoIndex[card.id];
   const raw = typeof source === "string" ? source.match(/\d\d/g)?.map(Number) ?? [] : [];
-  // Only K-prefixed editions expose keeper fields. Every other GK keeps
-  // the imported PAC/SHO/PAS/DRI/DEF/PHY values exactly like the card.
-  const keeper = source?.[0] === "K";
+  const nativeKeeper = source?.[0] === "K" && raw.length === 6;
+  const keeper = card.positions[0] === "GK";
   const approved = custom.get(card.id);
-  const estimated = !approved && raw.length !== 6;
-  const base = approved ?? (estimated ? estimates.get(card.id) : raw);
+  const estimated = keeper ? !nativeKeeper : !approved && raw.length !== 6;
+  const base = keeper
+    ? (nativeKeeper ? raw : keeperProfile(card.id, original))
+    : approved ?? (estimated ? estimates.get(card.id) : raw);
   if (!base) throw new Error("Missing six attributes for " + card.id);
   const values = grow(base, card.ovr - original);
   const attributes = (keeper ? "K" : "") + values.map(n => String(n).padStart(2, "0")).join("");

@@ -5,6 +5,7 @@
 // gold/silver/bronze follow OVR (75+, 65-74, 64 and below); only OVR matters for value and strength.
 // The six outfield / goalkeeper attributes are deliberately not read (deferred, v1.4).
 
+import { editionNames } from "./edition-names.ts";
 import { GOLD_MIN_OVR, SILVER_MIN_OVR, parseCsv } from "./csv-import.ts";
 
 export const CARD_CATEGORIES = ["BRONZE", "SILVER", "GOLD", "TOTW", "THUNDERSTRUCK", "UCL", "HERO", "ICON", "WINTER", "SCREAM", "HALL", "UNLEASHED"] as const;
@@ -157,9 +158,11 @@ export function parseCardsCsv(csvText: string): CardsImportResult {
     if (firstLine !== undefined) return fail(`duplicate card_key "${id}" (first on line ${firstLine})`);
     firstLineOfKey.set(id, line);
 
-    const playerName = get("player_name");
-    if (!playerName) return fail("empty player_name");
-    const normName = get("norm_name") || fallbackNormName(playerName);
+    const sourceName = get("player_name");
+    if (!sourceName) return fail("empty player_name");
+    const alias = /^(totw|thunderstruck|ucl)_/.test(id) ? editionNames.get(sourceName) : undefined;
+    const playerName = alias?.[0] ?? sourceName;
+    const normName = alias?.[1] ?? (get("norm_name") || fallbackNormName(playerName));
 
     const category = get("card_category") as CardCategoryValue;
     if (!CARD_CATEGORIES.includes(category)) return fail(`unknown card_category "${get("card_category")}"`);

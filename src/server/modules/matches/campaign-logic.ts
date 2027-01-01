@@ -112,8 +112,12 @@ function strength(team: BotTeam) {
   const total = team.level > CHAPTER_SIZE ? prestigeTotal : botTotal;
   const base = squadPower(team.players.map(total), getBotBench(team.level).map(total), BOT_CHEMISTRY);
   if (team.level <= CHAPTER_SIZE) return base;
-  // Taper the team bonus from +5 to +2 as the underlying squads get stronger.
-  const bonus = 5 - 3 * (stageNumber(team.level) - 1) / (CHAPTER_SIZE - 1);
+  // Keep the approved Prestige difficulty progression independent of
+  // missing vs. native goalkeeper data. Shift every match rating equally
+  // so relative player strengths and the displayed team average agree.
+  const progress = (stageNumber(team.level) - 1) / (CHAPTER_SIZE - 1);
+  const target = 100 + 14.3 * progress;
+  const bonus = target - base.power;
   return {
     bench: base.bench,
     power: base.power + bonus,

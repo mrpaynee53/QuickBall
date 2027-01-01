@@ -36,12 +36,12 @@ test("owned copy upgrades stay isolated, each field capped and monotone", () => 
   }
 });
 
-test("keep the original six on normal goalkeepers and separate GK fields on specials", () => {
+test("use keeper fields for both Icon and special keepers", () => {
   const buffon = {id:"icon_gianluigi_buffon_92_false",ovr:92,positions:["GK"]};
   const raw = cardPower(buffon);
-  assert.deepEqual(raw.values,[51,25,32,55,18,59]);
-  assert.equal(raw.power,240);
-  assert.equal(raw.estimated,false);
-  assert.equal(cardPower(upgraded(buffon,3)).power,249);
+  assert.deepEqual(raw.values,[93,92,82,94,56,95]);
+  assert.equal(raw.power,512);
+  assert.equal(raw.estimated,true);
+  assert.equal(cardPower(upgraded(buffon,3)).power,530);
   assert.equal(cardPower({...buffon,id:"totw_gianluigi_donnarumma_90_false",ovr:90}).attributes[0],"K");
 });
