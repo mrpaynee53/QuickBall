@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { MarketFiltersForm } from "@/components/market/MarketFiltersForm";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/modules/auth/current-user";
 import { COLLECTION_CATEGORIES, COLLECTION_POSITIONS, type RawParams } from "@/server/modules/inventory/collection-query";
-import { hasActiveMarketFilters, marketQueryString, parseMarketQuery } from "@/server/modules/market/market-query";
+import { marketQueryString, parseMarketQuery } from "@/server/modules/market/market-query";
 import { getMarketClubGroups, getMarketCountries, listMarket } from "@/server/modules/market/service";
 import { LEAGUE_NAMES, LEAGUE_ORDER } from "@/server/modules/cards/club-leagues";
 import { LeagueClubSelect } from "@/components/market/LeagueClubSelect";
@@ -11,7 +11,6 @@ import { PlayerCard } from "@/components/cards/PlayerCard";
 import { toCardViewData } from "@/server/modules/cards/card-attributes";
 import { Pagination } from "@/components/collection/Pagination";
 import { BuyCardButton } from "@/components/market/BuyCardButton";
-import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
@@ -35,7 +34,6 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   if (!user) redirect("/login");
 
   const filters = parseMarketQuery(await searchParams);
-  const filtered = hasActiveMarketFilters(filters);
   const [{ items, total, page, pageCount }, countries, clubGroups] = await Promise.all([listMarket(user.id, filters), getMarketCountries(), getMarketClubGroups()]);
   // Leagues that have at least one club in the data.
   const leagues = LEAGUE_ORDER.filter((l) => clubGroups[l].length > 0).map((l) => ({ id: l, name: LEAGUE_NAMES[l] }));
@@ -48,7 +46,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       </div>
 
       <section className="panel">
-        <form className="market-filters" method="get">
+        <MarketFiltersForm query={marketQueryString(filters, page)}>
           <LeagueClubSelect leagues={leagues} clubs={clubGroups} defaultLeague={filters.league ?? ""} defaultClub={filters.club ?? ""} />
           <div className="mf-wide">
             <Select id="country" label="Ülke" placeholder="Ülke (Hepsi)" defaultValue={filters.country ?? ""}
@@ -77,11 +75,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           <div className="mf-num">
             <Field id="priceMax" label="En yüksek fiyat" placeholder="Max fiyat" type="number" inputMode="numeric" min={0} defaultValue={filters.priceMax ?? ""} />
           </div>
-          <div className="mf-actions">
-            <Button variant="primary" type="submit">Filtrele</Button>
-            {filtered ? <Link className="btn btn-secondary" href="/market">Temizle</Link> : null}
-          </div>
-        </form>
+        </MarketFiltersForm>
       </section>
 
       {items.length === 0 ? (
