@@ -10,6 +10,8 @@ type Edition = { id: string; positions: readonly string[]; ovr: number; baseOvr?
 // Approved QuickBall editions. The 99s retain their historical IDs.
 // Their ordinary 88 editions have separate _v2 keys in the import.
 const custom = new Map<string, number[]>([
+  ["gold_cenk_sungur_83_false", [78,82,87,86,43,69]],
+  ["hero_kalcha_sow_87_false", [95,86,83,91,40,76]],
   ["gold_kalcha_sow_78_false", [89,74,73,82,38,68]],
   ["icon_sergio_ramos_91_false", [83,75,80,79,94,91]],
   ["icon_john_terry_90_false", [70,57,71,67,94,91]],

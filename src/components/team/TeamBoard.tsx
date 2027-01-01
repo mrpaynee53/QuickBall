@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import type { QuickballCardData } from "@/components/cards/card-types";
+import { powerText, type QuickballCardData } from "@/components/cards/card-types";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { CardThumb } from "@/components/cards/CardThumb";
 import { ClubBadge } from "@/components/club/ClubBadge";
@@ -36,8 +36,7 @@ type Source = { slot: number; card: QuickballCardData | null } | { userCardId: s
 /** The card whose window is open. */
 type Menu = { source: Source & { card: QuickballCardData } };
 
-// Same as the server page size. Not imported: that module pulls Node-only code into the browser bundle.
-const CARDS_PER_PAGE = 12;
+const MIN_RESERVES = 12;
 
 async function fetchCards(q: string, page: number, signal?: AbortSignal): Promise<CardsPage> {
   const res = await fetch(`/api/team/cards?${new URLSearchParams({ q, position: "", page: String(page) })}`, { signal, cache: "no-store" });
@@ -45,7 +44,8 @@ async function fetchCards(q: string, page: number, signal?: AbortSignal): Promis
   return (await res.json()) as CardsPage;
 }
 
-export function TeamBoard({ formation, formations, pitch, bench, average, filled, clubName, clubLogo }: {
+export function TeamBoard({ formation, formations, pitch, bench, average, filled, clubName, clubLogo, initialCards }: {
+  initialCards: CardsPage;
   formation: string; formations: string[]; pitch: SlotView[]; bench: SlotView[];
   average: number | null; filled: number; clubName: string; clubLogo: string | null;
 }) {
@@ -79,12 +79,12 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     .map(b => (projectX(b.x, b.y) - projectX(a.x, a.y)) * 0.94)));
 
   // Collection cards shown after the bench, loaded page by page.
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Item[]>(initialCards.items);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const [pageCount, setPageCount] = useState(1);
+  const [pageCount, setPageCount] = useState(initialCards.pageCount);
   // Which request the list on screen belongs to, so the next page is only asked for once this one has arrived.
-  const [loaded, setLoaded] = useState("");
+  const [loaded, setLoaded] = useState(`|1|0|${filled}`);
   const busyKey = useRef("");
   // Cards won meanwhile (another tab, a match, a claim) show up without a page reload.
   const [version, setVersion] = useState(0);
@@ -96,14 +96,21 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
     };
     window.addEventListener("focus", reload);
     document.addEventListener("visibilitychange", reload);
-    window.addEventListener("pageshow", reload);
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) reload(); };
+    window.addEventListener("pageshow", restored);
     return () => {
       window.removeEventListener("focus", reload);
       document.removeEventListener("visibilitychange", reload);
-      window.removeEventListener("pageshow", reload);
+      window.removeEventListener("pageshow", restored);
     };
   }, []);
   useEffect(() => {
+    if (!q && page === 1 && version === 0) {
+      setItems(initialCards.items);
+      setPageCount(initialCards.pageCount);
+      setLoaded(`|1|0|${filled}`);
+      return;
+    }
     const controller = new AbortController();
     busyKey.current = `${q}|${page}|${version}|${filled}`;
     const timer = setTimeout(async () => {
@@ -117,21 +124,21 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
       }
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [q, page, version, filled]);
+  }, [q, page, version, filled, initialCards]);
   const inSquad = new Set(all.map((s) => s.entry?.userCardId));
   const rest = [...new Map(items.map((it) => [it.userCardId, it])).values()].filter((it) => !inSquad.has(it.userCardId));
 
   // Cards already in the squad are hidden here, so a page can leave the row (almost) empty:
   // keep loading until there is something to show, without waiting for the arrow button.
   useEffect(() => {
-    if (loaded === `${q}|${page}|${version}|${filled}` && page < pageCount && rest.length < CARDS_PER_PAGE) setPage(page + 1);
+    if (loaded === `${q}|${page}|${version}|${filled}` && page < pageCount && rest.length < MIN_RESERVES) setPage(page + 1);
   }, [loaded, q, page, version, filled, pageCount, rest.length]);
 
   // Arrow buttons move the row by 4 cards.
   const row = useRef<HTMLDivElement>(null);
   const loadMore = () => {
     const el = row.current;
-    if (el && page < pageCount && items.length >= page * 12 && el.scrollLeft + el.clientWidth > el.scrollWidth - 360) setPage(page + 1);
+    if (el && page < pageCount && loaded === `${q}|${page}|${version}|${filled}` && el.scrollLeft + el.clientWidth > el.scrollWidth - 360) setPage(page + 1);
   };
   const step = (direction: 1 | -1) => {
     const el = row.current;
@@ -352,7 +359,7 @@ export function TeamBoard({ formation, formations, pitch, bench, average, filled
               ) : (
                 <div><dt>Yeri</dt><dd>{focused.label}</dd></div>
               )}
-              <div><dt>Güç</dt><dd>{focused.entry.card.power}{focused.entry.card.estimated ? " (tahmini)" : ""}</dd></div>
+              <div><dt>Güç</dt><dd>{powerText(focused.entry.card)}</dd></div>
               <div><dt>Kulüp</dt><dd>{focused.entry.card.club || "–"}</dd></div>
               <div><dt>Lig</dt><dd>{focused.entry.card.league || "–"}</dd></div>
               <div><dt>Ülke</dt><dd>{focused.entry.card.country ?? "–"}</dd></div>

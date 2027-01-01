@@ -2,12 +2,29 @@
 
 import Form from "next/form";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 
 // In-memory only. A new document starts without a remembered search.
 let lastSearch = "";
 let firstVisit = true;
+const listeners = new Set<() => void>();
+
+function remember(query: string) {
+  if (lastSearch === query) return;
+  lastSearch = query;
+  listeners.forEach(notify => notify());
+}
+
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  return () => { listeners.delete(notify); };
+}
+
+// Resolve the destination before navigation, avoiding an unfiltered render.
+export function useMarketHref() {
+  return useSyncExternalStore(subscribe, () => "/market" + lastSearch, () => "/market");
+}
 
 export function MarketFiltersForm({ query, children }: { query: string; children: ReactNode }) {
   const router = useRouter();
@@ -25,12 +42,12 @@ export function MarketFiltersForm({ query, children }: { query: string; children
         return;
       }
     }
-    if (query || location.search) lastSearch = query;
+    if (query || location.search) remember(query);
     else if (lastSearch) router.replace("/market" + lastSearch);
   }, [query, router]);
 
   function clear() {
-    lastSearch = "";
+    remember("");
     if (query || location.search) router.replace("/market");
     // Also remount controlled league/club fields for an unsubmitted draft.
     if (!query) setRevision(value => value + 1);

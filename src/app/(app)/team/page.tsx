@@ -7,7 +7,7 @@ import { withLearnedPositions } from "@/server/modules/positions/position-logic"
 import { getLearnedPositions } from "@/server/modules/positions/service";
 import { BENCH_COUNT, FORMATIONS, STARTER_COUNT, formationLayout, getFormation, DEFAULT_FORMATION } from "@/server/modules/squad/formations";
 import { positionFit } from "@/server/modules/squad/position-fit";
-import { getSquad } from "@/server/modules/squad/service";
+import { getSquad, listPickerCards } from "@/server/modules/squad/service";
 import { starterAverage } from "@/server/modules/squad/squad-logic";
 
 export const metadata: Metadata = { title: "Takım" };
@@ -19,11 +19,17 @@ export default async function TeamPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const squad = await getSquad(user.id);
+  const [squad, picker] = await Promise.all([
+    getSquad(user.id),
+    listPickerCards(user.id, { q: "", position: null, page: 1 }),
+  ]);
   const formation = getFormation(squad.formation) ?? getFormation(DEFAULT_FORMATION)!;
   const layout = formationLayout(formation);
   // Positions the player learned count as real positions of the card (green frame, full chemistry).
-  const learned = await getLearnedPositions(user.id, squad.slots.flatMap((s) => (s ? [s.card.id] : [])));
+  const learned = await getLearnedPositions(user.id, [
+    ...squad.slots.flatMap((s) => (s ? [s.card.id] : [])),
+    ...picker.items.map(item => item.card.id),
+  ]);
 
   const view = (index: number) => {
     const s = squad.slots[index];
@@ -64,6 +70,12 @@ export default async function TeamPage() {
         clubLogo={user.clubLogo}
         formation={formation.id}
         formations={FORMATIONS.map((f) => f.id)}
+        initialCards={{
+          pageCount: picker.pageCount,
+          items: picker.items.map(({ userCardId, card }) => ({
+            userCardId, card: toCardViewData(withLearnedPositions(card, learned)),
+          })),
+        }}
         pitch={pitch}
         bench={bench}
         average={starterAverage(starterOvrs)}
