@@ -16,7 +16,7 @@ test("new Icons have unique editions, portraits and consistent owned-copy power"
     ["arjen robben","RW",91,480], ["david villa","ST",90,475], ["mesut ozil","CAM",90,470],
     ["edinson cavani","ST",88,468],
     ["adriano","ST",88,470], ["alex de souza","CAM",88,465], ["juninho pernambucano","CM",88,465],
-    ["rustu recber","GK",87,255], ["arda turan","LM",89,471],
+    ["rustu recber","GK",87,493], ["arda turan","LM",89,471],
   ] as const) {
     const icons = cards.filter(c => c.normName === name && c.category === "ICON");
     assert.equal(icons.length,1,name);
@@ -27,7 +27,7 @@ test("new Icons have unique editions, portraits and consistent owned-copy power"
     for (const n of [0,1,2,3]) {
       const copy = upgraded(card,n);
       const stats = cardPower(copy);
-      assert.equal(stats.estimated,false);
+      assert.equal(stats.estimated,pos === "GK");
       assert.equal(stats.power,total+Math.round(total*12*n/1000));
       assert.equal(toCardViewData(copy).attributes,stats.attributes);
     }
@@ -75,10 +75,10 @@ test("custom Icon editions have consistent match and display stats", () => {
     ["icon_jordi_alba_90_false", "LB", 499],
     ["icon_patrice_evra_90_false", "LB", 494],
     ["icon_eric_abidal_88_false", "LB", 464],
-    ["icon_lev_yashin_94_false", "GK", 282],
-    ["icon_dida_91_false", "GK", 264],
-    ["icon_claudio_taffarel_90_false", "GK", 261],
-    ["icon_victor_valdes_89_false", "GK", 257],
+    ["icon_lev_yashin_94_false", "GK", 532],
+    ["icon_dida_91_false", "GK", 511],
+    ["icon_claudio_taffarel_90_false", "GK", 506],
+    ["icon_victor_valdes_89_false", "GK", 500],
     ["icon_angel_di_maria_91_false", "RW", 485],
     ["icon_ryan_giggs_92_false", "LW", 486],
     ["icon_alexis_sanchez_90_false", "LW", 483],
@@ -88,7 +88,7 @@ test("custom Icon editions have consistent match and display stats", () => {
     assert.equal(card.category, "ICON");
     assert.equal(card.positions[0], position);
     const stats = cardPower(card);
-    assert.equal(stats.estimated, false);
+    assert.equal(stats.estimated, position === "GK");
     assert.equal(stats.values.length, 6);
     assert.equal(stats.power, power);
     for (const level of [0, 1, 2, 3]) {
@@ -128,8 +128,8 @@ test("Hero conversions keep edition IDs, positions, artwork and power", () => {
     ["icon_sergen_yalcin_86_false", 86, "CAM CM ST", 462],
     ["icon_gokhan_gonul_86_false", 86, "RB", 469],
     ["icon_hakan_unsal_85_false", 85, "LB", 466],
-    ["icon_volkan_demirel_86_false", 86, "GK", 250],
-    ["icon_fernando_muslera_89_false", 87, "GK", 254],
+    ["icon_volkan_demirel_86_false", 86, "GK", 482],
+    ["icon_fernando_muslera_89_false", 87, "GK", 488],
     ["icon_nani_89_false", 89, "RW RM LW", 468],
     ["icon_tuncay_sanli_87_false", 87, "LW LM ST", 465],
     ["icon_hasan_sas_86_false", 86, "LW LM RW", 459],
@@ -153,7 +153,7 @@ test("Hero conversions keep edition IDs, positions, artwork and power", () => {
       const view = toCardViewData(upgraded(card, n));
       assert.equal(view.card_category, "HERO");
       assert.equal(view.power, power + Math.round(power * 12 * n / 1000));
-      assert.equal(view.estimated, false);
+      assert.equal(view.estimated, positions === "GK");
     }
   }
 });

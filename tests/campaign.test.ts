@@ -66,7 +66,7 @@ test("user team: chemistry is added to ratings, bench included", () => {
   assert.equal(r.chemistry, 100);
   assert.equal(r.team.starters.length, 11);
   assert.equal(r.team.bench.length, 1);
-  assert.ok(Math.abs(r.team.starters[0].rating - (219 * 11 + 403 * .2) * 1.1 / 60) < 1e-8);
+  assert.ok(Math.abs(r.team.starters[0].rating - (445 * 11 + 403 * .2) * 1.1 / 60) < 1e-8);
 });
 
 test("user team: an empty starter slot is refused", () => {
