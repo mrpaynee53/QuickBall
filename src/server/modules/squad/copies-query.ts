@@ -1,7 +1,8 @@
 // Parsing of the card picker query (Team page). Pure: no database, no framework imports.
 import { COLLECTION_POSITIONS, normalizeSearch } from "../inventory/collection-query.ts";
 
-export const PICKER_PAGE_SIZE = 12;
+// Include enough cards for a full strip even when all 16 squad slots sort first.
+export const PICKER_PAGE_SIZE = 32;
 
 export type PickerQuery = { q: string; position: string | null; page: number };
 
