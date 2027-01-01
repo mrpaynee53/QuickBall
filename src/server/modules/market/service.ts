@@ -58,7 +58,7 @@ export async function listMarket(userId: string, f: MarketFilters) {
   const candidates = await prisma.card.findMany({
     where: { AND: [where, { ovr: { in: ratings } }] },
     orderBy: [{ playerName: "asc" }, { id: "asc" }],
-    select: { id: true, ovr: true },
+    select: { id: true, ovr: true, positions: true },
   });
   const ids = rankedIds(candidates, localStart, PAGE_SIZE);
   const rows = await prisma.card.findMany({
