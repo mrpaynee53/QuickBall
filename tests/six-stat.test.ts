@@ -36,12 +36,23 @@ test("owned copy upgrades stay isolated, each field capped and monotone", () => 
   }
 });
 
-test("use keeper fields for both Icon and special keepers", () => {
-  const buffon = {id:"icon_gianluigi_buffon_92_false",ovr:92,positions:["GK"]};
-  const raw = cardPower(buffon);
-  assert.deepEqual(raw.values,[93,92,82,94,56,95]);
-  assert.equal(raw.power,512);
-  assert.equal(raw.estimated,true);
-  assert.equal(cardPower(upgraded(buffon,3)).power,530);
-  assert.equal(cardPower({...buffon,id:"totw_gianluigi_donnarumma_90_false",ovr:90}).attributes[0],"K");
+test("confirmed Icon keeper fields and upgrade totals stay edition-specific", () => {
+  for (const [id, ovr, values, total] of [
+    ["icon_gianluigi_buffon_92_false", 92, [95, 88, 79, 94, 51, 90], 497],
+    ["icon_oliver_kahn_91_false", 91, [93, 86, 70, 95, 57, 89], 490],
+    ["icon_casillas_90_false", 90, [90, 88, 84, 93, 59, 88], 502],
+    ["icon_peter_schmeichel_89_false", 89, [89, 84, 86, 91, 47, 87], 484],
+    ["icon_edwin_van_der_sar_88_false", 88, [84, 87, 79, 86, 39, 92], 467],
+    ["icon_petr_cech_88_false", 88, [86, 85, 76, 88, 54, 90], 479],
+  ] as const) {
+    const card = { id, ovr, positions: ["GK"] };
+    const raw = cardPower(card);
+    assert.deepEqual(raw.values, values);
+    assert.equal(raw.attributes, "K" + values.join(""));
+    assert.equal(raw.power, total);
+    assert.equal(raw.estimated, false);
+    assert.equal(cardPower(upgraded(card, 3)).power, total + Math.round(total * 0.036));
+  }
+  assert.equal(cardPower({id:"totw_gianluigi_donnarumma_90_false",ovr:90,positions:["GK"]}).attributes[0],"K");
+  assert.equal(cardPower({id:"winter_121605",ovr:91,positions:["GK"]}).attributes,"K919085996190");
 });
