@@ -83,6 +83,8 @@ const estimates = new Map<string, number[]>([
 
 // Confirmed Icon editions in DIV/HAN/KIC/REF/SPD/POS order.
 const iconKeeperStats = new Map<string, string>([
+  ["icon_jerzy_dudek_86_false", "K878480916286"],
+  ["icon_tim_howard_85_false", "K858287865484"],
   ["icon_gianluigi_buffon_92_false", "K958879945190"],
   ["icon_oliver_kahn_91_false", "K938670955789"],
   ["icon_casillas_90_false", "K908884935988"],
@@ -101,8 +103,6 @@ const keeperEditions = new Map<string, number[]>([
   ["icon_rustu_recber_87_false", [89,84,81,91,62,86]],
   ["icon_fernando_muslera_89_false", [88,85,82,90,54,89]],
   ["icon_volkan_demirel_86_false", [87,85,81,89,54,86]],
-  ["icon_jerzy_dudek_86_false", [88,84,81,90,55,85]],
-  ["icon_tim_howard_85_false", [86,83,80,89,56,85]],
 ]);
 
 function keeperProfile(id: string, rating: number) {

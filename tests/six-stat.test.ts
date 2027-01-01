@@ -38,6 +38,8 @@ test("owned copy upgrades stay isolated, each field capped and monotone", () => 
 
 test("confirmed Icon keeper fields and upgrade totals stay edition-specific", () => {
   for (const [id, ovr, values, total] of [
+    ["icon_jerzy_dudek_86_false", 87, [87, 84, 80, 91, 62, 86], 490],
+    ["icon_tim_howard_85_false", 85, [85, 82, 87, 86, 54, 84], 478],
     ["icon_gianluigi_buffon_92_false", 92, [95, 88, 79, 94, 51, 90], 497],
     ["icon_oliver_kahn_91_false", 91, [93, 86, 70, 95, 57, 89], 490],
     ["icon_casillas_90_false", 90, [90, 88, 84, 93, 59, 88], 502],
