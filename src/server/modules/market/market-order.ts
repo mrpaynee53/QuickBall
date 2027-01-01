@@ -19,8 +19,8 @@ export function ratingWindow(groups: { ovr: number; _count: { _all: number } }[]
 }
 
 // Stable sort preserves the database's name/id order when both scores tie.
-export function rankedIds(cards: { id: string; ovr: number }[], start: number, size: number) {
-  return cards.map(card => ({ ...card, power: cardPower({ ...card, positions: [] }).power }))
+export function rankedIds(cards: { id: string; ovr: number; positions: readonly string[] }[], start: number, size: number) {
+  return cards.map(card => ({ ...card, power: cardPower(card).power }))
     .sort((a, b) => b.ovr - a.ovr || b.power - a.power)
     .slice(start, start + size).map(card => card.id);
 }
