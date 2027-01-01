@@ -44,6 +44,7 @@ test("Sungur and Sow retain separate identities by edition and share the correct
     assert.equal(card.normName, previous.normName);
     assert.deepEqual(card.positions, previous.positions);
     assert.equal(card.club, club);
+    assert.equal(previous.club, club);
     assert.equal(card.category, category);
     assert.equal(card.ovr, ovr);
     assert.equal(POOL_BY_CATEGORY[card.category], category === "GOLD" ? "STANDARD" : "SPECIAL");
